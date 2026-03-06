@@ -1,0 +1,1 @@
+ Futtatás ezzel: ./gradlew :lwjgl3:run
