@@ -26,8 +26,7 @@ public class MainMenuScreen extends ScreenAdapter {
         stage = new Stage(new ScreenViewport());
         Gdx.input.setInputProcessor(stage); // A felület figyeli az egérkattintásokat
 
-        // Háttérkép betöltése (todo: cseréljétek a megfelelő fájlnévre)
-        background = new Texture("menu_bg.jpg");
+        background = new Texture("main_menu_background.png");
 
         createBasicSkin(); // Létrehozunk egy egyszerű stílust a gomboknak
 
