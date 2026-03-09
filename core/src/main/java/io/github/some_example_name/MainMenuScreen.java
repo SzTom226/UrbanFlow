@@ -55,7 +55,7 @@ public class MainMenuScreen extends ScreenAdapter {
         buttonTable.add(btnExit).width(250).height(60).row();
 
         // Az elemek hozzáadása a fő táblázathoz: logó balra, gombok jobbra
-        rootTable.add(logoImage).expand().center().padLeft(50);
+        rootTable.add(logoImage).center().padLeft(50);
         rootTable.add(buttonTable).expandY().right().padRight(50);
 
         stage.addActor(rootTable);
