@@ -9,4 +9,8 @@ public class Road extends RoadType {
         super(x, y, editable);
         road = new Texture("road.png");
     }
+
+    public void dispose() {
+        road.dispose();
+    }
 }

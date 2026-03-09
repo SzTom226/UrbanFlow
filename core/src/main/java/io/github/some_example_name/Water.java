@@ -9,4 +9,8 @@ public class Water extends Tile {
         super(x, y, editable);
         water = new Texture("water.png");
     }
+
+    public void dispose() {
+        water.dispose();
+    }
 }
