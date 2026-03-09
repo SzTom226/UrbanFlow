@@ -9,4 +9,8 @@ public class Grass extends Tile {
         super(x, y, editable);
         grass = new Texture("grass.png");
     }
+
+    public void dispose() {
+        grass.dispose();
+    }
 }
