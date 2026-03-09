@@ -7,5 +7,8 @@ public abstract class Bridge extends RoadType {
 
     public Bridge(int x, int y, boolean editable) {
         super(x, y, editable);
+        this.cost = 1000;
+        this.maxDistance = 5;
+        this.speedLimit = 60;
     }
 }

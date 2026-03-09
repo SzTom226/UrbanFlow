@@ -1,0 +1,14 @@
+package io.github.some_example_name;
+
+public class Player {
+    private Wallet wallet;
+    public String name;
+    //private vehicle Vehicle;
+    private Game game;
+
+    public Player(int x, int y, String name, Game game) {
+        wallet = new Wallet(10000);
+        this.name = name;
+        this.game = game;
+    }
+}
