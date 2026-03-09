@@ -113,6 +113,14 @@ public class MainMenuScreen extends ScreenAdapter {
     }
 
     @Override
+    public void resize(int width, int height) {
+        // Ez mondja meg a Színpadnak (Stage) és az elrendezésnek (Table), 
+        // hogy frissítsék magukat az új ablakmérethez.
+        // A 'true' paraméter gondoskodik róla, hogy a kamera középen maradjon.
+        stage.getViewport().update(width, height, true);
+    }
+
+    @Override
     public void dispose() {
         stage.dispose();
         background.dispose();
