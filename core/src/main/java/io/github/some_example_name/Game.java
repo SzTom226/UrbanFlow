@@ -8,12 +8,14 @@ public class Game {
     private Player player;
     private SpriteBatch batch;
     private ShapeRenderer shapeRenderer;
+    private GameState gameState;
 
     public Game(SpriteBatch batch, ShapeRenderer shapeRenderer) {
         this.batch = batch;
         this.shapeRenderer = shapeRenderer;
         map = new Map();
         player = new Player(0, 0, "Player 1", this);
+        gameState = GameState.RUNNING;
     }
 
     public void render() {
@@ -23,5 +25,9 @@ public class Game {
 
     public void dispose() {
         map.dispose();
+    }
+
+    public void setGameState(GameState newState) {
+        this.gameState = newState;
     }
 }
