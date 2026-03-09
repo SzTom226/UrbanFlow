@@ -49,9 +49,9 @@ public class MainMenuScreen extends ScreenAdapter {
         TextButton btnExit = new TextButton("KILEPES", skin);
 
         // Gombok hozzáadása a belső táblázathoz
-        buttonTable.add(btnNewGame).width(250).height(60).padBottom(20).row();
-        buttonTable.add(btnLoadGame).width(250).height(60).padBottom(20).row();
-        buttonTable.add(btnSettings).width(250).height(60).padBottom(20).row();
+        buttonTable.add(btnNewGame).width(250).height(60).padBottom(40).row();
+        buttonTable.add(btnLoadGame).width(250).height(60).padBottom(40).row();
+        buttonTable.add(btnSettings).width(250).height(60).padBottom(40).row();
         buttonTable.add(btnExit).width(250).height(60).row();
 
         // Az elemek hozzáadása a fő táblázathoz: logó balra, gombok jobbra
