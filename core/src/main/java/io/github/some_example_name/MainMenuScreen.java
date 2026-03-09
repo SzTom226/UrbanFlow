@@ -9,6 +9,7 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Stage;
+import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
@@ -19,6 +20,7 @@ public class MainMenuScreen extends ScreenAdapter {
     private final Main game;
     private Stage stage;
     private Texture background;
+    private Texture logoTexture;
     private Skin skin;
 
     public MainMenuScreen(Main game) {
@@ -27,26 +29,36 @@ public class MainMenuScreen extends ScreenAdapter {
         Gdx.input.setInputProcessor(stage); // A felület figyeli az egérkattintásokat
 
         background = new Texture("main_menu_background.png");
+        logoTexture = new Texture("Urban_Flow_logo_edited.png");
 
         createBasicSkin(); // Létrehozunk egy egyszerű stílust a gomboknak
 
         // UI elrendezés (Table)
-        Table table = new Table();
-        table.setFillParent(true);
-        table.right().padRight(50);
+        //1. Fő táblázat, ami kitölti az ablakot
+        Table rootTable = new Table();
+        rootTable.setFillParent(true);
+
+        Image logoImage = new Image(logoTexture);
+
+        //3. Belső táblázat csak a gomboknak
+        Table buttonTable = new Table();
 
         TextButton btnNewGame = new TextButton("UJ JATEK", skin);
         TextButton btnLoadGame = new TextButton("BETOLTES", skin);
         TextButton btnSettings = new TextButton("BEALLITAS", skin);
         TextButton btnExit = new TextButton("KILEPES", skin);
 
-        // Gombok hozzáadása a táblázathoz némi térközzel
-        table.add(btnNewGame).width(200).height(50).padBottom(20).row();
-        table.add(btnLoadGame).width(200).height(50).padBottom(20).row();
-        table.add(btnSettings).width(200).height(50).padBottom(20).row();
-        table.add(btnExit).width(200).height(50).row();
+        // Gombok hozzáadása a belső táblázathoz
+        buttonTable.add(btnNewGame).width(250).height(60).padBottom(20).row();
+        buttonTable.add(btnLoadGame).width(250).height(60).padBottom(20).row();
+        buttonTable.add(btnSettings).width(250).height(60).padBottom(20).row();
+        buttonTable.add(btnExit).width(250).height(60).row();
 
-        stage.addActor(table);
+        // Az elemek hozzáadása a fő táblázathoz: logó balra, gombok jobbra
+        rootTable.add(logoImage).expand().center().padLeft(50);
+        rootTable.add(buttonTable).expandY().right().padRight(50);
+
+        stage.addActor(rootTable);
 
         // Kattintás esemény az "Új játék" gombra
         btnNewGame.addListener(new ClickListener() {
@@ -68,7 +80,10 @@ public class MainMenuScreen extends ScreenAdapter {
     // Egy egyszerű stílus generálása a gomboknak
     private void createBasicSkin() {
         skin = new Skin();
-        skin.add("default", new BitmapFont());
+        
+        BitmapFont defaultFont = new BitmapFont();
+        defaultFont.getData().setScale(1.5f);
+        skin.add("default", defaultFont);
 
         Pixmap pixmap = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
         pixmap.setColor(Color.LIGHT_GRAY);
@@ -77,8 +92,8 @@ public class MainMenuScreen extends ScreenAdapter {
         pixmap.dispose();
 
         TextButton.TextButtonStyle textButtonStyle = new TextButton.TextButtonStyle();
-        textButtonStyle.up = skin.newDrawable("background", Color.GRAY);
-        textButtonStyle.down = skin.newDrawable("background", Color.DARK_GRAY);
+        textButtonStyle.up = skin.newDrawable("background", Color.valueOf("#cccccc"));
+        textButtonStyle.down = skin.newDrawable("background", Color.valueOf("#999999"));
         textButtonStyle.font = skin.getFont("default");
         skin.add("default", textButtonStyle);
     }
@@ -101,6 +116,7 @@ public class MainMenuScreen extends ScreenAdapter {
     public void dispose() {
         stage.dispose();
         background.dispose();
+        logoTexture.dispose();
         skin.dispose();
     }
 }
