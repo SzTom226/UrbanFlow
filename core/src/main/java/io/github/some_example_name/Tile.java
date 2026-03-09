@@ -1,14 +1,38 @@
 package io.github.some_example_name;
 
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+
 public abstract class Tile {
     // UML szerint kell ide egy Images[][] timeOfDay
-    private int x;
-    private int y;
-    private boolean editable;
+    protected int x;
+    protected int y;
+    protected boolean editable;
 
     public Tile(int x, int y, boolean editable) {
         this.x = x;
         this.y = y;
         this.editable = editable;
     }
-} 
+
+    /**
+     * Render this tile at the given screen position with the specified tile size.
+     */
+    public abstract void render(SpriteBatch batch, int screenX, int screenY, int tileSize);
+
+    /**
+     * Clean up resources (textures, etc.).
+     */
+    public abstract void dispose();
+
+    public int getX() {
+        return x;
+    }
+
+    public int getY() {
+        return y;
+    }
+
+    public boolean isEditable() {
+        return editable;
+    }
+}

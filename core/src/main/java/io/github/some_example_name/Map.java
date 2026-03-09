@@ -1,24 +1,36 @@
 package io.github.some_example_name;
 
-import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import java.util.Random;
 
 public class Map {
-    private Texture grass;
+    private Tile[][] tiles;
 
-    // grid configuration
     public static final int ROWS = 20;
     public static final int COLS = 20;
-    public static final int TILE_SIZE = 32; // pixels per cell, adjust as needed
+    public static final int TILE_SIZE = 50;
 
     public Map() {
-        // A kép betöltése az assets mappából
-        grass = new Texture("grass.png");
+        tiles = new Tile[ROWS][COLS];
+        generateRandomMap();
+    }
+
+    private void generateRandomMap() {
+        Random random = new Random();
+        for (int row = 0; row < ROWS; row++) {
+            for (int col = 0; col < COLS; col++) {
+                if (random.nextBoolean()) {
+                    tiles[row][col] = new Grass(col, row, true);
+                } else {
+                    tiles[row][col] = new Road(col, row, true);
+                }
+            }
+        }
     }
 
     /**
-     * Render the entire map: grass tiles and separating grid lines.
+     * Render the entire map: tiles and separating grid lines.
      * The method takes a SpriteBatch for the textures and a ShapeRenderer
      * for drawing the grid lines. Offsets allow you to position the map.
      */
@@ -27,11 +39,9 @@ public class Map {
         batch.begin();
         for (int row = 0; row < ROWS; row++) {
             for (int col = 0; col < COLS; col++) {
-                batch.draw(grass,
-                        offsetX + col * TILE_SIZE,
-                        offsetY + row * TILE_SIZE,
-                        TILE_SIZE,
-                        TILE_SIZE);
+                int screenX = offsetX + col * TILE_SIZE;
+                int screenY = offsetY + row * TILE_SIZE;
+                tiles[row][col].render(batch, screenX, screenY, TILE_SIZE);
             }
         }
         batch.end();
@@ -53,6 +63,12 @@ public class Map {
     }
 
     public void dispose() {
-        grass.dispose(); // fontos a memória felszabadítás
+        // dispose all tiles
+        for (int row = 0; row < ROWS; row++) {
+            for (int col = 0; col < COLS; col++) {
+                tiles[row][col].dispose();
+            }
+        }
     }
 }
+

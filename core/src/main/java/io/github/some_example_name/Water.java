@@ -1,6 +1,7 @@
 package io.github.some_example_name;
 
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 
 public class Water extends Tile {
     private Texture water;
@@ -10,6 +11,12 @@ public class Water extends Tile {
         water = new Texture("water.png");
     }
 
+    @Override
+    public void render(SpriteBatch batch, int screenX, int screenY, int tileSize) {
+        batch.draw(water, screenX, screenY, tileSize, tileSize);
+    }
+
+    @Override
     public void dispose() {
         water.dispose();
     }
