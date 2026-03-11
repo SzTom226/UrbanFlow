@@ -17,16 +17,33 @@ public class Map {
     }
 
     private void generateRandomMap() {
-        Random random = new Random();
         for (int row = 0; row < ROWS; row++) {
             for (int col = 0; col < COLS; col++) {
-                if (random.nextBoolean()) {
-                    tiles[row][col] = new Grass(col, row, true);
-                } else {
-                    tiles[row][col] = new Road(col, row, true);
-                }
+                tiles[row][col] = new Grass(col, row, true);
+                
             }
         }
+
+        tiles[5][5] = new Water(5, 5, false);
+        tiles[5][6] = new Water(6, 5, false);
+        tiles[5][7] = new Forest(7, 5, true, 4);
+        tiles[6][5] = new Water(5, 6, false);
+        tiles[6][6] = new Forest(6, 6, true, 3);
+        tiles[6][7] = new Forest(7, 6, true, 2);
+        tiles[7][5] = new Forest(5, 7, true, 1);
+        tiles[7][6] = new Forest(6, 7, true, 0);
+        tiles[10][10] = new Stop(10, 10, true);
+        tiles[4][4] = new Road(4, 4, true, true);
+        tiles[5][4] = new Road(5, 4, true, true);
+        tiles[6][4] = new Road(6, 4, true, true);
+        tiles[7][4] = new Road(7, 4, true, true);
+        tiles[8][4] = new Road(8, 4, true, true);
+        tiles[9][4] = new Road(9, 4, true, true);
+        tiles[9][5] = new Road(9, 5, true, false);
+        tiles[9][6] = new Road(9, 6, true, false);
+        tiles[9][7] = new Road(9, 7, true, false);
+        tiles[9][8] = new Road(9, 8, true, false);
+
     }
 
     /**

@@ -6,8 +6,8 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 public class BridgeType2 extends Bridge {
     private Texture bridge;
 
-    public BridgeType2(int x, int y, boolean editable) {
-        super(x, y, editable);
+    public BridgeType2(int x, int y, boolean editable, boolean horizontal) {
+        super(x, y, editable, horizontal);
         bridge = new Texture("bridge2.png");
     }
 

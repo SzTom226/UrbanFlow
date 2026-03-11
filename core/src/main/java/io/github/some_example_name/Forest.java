@@ -10,14 +10,29 @@ public class Forest extends Tile {
     public Forest(int x, int y, boolean editable, int numberOfTrees) {
         super(x, y, editable);
         this.numberOfTrees = numberOfTrees;
-        forest = new Texture("forest.png");
+        switch (numberOfTrees) {
+            case 1:
+                forest = new Texture("tree1.png");
+                break;
+            case 2:
+                forest = new Texture("tree2.png");
+                break;
+            case 3:
+                forest = new Texture("tree3.png");
+                break;
+            case 4:
+                forest = new Texture("tree4.png");
+                break;
+            default:
+                forest = new Texture("tree4.png");
+        }
     }
 
-    public void Spreading() {
+    /* public void Spreading() {
         if (this.numberOfTrees >= 3) {
             //...
         }
-    }
+    } */
 
     @Override
     public void render(SpriteBatch batch, int screenX, int screenY, int tileSize) {
