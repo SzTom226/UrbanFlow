@@ -10,17 +10,61 @@ public class Game {
     private ShapeRenderer shapeRenderer;
     private GameState gameState;
 
+    // panning offsets
+    private int offsetX = 0;
+    private int offsetY = 0;
+    private int lastDragX;
+    private int lastDragY;
+
+    // zoom scale
+    private float scale = 2.0f; // start zoomed in
+    private static final float MIN_SCALE = 0.5f;
+    private static final float MAX_SCALE = 4.0f;
+    private static final float SCALE_STEP = 0.1f;
+
     public Game(SpriteBatch batch, ShapeRenderer shapeRenderer) {
         this.batch = batch;
         this.shapeRenderer = shapeRenderer;
         map = new Map();
         player = new Player(0, 0, "Player 1", this);
         gameState = GameState.RUNNING;
+
+        // install input listener for dragging and zooming
+        com.badlogic.gdx.Gdx.input.setInputProcessor(new com.badlogic.gdx.InputAdapter() {
+            @Override
+            public boolean touchDown(int screenX, int screenY, int pointer, int button) {
+                lastDragX = screenX;
+                lastDragY = screenY;
+                return true;
+            }
+
+            @Override
+            public boolean touchDragged(int screenX, int screenY, int pointer) {
+                int dx = screenX - lastDragX;
+                int dy = screenY - lastDragY;
+                // moving map opposite of pointer movement for natural feel
+                offsetX += dx;
+                offsetY -= dy;
+                lastDragX = screenX;
+                lastDragY = screenY;
+                return true;
+            }
+
+            @Override
+            public boolean scrolled(float amountX, float amountY) {
+                // wheel away/up increases scale, towards/ down decreases
+                scale -= amountY * SCALE_STEP;
+                if (scale < MIN_SCALE) scale = MIN_SCALE;
+                if (scale > MAX_SCALE) scale = MAX_SCALE;
+                return true;
+            }
+        });
     }
 
     public void render() {
-        // Render the map
-        map.render(batch, shapeRenderer, 0, 0);
+        // compute tile size based on current scale
+        float tileSize = Map.TILE_SIZE * scale;
+        map.render(batch, shapeRenderer, offsetX, offsetY, tileSize);
     }
 
     public void dispose() {

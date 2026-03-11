@@ -51,14 +51,14 @@ public class Map {
      * The method takes a SpriteBatch for the textures and a ShapeRenderer
      * for drawing the grid lines. Offsets allow you to position the map.
      */
-    public void render(SpriteBatch batch, ShapeRenderer shapeRenderer, int offsetX, int offsetY) {
+    public void render(SpriteBatch batch, ShapeRenderer shapeRenderer, int offsetX, int offsetY, float tileSize) {
         // draw all tiles
         batch.begin();
         for (int row = 0; row < ROWS; row++) {
             for (int col = 0; col < COLS; col++) {
-                int screenX = offsetX + col * TILE_SIZE;
-                int screenY = offsetY + row * TILE_SIZE;
-                tiles[row][col].render(batch, screenX, screenY, TILE_SIZE);
+                float screenX = offsetX + col * tileSize;
+                float screenY = offsetY + row * tileSize;
+                tiles[row][col].render(batch, (int)screenX, (int)screenY, (int)tileSize);
             }
         }
         batch.end();
@@ -68,13 +68,13 @@ public class Map {
         shapeRenderer.setColor(0, 0, 0, 1); // black lines
         // vertical lines
         for (int i = 0; i <= COLS; i++) {
-            float x = offsetX + i * TILE_SIZE;
-            shapeRenderer.line(x, offsetY, x, offsetY + ROWS * TILE_SIZE);
+            float x = offsetX + i * tileSize;
+            shapeRenderer.line(x, offsetY, x, offsetY + ROWS * tileSize);
         }
         // horizontal lines
         for (int j = 0; j <= ROWS; j++) {
-            float y = offsetY + j * TILE_SIZE;
-            shapeRenderer.line(offsetX, y, offsetX + COLS * TILE_SIZE, y);
+            float y = offsetY + j * tileSize;
+            shapeRenderer.line(offsetX, y, offsetX + COLS * tileSize, y);
         }
         shapeRenderer.end();
     }
