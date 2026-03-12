@@ -43,6 +43,20 @@ public class Map {
         tiles[9][6] = new Road(9, 6, true, false);
         tiles[9][7] = new Road(9, 7, true, false);
         tiles[9][8] = new Road(9, 8, true, false);
+        tiles[9][9] = new Road(9, 9, true, false);
+        tiles[9][10] = new Road(9, 10, true, false);
+        tiles[9][11] = new Road(9, 11, true, false);
+        tiles[8][11] = new Road(8, 11, true, true);
+        tiles[7][11] = new Road(7, 11, true, true);
+        tiles[6][11] = new Road(6, 11, true, true);
+        tiles[5][11] = new Road(5, 11, true, true);
+        tiles[4][11] = new Road(4, 11, true, true);
+        tiles[4][10] = new Road(4, 10, true, false);
+        tiles[4][9] = new Road(4, 9, true, false);
+        tiles[4][8] = new Road(4, 8, true, false);
+        tiles[4][7] = new Road(4, 7, true, false);
+        tiles[4][6] = new Road(4, 6, true, false);
+        tiles[4][5] = new Road(4, 5, true, false);
 
     }
 
