@@ -31,6 +31,11 @@ public class MainMenuScreen extends ScreenAdapter {
         background = new Texture("main_menu_background.png");
         logoTexture = new Texture("Urban_Flow_logo_edited.png");
 
+        // --- ÚJ RÉSZ: Háttérkép hozzáadása a Stage-hez ---
+        Image backgroundImage = new Image(background);
+        backgroundImage.setFillParent(true); // Ez mondja meg, hogy töltse ki a teljes képernyőt
+        stage.addActor(backgroundImage); // Ezt mindenképp a rootTable hozzáadása ELŐTT tedd be!
+
         createBasicSkin(); // Létrehozunk egy egyszerű stílust a gomboknak
 
         // UI elrendezés (Table)
@@ -103,10 +108,10 @@ public class MainMenuScreen extends ScreenAdapter {
         Gdx.gl.glClearColor(0, 0, 0, 1);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
 
-        game.batch.begin();
-        // Háttérkép méretezése az ablakhoz
-        game.batch.draw(background, 0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
-        game.batch.end();
+        // game.batch.begin();
+        // // Háttérkép méretezése az ablakhoz
+        // game.batch.draw(background, 0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+        // game.batch.end();
 
         stage.act(Math.min(Gdx.graphics.getDeltaTime(), 1 / 30f));
         stage.draw(); // Gombok kirajzolása
