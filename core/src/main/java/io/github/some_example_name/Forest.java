@@ -3,6 +3,7 @@ package io.github.some_example_name;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 
+
 public class Forest extends Tile {
     private int numberOfTrees;
     private Texture forest;
@@ -28,12 +29,6 @@ public class Forest extends Tile {
         }
     }
 
-    /* public void Spreading() {
-        if (this.numberOfTrees >= 3) {
-            //...
-        }
-    } */
-
     @Override
     public void render(SpriteBatch batch, int screenX, int screenY, int tileSize) {
         batch.draw(forest, screenX, screenY, tileSize, tileSize);
@@ -42,5 +37,9 @@ public class Forest extends Tile {
     @Override
     public void dispose() {
         forest.dispose();
+    }
+
+    public int getNumberOfTrees() {
+        return this.numberOfTrees;
     }
 }

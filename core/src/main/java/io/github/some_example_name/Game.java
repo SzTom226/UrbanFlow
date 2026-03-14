@@ -64,6 +64,7 @@ public class Game {
     public void render() {
         // compute tile size based on current scale
         float tileSize = Map.TILE_SIZE * scale;
+        // map.ForestSpread();
         map.render(batch, shapeRenderer, offsetX, offsetY, tileSize);
     }
 

@@ -3,6 +3,7 @@ package io.github.some_example_name;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import java.util.Random;
+import java.util.ArrayList;
 
 public class Map {
     private Tile[][] tiles;
@@ -57,7 +58,6 @@ public class Map {
         tiles[4][7] = new Road(4, 7, true, false);
         tiles[4][6] = new Road(4, 6, true, false);
         tiles[4][5] = new Road(4, 5, true, false);
-
     }
 
     /**
@@ -93,6 +93,56 @@ public class Map {
         shapeRenderer.end();
     }
 
+    public void ForestSpread() {
+        ArrayList<Forest> forestTiles = listForestTiles();
+        for (Forest forest : forestTiles) {
+            if (forest.getNumberOfTrees() >= 3) {
+                ArrayList<Tile> availableTiles = listAvailableTiles(forest);
+                this.Spreading(availableTiles);
+            }
+        }
+    }
+
+    private void Spreading(ArrayList<Tile> availableTiles) {
+        if (availableTiles.isEmpty()) return;
+        Random rnd = new Random();
+        int rndNum = rnd.nextInt(availableTiles.size());
+        Tile chosen = availableTiles.get(rndNum);
+        Forest newForest = new Forest(chosen.x, chosen.y, true, 1);
+        tiles[chosen.x][chosen.y] = newForest;
+    }
+
+    private ArrayList<Forest> listForestTiles() {
+        ArrayList<Forest> forestTiles = new ArrayList<>();
+        for (int i = 0; i < ROWS; i++) {
+            for (int j = 0; j < COLS; j++) {
+                if (tiles[i][j] instanceof Forest) {
+                    forestTiles.add((Forest)tiles[i][j]);
+                }
+            }
+        }
+        return forestTiles;
+    }
+
+    private ArrayList<Tile> listAvailableTiles(Forest forest) {
+        ArrayList<Tile> available = new ArrayList<>();
+        for (int i = -1; i <= 1; i++) {
+            for (int j = -1; j <= 1; j++) {
+                int actI = forest.x + i;
+                int actJ = forest.y + j;
+                if (i == 0 && j == 0) {
+                    continue;
+                }
+                if (actI >= 0 && actI < ROWS && actJ >=0 && actJ < COLS) {
+                    if (tiles[actI][actJ] instanceof Grass) {
+                        available.add(tiles[actI][actJ]);
+                    }
+                }
+            }
+        }
+        return available;
+    }
+
     public void dispose() {
         // dispose all tiles
         for (int row = 0; row < ROWS; row++) {
@@ -102,4 +152,3 @@ public class Map {
         }
     }
 }
-
