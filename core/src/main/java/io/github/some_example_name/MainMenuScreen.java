@@ -101,6 +101,7 @@ public class MainMenuScreen extends ScreenAdapter {
         textButtonStyle.up = skin.newDrawable("background", Color.valueOf("#cccccc"));
         textButtonStyle.down = skin.newDrawable("background", Color.valueOf("#999999"));
         textButtonStyle.font = skin.getFont("default");
+        textButtonStyle.fontColor = Color.BLACK;
         skin.add("default", textButtonStyle);
     }
 
