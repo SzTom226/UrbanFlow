@@ -70,7 +70,7 @@ public class MainMenuScreen extends ScreenAdapter {
         btnNewGame.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
-                game.setScreen(new GameScreen(game)); // Átváltunk a játéktérre
+                game.setScreen(new NewGameScreen(game)); // Átváltunk az Új játék ablakra
             }
         });
 
