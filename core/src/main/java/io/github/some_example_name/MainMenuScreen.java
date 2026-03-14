@@ -14,7 +14,8 @@ import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
-import com.badlogic.gdx.utils.viewport.ScreenViewport;
+//import com.badlogic.gdx.utils.viewport.ScreenViewport;
+import com.badlogic.gdx.utils.viewport.StretchViewport;
 
 public class MainMenuScreen extends ScreenAdapter {
     private final Main game;
@@ -25,7 +26,7 @@ public class MainMenuScreen extends ScreenAdapter {
 
     public MainMenuScreen(Main game) {
         this.game = game;
-        stage = new Stage(new ScreenViewport());
+        stage = new Stage(new StretchViewport(1280, 720));
         Gdx.input.setInputProcessor(stage); // A felület figyeli az egérkattintásokat
 
         background = new Texture("main_menu_background.png");
@@ -54,14 +55,14 @@ public class MainMenuScreen extends ScreenAdapter {
         TextButton btnExit = new TextButton("KILEPES", skin);
 
         // Gombok hozzáadása a belső táblázathoz
-        buttonTable.add(btnNewGame).width(250).height(60).padBottom(40).row();
-        buttonTable.add(btnLoadGame).width(250).height(60).padBottom(40).row();
-        buttonTable.add(btnSettings).width(250).height(60).padBottom(40).row();
-        buttonTable.add(btnExit).width(250).height(60).row();
+        buttonTable.add(btnNewGame).width(300).height(80).padBottom(40).row();
+        buttonTable.add(btnLoadGame).width(300).height(80).padBottom(40).row();
+        buttonTable.add(btnSettings).width(300).height(80).padBottom(40).row();
+        buttonTable.add(btnExit).width(300).height(80).row();
 
         // Az elemek hozzáadása a fő táblázathoz: logó balra, gombok jobbra
-        rootTable.add(logoImage).center().padLeft(20);
-        rootTable.add(buttonTable).expandY().right().padRight(20);
+        rootTable.add(logoImage).center().padLeft(10);
+        rootTable.add(buttonTable).expandY().right().padRight(10);
 
         stage.addActor(rootTable);
 
