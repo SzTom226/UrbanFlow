@@ -7,6 +7,7 @@ import java.util.ArrayList;
 
 public class Map {
     private Tile[][] tiles;
+    private Random rnd = new Random();
 
     public static final int ROWS = 20;
     public static final int COLS = 20;
@@ -95,21 +96,34 @@ public class Map {
 
     public void ForestSpread() {
         ArrayList<Forest> forestTiles = listForestTiles();
-        for (Forest forest : forestTiles) {
-            if (forest.getNumberOfTrees() >= 3) {
-                ArrayList<Tile> availableTiles = listAvailableTiles(forest);
-                this.Spreading(availableTiles);
+        if (forestTiles.isEmpty()) return;
+        
+        int rndForest = rnd.nextInt(forestTiles.size());
+        Forest chosenTile = forestTiles.get(rndForest);
+
+        ArrayList<Tile> availableTiles = this.listAvailableTiles(chosenTile);
+        this.Spreading(availableTiles);
+    }
+
+    public void growForest() {
+        for (int i = 0; i < ROWS; i++) {
+            for (int j = 0; j < COLS; j++) {
+                if (tiles[i][j] instanceof Forest) {
+                    Forest f = (Forest)tiles[i][j];
+                    f.grow();
+                }
             }
         }
     }
 
     private void Spreading(ArrayList<Tile> availableTiles) {
         if (availableTiles.isEmpty()) return;
-        Random rnd = new Random();
+
         int rndNum = rnd.nextInt(availableTiles.size());
+
         Tile chosen = availableTiles.get(rndNum);
         Forest newForest = new Forest(chosen.x, chosen.y, true, 1);
-        tiles[chosen.x][chosen.y] = newForest;
+        tiles[chosen.y][chosen.x] = newForest;
     }
 
     private ArrayList<Forest> listForestTiles() {
@@ -117,7 +131,10 @@ public class Map {
         for (int i = 0; i < ROWS; i++) {
             for (int j = 0; j < COLS; j++) {
                 if (tiles[i][j] instanceof Forest) {
-                    forestTiles.add((Forest)tiles[i][j]);
+                    Forest f = (Forest)tiles[i][j];
+                    if (f.getNumberOfTrees() >= 3) {
+                        forestTiles.add(f);
+                    }
                 }
             }
         }
@@ -130,9 +147,7 @@ public class Map {
             for (int j = -1; j <= 1; j++) {
                 int actI = forest.x + i;
                 int actJ = forest.y + j;
-                if (i == 0 && j == 0) {
-                    continue;
-                }
+                if (i == 0 && j == 0) continue;
                 if (actI >= 0 && actI < ROWS && actJ >=0 && actJ < COLS) {
                     if (tiles[actI][actJ] instanceof Grass) {
                         available.add(tiles[actI][actJ]);
