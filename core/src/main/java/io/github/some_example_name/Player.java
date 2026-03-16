@@ -4,9 +4,9 @@ public class Player {
     private Wallet wallet;
     public String name;
     //private vehicle Vehicle;
-    private Game game;
+    private Game2 game;
 
-    public Player(int x, int y, String name, Game game) {
+    public Player(int x, int y, String name, Game2 game) {
         wallet = new Wallet(10000);
         this.name = name;
         this.game = game;

@@ -7,6 +7,8 @@ import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
@@ -88,7 +90,10 @@ public class NewGameScreen extends ScreenAdapter {
             @Override
             public void clicked(InputEvent event, float x, float y) {
                 // Itt majd később kimenthetjük a szövegmezők tartalmát: nameField.getText()
-                game.setScreen(new GameScreen(game)); // Tényleges játék indítása
+                SpriteBatch batch = new SpriteBatch();
+                ShapeRenderer shapeRenderer = new ShapeRenderer();
+                Game2 game2 = new Game2(batch, shapeRenderer);
+                game.setScreen(new GameScreen(game, game2)); // Tényleges játék indítása
             }
         });
 
