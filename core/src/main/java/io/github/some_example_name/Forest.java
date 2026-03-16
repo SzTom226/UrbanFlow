@@ -2,6 +2,7 @@ package io.github.some_example_name;
 
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import java.util.Random;
 
 
 public class Forest extends Tile {
@@ -37,6 +38,36 @@ public class Forest extends Tile {
     @Override
     public void dispose() {
         forest.dispose();
+    }
+
+    public void grow() {
+        if (numberOfTrees < 4) {
+            Random rnd = new Random();
+            if (rnd.nextFloat() < 0.4f) {
+                numberOfTrees++;
+                updateTexture();
+            }
+        }
+    }
+
+    private void updateTexture() {
+        forest.dispose();
+        switch (numberOfTrees) {
+            case 1:
+                forest = new Texture("tree1.png");
+                break;
+            case 2:
+                forest = new Texture("tree2.png");
+                break;
+            case 3:
+                forest = new Texture("tree3.png");
+                break;
+            case 4:
+                forest = new Texture("tree4.png");
+                break;
+            default:
+                forest = new Texture("tree4.png");
+        }
     }
 
     public int getNumberOfTrees() {
