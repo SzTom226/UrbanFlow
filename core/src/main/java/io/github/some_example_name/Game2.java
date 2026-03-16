@@ -3,7 +3,7 @@ package io.github.some_example_name;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 
-public class Game {
+public class Game2 {
     private Map map;
     private Player player;
     private SpriteBatch batch;
@@ -22,7 +22,7 @@ public class Game {
     private static final float MAX_SCALE = 4.0f;
     private static final float SCALE_STEP = 0.1f;
 
-    public Game(SpriteBatch batch, ShapeRenderer shapeRenderer) {
+    public Game2(SpriteBatch batch, ShapeRenderer shapeRenderer) {
         this.batch = batch;
         this.shapeRenderer = shapeRenderer;
         map = new Map();

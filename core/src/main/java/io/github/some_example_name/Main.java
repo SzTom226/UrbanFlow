@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 
 public class Main extends Game {
+    protected static final String INSTANCE = null;
     public SpriteBatch batch;
     public ShapeRenderer shapeRenderer;
 
