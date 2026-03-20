@@ -11,4 +11,12 @@ public class Player {
         this.name = name;
         this.game = game;
     }
+
+    public Wallet getWallet() {
+        return wallet;
+    }
+
+    public int getMoney() {
+        return wallet.getMoney();
+    }
 }

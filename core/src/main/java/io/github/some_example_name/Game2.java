@@ -1,5 +1,8 @@
 package io.github.some_example_name;
 
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.InputAdapter;
+import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 
@@ -9,6 +12,7 @@ public class Game2 {
     private SpriteBatch batch;
     private ShapeRenderer shapeRenderer;
     private GameState gameState;
+    private Hud hud;
 
     // panning offsets
     private int offsetX = 0;
@@ -28,9 +32,14 @@ public class Game2 {
         map = new Map();
         player = new Player(0, 0, "Player 1", this);
         gameState = GameState.RUNNING;
+        
+        // HUD létrehozása
+        hud = new Hud(Gdx.graphics.getWidth(), Gdx.graphics.getHeight(), player);
 
-        // install input listener for dragging and zooming
-        com.badlogic.gdx.Gdx.input.setInputProcessor(new com.badlogic.gdx.InputAdapter() {
+        // InputMultiplexer: HUD stage + térkép input
+        InputMultiplexer inputMux = new InputMultiplexer();
+        inputMux.addProcessor(hud.getStage());  // HUD gombok kezelése
+        inputMux.addProcessor(new InputAdapter() {
             @Override
             public boolean touchDown(int screenX, int screenY, int pointer, int button) {
                 lastDragX = screenX;
@@ -59,6 +68,7 @@ public class Game2 {
                 return true;
             }
         });
+        Gdx.input.setInputProcessor(inputMux);
     }
 
     public void render() {
@@ -66,10 +76,19 @@ public class Game2 {
         float tileSize = Map.TILE_SIZE * scale;
         // map.ForestSpread();
         map.render(batch, shapeRenderer, offsetX, offsetY, tileSize);
+        
+        // HUD rajzolása
+        hud.draw();
+    }
+    
+    public void act(float delta) {
+        // HUD frissítése
+        hud.act(delta);
     }
 
     public void dispose() {
         map.dispose();
+        hud.dispose();
     }
 
     public void setGameState(GameState newState) {
