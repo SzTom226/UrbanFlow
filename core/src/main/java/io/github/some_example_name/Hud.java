@@ -31,7 +31,7 @@ public class Hud {
         skin = new Skin();
 
         BitmapFont defaultFont = new BitmapFont();
-        defaultFont.getData().setScale(1.2f);
+        defaultFont.getData().setScale(1.0f); // kisebb szövegméret a HUD-on
         skin.add("default", defaultFont);
 
         Pixmap pixmap = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
@@ -46,44 +46,33 @@ public class Hud {
         skin.add("default", labelStyle);
 
         TextButton.TextButtonStyle btnStyle = new TextButton.TextButtonStyle();
-        btnStyle.up = skin.newDrawable("white", Color.valueOf("#333333"));
-        btnStyle.down = skin.newDrawable("white", Color.valueOf("#555555"));
-        btnStyle.over = skin.newDrawable("white", Color.valueOf("#444444"));
+        btnStyle.up = skin.newDrawable("white", Color.valueOf("#EEEEEE"));
+        btnStyle.down = skin.newDrawable("white", Color.valueOf("#CCCCCC"));
+        btnStyle.over = skin.newDrawable("white", Color.valueOf("#DDDDDD"));
         btnStyle.font = skin.getFont("default");
-        btnStyle.fontColor = Color.WHITE;
+        btnStyle.fontColor = Color.BLACK;
         skin.add("default", btnStyle);
 
         // Alsó HUD tábla
         Table bottomHud = new Table();
         bottomHud.setPosition(0, 0);
         bottomHud.setWidth(width);
-        bottomHud.setHeight(120); // fix alsó sáv magasság
+        bottomHud.setHeight(175); // fix alsó sáv magasság, hogy elférjen a lejjebb tolt logó
         bottomHud.bottom().left();
         bottomHud.pad(8);
-        bottomHud.setBackground(skin.newDrawable("white", 0.15f, 0.15f, 0.15f, 0.8f));
+        bottomHud.setBackground(skin.newDrawable("white", 0.4f, 0.4f, 0.4f, 1.0f));
 
-        // Logo (ha van) + tőke/dátum
-        Texture logoTex = null;
+        // Logo (PNG) + tőke/dátum
+        Image logo = null;
         try {
-            logoTex = new Texture("Urban_Flow_logo_edited.png");
+            logo = new Image(new Texture(Gdx.files.internal("Urban_Flow_logo_edited.png")));
+            logo.setSize(120, 90);
         } catch (Exception e) {
-            // nincs logo
+            System.out.println("Logo nem található, fallback szöveg lesz");
         }
 
-        Table infoTable = new Table();
         moneyLabel = new Label("Tőke: " + player.getMoney() + " HUF", skin);
         dateLabel = new Label("Dátum: 2026.02.01", skin);
-        infoTable.add(moneyLabel).left().row();
-        infoTable.add(dateLabel).left();
-
-        if (logoTex != null) {
-            Image logo = new Image(logoTex);
-            logo.setScaling(com.badlogic.gdx.utils.Scaling.fit);
-            bottomHud.add(logo).width(150).height(50).padRight(20).left();
-        } else {
-            bottomHud.add(new Label("URBAN FLOW", skin)).padRight(20).left();
-        }
-
         // Ikon gombok és menü gombok létrehozása
         TextureRegionDrawable undoDrawable = loadIcon("undo.png");
         TextureRegionDrawable redoDrawable = loadIcon("redo.png");
@@ -116,34 +105,46 @@ public class Hud {
         // Két sor információ+ikonok+gombok elrendezése
         Table row1 = new Table(); // Tőke + 6 ikon + Mentés/Betöltés/Beállítás
         row1.left();
-        row1.add(moneyLabel).padRight(20);
+        row1.add(moneyLabel).padRight(15);
 
-        row1.add(btnUndo).size(50,40).pad(3);
-        row1.add(btnRedo).size(50,40).pad(3);
-        row1.add(btnGarbage).size(50,40).pad(3);
-        row1.add(btnPencil).size(50,40).pad(3);
-        row1.add(btnNotepad).size(50,40).pad(3);
-        row1.add(btnGraph).size(50,40).pad(3);
+        row1.add(btnUndo).size(64,48).pad(0).padRight(2);
+        row1.add(btnRedo).size(64,48).pad(0).padRight(2);
+        row1.add(btnGarbage).size(64,48).pad(0).padRight(2);
+        row1.add(btnPencil).size(64,48).pad(0).padRight(2);
+        row1.add(btnNotepad).size(64,48).pad(0).padRight(2);
+        row1.add(btnGraph).size(64,48).pad(0).padRight(15);
 
-        row1.add(btnSave).width(120).height(45).pad(4);
-        row1.add(btnLoad).width(120).height(45).pad(4);
-        row1.add(btnSettings).width(120).height(45).pad(4);
+        row1.add(btnSave).width(95).height(48).pad(0).padRight(10);
+        row1.add(btnLoad).width(95).height(48).pad(0).padRight(10);
+        row1.add(btnSettings).width(95).height(48).pad(0);
 
         Table row2 = new Table(); // Dátum + 4 ikon + kilépések
         row2.left();
-        row2.add(dateLabel).padRight(20);
+        row2.add(dateLabel).padRight(15);
 
-        row2.add(btnPause).size(50,40).pad(3);
-        row2.add(btnPlay).size(50,40).pad(3);
-        row2.add(btnDoubleSpeed).size(50,40).pad(3);
-        row2.add(btnQuadSpeed).size(50,40).pad(3);
+        row2.add(btnPause).size(64,48).pad(0).padRight(2);
+        row2.add(btnPlay).size(64,48).pad(0).padRight(2);
+        row2.add(btnDoubleSpeed).size(64,48).pad(0).padRight(2);
+        row2.add(btnQuadSpeed).size(64,48).pad(0).padRight(15);
 
-        row2.add(btnMainMenu).width(180).height(45).pad(4);
-        row2.add(btnExit).width(180).height(45).pad(4);
+        row2.add(btnMainMenu).width(200).height(48).pad(0).padRight(10);
+        row2.add(btnExit).width(200).height(48).pad(0);
 
-        bottomHud.add(row1).expandX().fillX().colspan(2).left();
+        Table logoColumn = new Table();
+        if (logo != null) {
+            logoColumn.add(logo).size(120, 80).bottom().left().padTop(50).padBottom(10);
+        } else {
+            logoColumn.add(new Label("URBAN FLOW", skin)).bottom().left().padTop(50).padBottom(10);
+        }
+        logoColumn.row();
+        logoColumn.add().height(10); // spacer under logo
+
+        bottomHud.add(logoColumn).size(120, 120).padRight(20).bottom().left();
+        bottomHud.add(row1).expandX().fillX().left().padTop(20);
+
         bottomHud.row();
-        bottomHud.add(row2).expandX().fillX().colspan(2).left();
+        bottomHud.add().width(120).height(10);
+        bottomHud.add(row2).expandX().fillX().left().padTop(10);
 
         // Kattintáskezelők ikonokhoz
 
@@ -234,7 +235,7 @@ public class Hud {
     }
 
     public void act(float delta) {
-        moneyLabel.setText("Tőke: " + player.getMoney() + " HUF");
+        moneyLabel.setText("Toke: " + player.getMoney() + " HUF");
         dateLabel.setText("Dátum: 2026.02.01");
         stage.act(delta);
     }
