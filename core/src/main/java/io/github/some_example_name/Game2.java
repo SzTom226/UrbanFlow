@@ -37,7 +37,14 @@ public class Game2 {
         
         // HUD létrehozása
         // A HUD főmenü gombja ezt a callbacket hívja, így itt csak kérés születik.
-        hud = new Hud(Gdx.graphics.getWidth(), Gdx.graphics.getHeight(), player, this::requestMainMenu);
+        hud = new Hud(
+            Gdx.graphics.getWidth(),
+            Gdx.graphics.getHeight(),
+            player,
+            this::requestMainMenu,
+            this::pauseGame,
+            this::resumeGame
+        );
 
         // InputMultiplexer: HUD stage + térkép input
         InputMultiplexer inputMux = new InputMultiplexer();
@@ -45,6 +52,10 @@ public class Game2 {
         inputMux.addProcessor(new InputAdapter() {
             @Override
             public boolean touchDown(int screenX, int screenY, int pointer, int button) {
+                // Szünet alatt a térképmozgatás/zoom inputokat blokkoljuk.
+                if (gameState == GameState.PAUSED) {
+                    return false;
+                }
                 lastDragX = screenX;
                 lastDragY = screenY;
                 return true;
@@ -52,6 +63,9 @@ public class Game2 {
 
             @Override
             public boolean touchDragged(int screenX, int screenY, int pointer) {
+                if (gameState == GameState.PAUSED) {
+                    return false;
+                }
                 int dx = screenX - lastDragX;
                 int dy = screenY - lastDragY;
                 // moving map opposite of pointer movement for natural feel
@@ -64,6 +78,9 @@ public class Game2 {
 
             @Override
             public boolean scrolled(float amountX, float amountY) {
+                if (gameState == GameState.PAUSED) {
+                    return false;
+                }
                 // wheel away/up increases scale, towards/ down decreases
                 scale -= amountY * SCALE_STEP;
                 if (scale < MIN_SCALE) scale = MIN_SCALE;
@@ -109,5 +126,13 @@ public class Game2 {
             return true;
         }
         return false;
+    }
+
+    private void pauseGame() {
+        gameState = GameState.PAUSED;
+    }
+
+    private void resumeGame() {
+        gameState = GameState.RUNNING;
     }
 }

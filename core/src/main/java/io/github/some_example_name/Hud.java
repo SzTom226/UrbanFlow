@@ -1,12 +1,14 @@
 package io.github.some_example_name;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Stage;
+import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
@@ -24,12 +26,27 @@ public class Hud {
     private final Player player;
     // A HUD nem vált közvetlenül képernyőt, csak jelzi a Game2 felé a szándékot.
     private final Runnable onMainMenuClick;
+    private final Runnable onPauseRequested;
+    private final Runnable onResumeRequested;
     private final Label moneyLabel;
     private final Label dateLabel;
+    private final Label modalTitleLabel;
+    private final Table modalOverlay;
+    private final Table modalRoot;
+    private boolean modalVisible;
 
-    public Hud(float width, float height, Player player, Runnable onMainMenuClick) {
+    public Hud(
+        float width,
+        float height,
+        Player player,
+        Runnable onMainMenuClick,
+        Runnable onPauseRequested,
+        Runnable onResumeRequested
+    ) {
         this.player = player;
         this.onMainMenuClick = onMainMenuClick;
+        this.onPauseRequested = onPauseRequested;
+        this.onResumeRequested = onResumeRequested;
         stage = new Stage(new StretchViewport(width, height));
         skin = new Skin();
 
@@ -55,6 +72,20 @@ public class Hud {
         btnStyle.font = skin.getFont("default");
         btnStyle.fontColor = Color.BLACK;
         skin.add("default", btnStyle);
+
+        Label.LabelStyle modalLabelStyle = new Label.LabelStyle();
+        BitmapFont modalFont = new BitmapFont();
+        modalFont.getData().setScale(2.6f);
+        modalLabelStyle.font = modalFont;
+        modalLabelStyle.fontColor = Color.valueOf("#7f1111");
+        skin.add("modal-warning", modalLabelStyle);
+
+        Label.LabelStyle modalTitleStyle = new Label.LabelStyle();
+        BitmapFont modalTitleFont = new BitmapFont();
+        modalTitleFont.getData().setScale(2.0f);
+        modalTitleStyle.font = modalTitleFont;
+        modalTitleStyle.fontColor = Color.BLACK;
+        skin.add("modal-title", modalTitleStyle);
 
         // Alsó HUD tábla
         Table bottomHud = new Table();
@@ -206,7 +237,7 @@ public class Hud {
         // Kattintáskezelők szöveges gombokhoz
         btnSave.addListener(new ClickListener() {
             @Override public void clicked(InputEvent event, float x, float y) {
-                System.out.println("MENTÉS -> TODO");
+                showDevelopmentModal("MENTÉS");
             }
         });
         btnLoad.addListener(new ClickListener() {
@@ -216,7 +247,7 @@ public class Hud {
         });
         btnSettings.addListener(new ClickListener() {
             @Override public void clicked(InputEvent event, float x, float y) {
-                System.out.println("BEÁLLÍTÁS -> TODO");
+                showDevelopmentModal("BEÁLLÍTÁS");
             }
         });
         btnMainMenu.addListener(new ClickListener() {
@@ -233,7 +264,49 @@ public class Hud {
             }
         });
 
+        // Fél-átlátszó réteg a háttér sötétítésére, ez adja az elmosódott hatást is.
+        modalOverlay = new Table();
+        modalOverlay.setFillParent(true);
+        modalOverlay.setBackground(skin.newDrawable("white", 0.08f, 0.08f, 0.08f, 0.62f));
+        modalOverlay.setVisible(false);
+        modalOverlay.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                hideDevelopmentModal();
+            }
+        });
+
+        modalRoot = new Table();
+        modalRoot.setFillParent(true);
+        modalRoot.setVisible(false);
+        modalRoot.setTouchable(Touchable.childrenOnly);
+
+        Table borderTable = new Table();
+        borderTable.setBackground(skin.newDrawable("white", Color.BLACK));
+        borderTable.pad(4);
+
+        Table dialogTable = new Table();
+        dialogTable.setBackground(skin.newDrawable("white", Color.valueOf("#b5b5b5")));
+        dialogTable.pad(50);
+        modalTitleLabel = new Label("", skin, "modal-title");
+        Label modalContentLabel = new Label("FEJLESZTÉS ALATT!", skin, "modal-warning");
+        dialogTable.add(modalTitleLabel).center().padBottom(30).row();
+        dialogTable.add(modalContentLabel).center();
+
+        borderTable.add(dialogTable);
+        modalRoot.add(borderTable).center();
+
+        // A felugró ablakra kattintás ne zárja be a modalt, csak a háttérkattintás.
+        dialogTable.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                event.stop();
+            }
+        });
+
         stage.addActor(bottomHud);
+        stage.addActor(modalOverlay);
+        stage.addActor(modalRoot);
     }
 
     public Stage getStage() {
@@ -243,6 +316,12 @@ public class Hud {
     public void act(float delta) {
         moneyLabel.setText("Töke: " + player.getMoney() + " HUF");
         dateLabel.setText("Dátum: 2026.02.01");
+
+        // ESC-re bezárjuk a nyitott modalt, és folytatódik a játék.
+        if (modalVisible && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+            hideDevelopmentModal();
+        }
+
         stage.act(delta);
     }
 
@@ -253,6 +332,33 @@ public class Hud {
     public void dispose() {
         stage.dispose();
         skin.dispose();
+    }
+
+    private void showDevelopmentModal(String title) {
+        if (modalVisible) {
+            return;
+        }
+        // Megnyitáskor beállítjuk az adott ablak címét és szüneteltetjük a játékmenetet.
+        modalTitleLabel.setText(title);
+        modalVisible = true;
+        modalOverlay.setVisible(true);
+        modalRoot.setVisible(true);
+        if (onPauseRequested != null) {
+            onPauseRequested.run();
+        }
+    }
+
+    private void hideDevelopmentModal() {
+        if (!modalVisible) {
+            return;
+        }
+        // Bezáráskor eltüntetjük a rétegeket és visszaállítjuk a futó játékállapotot.
+        modalVisible = false;
+        modalOverlay.setVisible(false);
+        modalRoot.setVisible(false);
+        if (onResumeRequested != null) {
+            onResumeRequested.run();
+        }
     }
 
     // Helper: ikont betölt vagy null-t ad vissza
