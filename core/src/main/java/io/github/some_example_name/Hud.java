@@ -19,8 +19,13 @@ import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.utils.viewport.StretchViewport;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 
 public class Hud {
+    // A HUD dátumát egységes, év.hónap.nap formátumban jelenítjük meg.
+    private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy.MM.dd");
+
     // Ezzel különítjük el, hogy fejlesztés modell vagy szünet menü van nyitva.
     private enum ActiveModel {
         NONE,
@@ -116,7 +121,7 @@ public class Hud {
         }
 
         moneyLabel = new Label("Töke: " + player.getMoney() + " HUF", skin);
-        dateLabel = new Label("Dátum: 2026.02.01", skin);
+        dateLabel = new Label("Dátum: " + getCurrentDateString(), skin);
         // Ikon gombok és menü gombok létrehozása
         TextureRegionDrawable undoDrawable = loadIcon("undo.png");
         TextureRegionDrawable redoDrawable = loadIcon("redo.png");
@@ -141,13 +146,12 @@ public class Hud {
         ImageButton btnQuadSpeed = createImageButton(quadrupleSpeedDrawable, ">>>");
 
         TextButton btnSave = new TextButton("MENTÉS", skin);
-        TextButton btnLoad = new TextButton("BETÖLTÉS", skin);
         TextButton btnSettings = new TextButton("BEÁLLÍTÁS", skin);
         TextButton btnMainMenu = new TextButton("KILÉPÉS A FÖMENÜBE", skin);
         TextButton btnExit = new TextButton("KILÉPÉS A JÁTÉKBÓL", skin);
 
         // Két sor információ+ikonok+gombok elrendezése
-        Table row1 = new Table(); // Tőke + 6 ikon + Mentés/Betöltés/Beállítás
+        Table row1 = new Table(); // Tőke + 6 ikon + Mentés/Beállítás
         row1.left();
         row1.add(moneyLabel).padRight(15);
 
@@ -158,9 +162,12 @@ public class Hud {
         row1.add(btnNotepad).size(64,48).pad(0).padRight(2);
         row1.add(btnGraph).size(64,48).pad(0).padRight(15);
 
-        row1.add(btnSave).width(95).height(48).pad(0).padRight(10);
-        row1.add(btnLoad).width(95).height(48).pad(0).padRight(10);
-        row1.add(btnSettings).width(95).height(48).pad(0);
+        // A felső sorban a két menügomb külön, szélesebb cellákban van, így vizuálisan középre kerülnek.
+        Table topMenuButtons = new Table();
+        topMenuButtons.defaults().width(130).height(48);
+        topMenuButtons.add(btnSave).padRight(35);
+        topMenuButtons.add(btnSettings);
+        row1.add(topMenuButtons).left();
 
         Table row2 = new Table(); // Dátum + 4 ikon + kilépések
         row2.left();
@@ -248,11 +255,6 @@ public class Hud {
         btnSave.addListener(new ClickListener() {
             @Override public void clicked(InputEvent event, float x, float y) {
                 showDevelopmentModal("MENTÉS");
-            }
-        });
-        btnLoad.addListener(new ClickListener() {
-            @Override public void clicked(InputEvent event, float x, float y) {
-                System.out.println("BETÖLTÉS -> TODO");
             }
         });
         btnSettings.addListener(new ClickListener() {
@@ -350,7 +352,7 @@ public class Hud {
 
     public void act(float delta) {
         moneyLabel.setText("Töke: " + player.getMoney() + " HUF");
-        dateLabel.setText("Dátum: 2026.02.01");
+        dateLabel.setText("Dátum: " + getCurrentDateString());
 
         // ESC lenyomásra nyitjuk a szünet menüt, vagy bezárjuk az aktuális modalt.
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
@@ -409,6 +411,11 @@ public class Hud {
         if (resumeGame && onResumeRequested != null) {
             onResumeRequested.run();
         }
+    }
+
+    // Helper: ikont betölt vagy null-t ad vissza
+    private String getCurrentDateString() {
+        return LocalDate.now().format(DATE_FORMATTER);
     }
 
     // Helper: ikont betölt vagy null-t ad vissza

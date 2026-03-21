@@ -89,10 +89,26 @@ public class NewGameScreen extends ScreenAdapter {
         btnStart.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
-                // Itt majd később kimenthetjük a szövegmezők tartalmát: nameField.getText()
+                String playerName = nameField.getText().trim();
+                if (playerName.isEmpty()) {
+                    playerName = "Player 1";
+                }
+
+                // A kezdőtőkét a mezőből olvassuk, hibás inputnál visszaállunk alapértékre.
+                int initialMoney = 10000;
+                try {
+                    initialMoney = Integer.parseInt(moneyField.getText().trim());
+                } catch (NumberFormatException ignored) {
+                    initialMoney = 10000;
+                }
+                // Negatív kezdőtőke helyett 0-t használunk.
+                if (initialMoney < 0) {
+                    initialMoney = 0;
+                }
+
                 SpriteBatch batch = new SpriteBatch();
                 ShapeRenderer shapeRenderer = new ShapeRenderer();
-                Game2 game2 = new Game2(batch, shapeRenderer);
+                Game2 game2 = new Game2(batch, shapeRenderer, playerName, initialMoney);
                 game.setScreen(new GameScreen(game, game2)); // Tényleges játék indítása
             }
         });

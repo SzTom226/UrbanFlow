@@ -28,11 +28,12 @@ public class Game2 {
     private static final float MAX_SCALE = 4.0f;
     private static final float SCALE_STEP = 0.1f;
 
-    public Game2(SpriteBatch batch, ShapeRenderer shapeRenderer) {
+    public Game2(SpriteBatch batch, ShapeRenderer shapeRenderer, String playerName, int initialMoney) {
         this.batch = batch;
         this.shapeRenderer = shapeRenderer;
         map = new Map();
-        player = new Player(0, 0, "Player 1", this);
+        // A játékos neve és pénze az Új Játék ablakból érkezik.
+        player = new Player(0, 0, playerName, this, initialMoney);
         gameState = GameState.RUNNING;
         
         // HUD létrehozása
