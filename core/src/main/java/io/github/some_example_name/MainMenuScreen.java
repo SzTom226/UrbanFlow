@@ -82,14 +82,6 @@ public class MainMenuScreen extends ScreenAdapter {
             }
         });
 
-        // Kattintás esemény a "Beállítások" gombra
-        btnSettings.addListener(new ClickListener() {
-            @Override
-            public void clicked(InputEvent event, float x, float y) {
-                game.setScreen(new SettingsScreen(game));
-            }
-        });
-
         // Kattintás esemény a "Kilépés" gombra
         btnExit.addListener(new ClickListener() {
             @Override
