@@ -43,7 +43,7 @@ public class Forest extends Tile {
     public void grow() {
         if (numberOfTrees < 4) {
             Random rnd = new Random();
-            if (rnd.nextFloat() < 0.4f) {
+            if (rnd.nextFloat() < 0.5f) {
                 numberOfTrees++;
                 updateTexture();
             }

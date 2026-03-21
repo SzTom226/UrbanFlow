@@ -28,6 +28,12 @@ public class Game2 {
     private static final float MAX_SCALE = 4.0f;
     private static final float SCALE_STEP = 0.1f;
 
+    // forest growth
+    private float forestGrowTimer = 0f;
+    private float forestSpreadTimer = 0f;
+    private static final float FOREST_GROW_INTERVAL = 5f;
+    private static final float FOREST_SPREAD_INTERVAL = 10F;
+
     public Game2(SpriteBatch batch, ShapeRenderer shapeRenderer, String playerName, int initialMoney) {
         this.batch = batch;
         this.shapeRenderer = shapeRenderer;
@@ -105,6 +111,20 @@ public class Game2 {
     public void act(float delta) {
         // HUD frissítése
         hud.act(delta);
+
+        if (gameState == GameState.RUNNING) {
+            forestGrowTimer += delta;
+            forestSpreadTimer += delta;
+
+            if (forestGrowTimer >= FOREST_GROW_INTERVAL) {
+                forestGrowTimer = 0f;
+                map.growForest();
+            }
+            if (forestSpreadTimer >= FOREST_SPREAD_INTERVAL) {
+                forestSpreadTimer = 0f;
+                map.ForestSpread();
+            }
+        }
     }
 
     public void dispose() {

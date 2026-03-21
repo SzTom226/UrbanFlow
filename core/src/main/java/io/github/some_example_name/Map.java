@@ -128,10 +128,10 @@ public class Map {
 
     private ArrayList<Forest> listForestTiles() {
         ArrayList<Forest> forestTiles = new ArrayList<>();
-        for (int i = 0; i < ROWS; i++) {
-            for (int j = 0; j < COLS; j++) {
-                if (tiles[i][j] instanceof Forest) {
-                    Forest f = (Forest)tiles[i][j];
+        for (int row = 0; row < ROWS; row++) {
+            for (int col = 0; col < COLS; col++) {
+                if (tiles[row][col] instanceof Forest) {
+                    Forest f = (Forest)tiles[row][col];
                     if (f.getNumberOfTrees() >= 3) {
                         forestTiles.add(f);
                     }
@@ -145,12 +145,12 @@ public class Map {
         ArrayList<Tile> available = new ArrayList<>();
         for (int i = -1; i <= 1; i++) {
             for (int j = -1; j <= 1; j++) {
-                int actI = forest.x + i;
-                int actJ = forest.y + j;
                 if (i == 0 && j == 0) continue;
-                if (actI >= 0 && actI < ROWS && actJ >=0 && actJ < COLS) {
-                    if (tiles[actI][actJ] instanceof Grass) {
-                        available.add(tiles[actI][actJ]);
+                int actCol = forest.x + i;
+                int actRow = forest.y + j;
+                if (actCol >= 0 && actCol < COLS && actRow >=0 && actRow < ROWS) {
+                    if (tiles[actCol][actRow] instanceof Grass) {
+                        available.add(tiles[actCol][actRow]);
                     }
                 }
             }
