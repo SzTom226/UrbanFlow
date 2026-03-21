@@ -21,6 +21,13 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.utils.viewport.StretchViewport;
 
 public class Hud {
+    // Ezzel különítjük el, hogy fejlesztés modell vagy szünet menü van nyitva.
+    private enum ActiveModel {
+        NONE,
+        DEVELOPMENT,
+        PAUSE
+    }
+
     private final Stage stage;
     private final Skin skin;
     private final Player player;
@@ -31,9 +38,12 @@ public class Hud {
     private final Label moneyLabel;
     private final Label dateLabel;
     private final Label modalTitleLabel;
+    private final Label modalContentLabel;
+    private final Table modalActionTable;
     private final Table modalOverlay;
     private final Table modalRoot;
     private boolean modalVisible;
+    private ActiveModel activeModel;
 
     public Hud(
         float width,
@@ -272,7 +282,7 @@ public class Hud {
         modalOverlay.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
-                hideDevelopmentModal();
+                hideActiveModal(true);
             }
         });
 
@@ -289,9 +299,15 @@ public class Hud {
         dialogTable.setBackground(skin.newDrawable("white", Color.valueOf("#b5b5b5")));
         dialogTable.pad(50);
         modalTitleLabel = new Label("", skin, "modal-title");
-        Label modalContentLabel = new Label("FEJLESZTÉS ALATT!", skin, "modal-warning");
+        modalContentLabel = new Label("FEJLESZTÉS ALATT!", skin, "modal-warning");
+        TextButton btnPauseMainMenu = new TextButton("KILÉPÉS A FÖMENÜBE", skin);
+        TextButton btnResumeGame = new TextButton("VISSZA A JÁTÉKBA", skin);
+        modalActionTable = new Table();
+        modalActionTable.add(btnPauseMainMenu).width(240).height(48).padRight(12);
+        modalActionTable.add(btnResumeGame).width(220).height(48);
         dialogTable.add(modalTitleLabel).center().padBottom(30).row();
-        dialogTable.add(modalContentLabel).center();
+        dialogTable.add(modalContentLabel).center().padBottom(30).row();
+        dialogTable.add(modalActionTable).center();
 
         borderTable.add(dialogTable);
         modalRoot.add(borderTable).center();
@@ -301,6 +317,25 @@ public class Hud {
             @Override
             public void clicked(InputEvent event, float x, float y) {
                 event.stop();
+            }
+        });
+
+        btnPauseMainMenu.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                // A szünet menüből közvetlenül visszalépünk a főmenüre.
+                hideActiveModal(false);
+                if (onMainMenuClick != null) {
+                    onMainMenuClick.run();
+                }
+            }
+        });
+
+        btnResumeGame.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                // A játék folytatása: modell bezárása és RUNNING állapot visszaállítása.
+                hideActiveModal(true);
             }
         });
 
@@ -317,9 +352,13 @@ public class Hud {
         moneyLabel.setText("Töke: " + player.getMoney() + " HUF");
         dateLabel.setText("Dátum: 2026.02.01");
 
-        // ESC-re bezárjuk a nyitott modalt, és folytatódik a játék.
-        if (modalVisible && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
-            hideDevelopmentModal();
+        // ESC lenyomásra nyitjuk a szünet menüt, vagy bezárjuk az aktuális modalt.
+        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+            if (modalVisible) {
+                hideActiveModal(true);
+            } else {
+                showPauseMenuModal();
+            }
         }
 
         stage.act(delta);
@@ -335,11 +374,21 @@ public class Hud {
     }
 
     private void showDevelopmentModal(String title) {
+        showModal(title, ActiveModel.DEVELOPMENT);
+    }
+
+    private void showPauseMenuModal() {
+        showModal("SZÜNET", ActiveModel.PAUSE);
+    }
+
+    private void showModal(String title, ActiveModel type) {
         if (modalVisible) {
             return;
         }
-        // Megnyitáskor beállítjuk az adott ablak címét és szüneteltetjük a játékmenetet.
+        // Megnyitáskor beállítjuk az adott ablak típusát és szüneteltetjük a játékmenetet.
+        activeModel = type;
         modalTitleLabel.setText(title);
+        modalActionTable.setVisible(type == ActiveModel.PAUSE);
         modalVisible = true;
         modalOverlay.setVisible(true);
         modalRoot.setVisible(true);
@@ -348,15 +397,16 @@ public class Hud {
         }
     }
 
-    private void hideDevelopmentModal() {
+    private void hideActiveModal(boolean resumeGame) {
         if (!modalVisible) {
             return;
         }
         // Bezáráskor eltüntetjük a rétegeket és visszaállítjuk a futó játékállapotot.
+        activeModel = ActiveModel.NONE;
         modalVisible = false;
         modalOverlay.setVisible(false);
         modalRoot.setVisible(false);
-        if (onResumeRequested != null) {
+        if (resumeGame && onResumeRequested != null) {
             onResumeRequested.run();
         }
     }
