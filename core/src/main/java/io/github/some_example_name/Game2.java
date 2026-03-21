@@ -13,6 +13,8 @@ public class Game2 {
     private ShapeRenderer shapeRenderer;
     private GameState gameState;
     private Hud hud;
+    // Ezt a flaget állítja a HUD, a tényleges képernyőváltást GameScreen végzi.
+    private boolean mainMenuRequested;
 
     // panning offsets
     private int offsetX = 0;
@@ -34,7 +36,8 @@ public class Game2 {
         gameState = GameState.RUNNING;
         
         // HUD létrehozása
-        hud = new Hud(Gdx.graphics.getWidth(), Gdx.graphics.getHeight(), player);
+        // A HUD főmenü gombja ezt a callbacket hívja, így itt csak kérés születik.
+        hud = new Hud(Gdx.graphics.getWidth(), Gdx.graphics.getHeight(), player, this::requestMainMenu);
 
         // InputMultiplexer: HUD stage + térkép input
         InputMultiplexer inputMux = new InputMultiplexer();
@@ -93,5 +96,18 @@ public class Game2 {
 
     public void setGameState(GameState newState) {
         this.gameState = newState;
+    }
+
+    private void requestMainMenu() {
+        mainMenuRequested = true;
+    }
+
+    public boolean consumeMainMenuRequest() {
+        // A kérés egyszer használatos: kiolvasáskor azonnal visszaáll false-ra.
+        if (mainMenuRequested) {
+            mainMenuRequested = false;
+            return true;
+        }
+        return false;
     }
 }

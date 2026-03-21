@@ -21,6 +21,13 @@ public class GameScreen extends ScreenAdapter {
 
         // Update
         game2.act(delta);
+
+        // Ha a HUD kért visszalépést, lezárjuk az aktuális játékállapotot és a főmenüre váltunk.
+        if (game2.consumeMainMenuRequest()) {
+            game2.dispose();
+            game.setScreen(new MainMenuScreen(game));
+            return;
+        }
         
         // A térkép kirajzolása a Main-ből áthozott batch és shapeRenderer segítségével
         game2.render();

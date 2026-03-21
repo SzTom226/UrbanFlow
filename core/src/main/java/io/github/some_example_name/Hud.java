@@ -22,11 +22,14 @@ public class Hud {
     private final Stage stage;
     private final Skin skin;
     private final Player player;
+    // A HUD nem vált közvetlenül képernyőt, csak jelzi a Game2 felé a szándékot.
+    private final Runnable onMainMenuClick;
     private final Label moneyLabel;
     private final Label dateLabel;
 
-    public Hud(float width, float height, Player player) {
+    public Hud(float width, float height, Player player, Runnable onMainMenuClick) {
         this.player = player;
+        this.onMainMenuClick = onMainMenuClick;
         stage = new Stage(new StretchViewport(width, height));
         skin = new Skin();
 
@@ -218,7 +221,10 @@ public class Hud {
         });
         btnMainMenu.addListener(new ClickListener() {
             @Override public void clicked(InputEvent event, float x, float y) {
-                System.out.println("KILÉPÉS A FŐMENÜBE -> TODO");
+                // A főmenü gomb egy callbacket futtat, amit kívülről kapunk konstruktorban.
+                if (onMainMenuClick != null) {
+                    onMainMenuClick.run();
+                }
             }
         });
         btnExit.addListener(new ClickListener() {
