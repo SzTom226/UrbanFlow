@@ -71,7 +71,7 @@ public class Hud {
             System.out.println("Logo nem található, fallback szöveg lesz");
         }
 
-        moneyLabel = new Label("Töke: " + player.getMoney() + " HUF", skin);
+        moneyLabel = new Label("Tőke: " + player.getMoney() + " HUF", skin);
         dateLabel = new Label("Dátum: 2026.02.01", skin);
         // Ikon gombok és menü gombok létrehozása
         TextureRegionDrawable undoDrawable = loadIcon("undo.png");
@@ -99,7 +99,7 @@ public class Hud {
         TextButton btnSave = new TextButton("MENTÉS", skin);
         TextButton btnLoad = new TextButton("BETÖLTÉS", skin);
         TextButton btnSettings = new TextButton("BEÁLLÍTÁS", skin);
-        TextButton btnMainMenu = new TextButton("KILÉPÉS A FÖMENÜBE", skin);
+        TextButton btnMainMenu = new TextButton("KILÉPÉS A FŐMENÜBE", skin);
         TextButton btnExit = new TextButton("KILÉPÉS A JÁTÉKBÓL", skin);
 
         // Két sor információ+ikonok+gombok elrendezése
@@ -235,7 +235,7 @@ public class Hud {
     }
 
     public void act(float delta) {
-        moneyLabel.setText("Töke: " + player.getMoney() + " HUF");
+        moneyLabel.setText("Toke: " + player.getMoney() + " HUF");
         dateLabel.setText("Dátum: 2026.02.01");
         stage.act(delta);
     }

@@ -54,25 +54,25 @@ public class NewGameScreen extends ScreenAdapter {
         dialogTable.pad(30); // Belső margó
 
         // Cím
-        Label titleLabel = new Label("ÚJ JÁTÉK", skin);
+        Label titleLabel = new Label("UJ JATEK", skin);
         dialogTable.add(titleLabel).colspan(2).center().padBottom(30).row();
 
         // 1. Sor: Játékos / Játék neve
-        Label nameLabel = new Label("Játék neve:", skin);
-        TextField nameField = new TextField("Urban Flow Vállalat", skin);
+        Label nameLabel = new Label("Jatek neve:", skin);
+        TextField nameField = new TextField("Urban Flow Vallalat", skin);
         dialogTable.add(nameLabel).right().padRight(20).padBottom(20);
         dialogTable.add(nameField).width(300).height(40).padBottom(20).row();
 
         // 2. Sor: Kezdőtőke
-        Label moneyLabel = new Label("Kezdötöke:", skin);
+        Label moneyLabel = new Label("Kezdotoke:", skin);
         TextField moneyField = new TextField("10000", skin);
         dialogTable.add(moneyLabel).right().padRight(20).padBottom(30);
         dialogTable.add(moneyField).width(300).height(40).padBottom(30).row();
 
         // --- Alsó gombok sorának létrehozása ---
         Table buttonTable = new Table();
-        TextButton btnStart = new TextButton("ÚJ JÁTÉK INDÍTÁSA", skin);
-        TextButton btnBack = new TextButton("KILÉPÉS A FÖMENÜBE", skin);
+        TextButton btnStart = new TextButton("UJ JATEK INDITASA", skin);
+        TextButton btnBack = new TextButton("KILEPES A FOMENUBE", skin);
 
         buttonTable.add(btnStart).width(250).height(50).padRight(20);
         buttonTable.add(btnBack).width(250).height(50);
