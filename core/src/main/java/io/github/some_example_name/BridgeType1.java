@@ -4,6 +4,10 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 
 public class BridgeType1 extends Bridge {
+    private final int cost = 500;
+    private final int maxDistance = 3;
+    private final int speedLimit = 15;
+
     private Texture bridge;
 
     public BridgeType1(int x, int y, boolean editable, Direction dir) {

@@ -11,7 +11,10 @@ public class PlacementManager {
     private static final PlacementMode[] MODES = {
         PlacementMode.ROAD,
         PlacementMode.STOP,
-        PlacementMode.GARAGE
+        PlacementMode.GARAGE,
+        PlacementMode.BRIDGE1,
+        PlacementMode.BRIDGE2,
+        PlacementMode.BRIDGE3
     };
 
     private PlacementMode mode = PlacementMode.NONE;
@@ -19,6 +22,9 @@ public class PlacementManager {
     private Texture ghostRoad;
     private Texture ghostStop;
     private Texture ghostGarage;
+    private Texture ghostBridge1;
+    private Texture ghostBridge2;
+    private Texture ghostBridge3;
     private Direction direction = Direction.NORTH;
 
     public PlacementManager(Map map) {
@@ -26,6 +32,9 @@ public class PlacementManager {
         ghostRoad = new Texture("road.png");
         ghostStop = new Texture("stop.png");
         ghostGarage = new Texture("garage.png");
+        ghostBridge1 = new Texture("bridge1.png");
+        ghostBridge2 = new Texture("bridge.png");
+        ghostBridge3 = new Texture("bridge.png");
     }
 
     public void setMode(PlacementMode mode) {
@@ -105,6 +114,7 @@ public class PlacementManager {
                 0, 0,
                 ghostRoad.getWidth(), ghostRoad.getHeight(),
                 false, false);
+
         } else if (mode == PlacementMode.STOP) {
             float rotation = direction.toRotation();
             batch.draw(ghostStop,
@@ -115,6 +125,7 @@ public class PlacementManager {
                 0, 0,
                 ghostStop.getWidth(), ghostStop.getHeight(),
                 false, false);
+
         } else if (mode == PlacementMode.GARAGE) {
             float rotation = direction.toRotation();
             batch.draw(ghostGarage,
@@ -125,6 +136,40 @@ public class PlacementManager {
                 0, 0,
                 ghostGarage.getWidth(), ghostGarage.getHeight(),
                 false, false);
+
+        } else if (mode == PlacementMode.BRIDGE1) {
+            float rotation = direction.toRotation();
+            batch.draw(ghostBridge1,
+                screenX, screenY,
+                tileSize / 2f, tileSize / 2f,
+                tileSize, tileSize,
+                1, 1, rotation,
+                0, 0,
+                ghostBridge1.getWidth(), ghostBridge1.getHeight(),
+                false, false);
+                
+        } else if (mode == PlacementMode.BRIDGE2) {
+            float rotation = direction.toRotation();
+            batch.draw(ghostBridge2,
+                screenX, screenY,
+                tileSize / 2f, tileSize / 2f,
+                tileSize, tileSize,
+                1, 1, rotation,
+                0, 0,
+                ghostBridge2.getWidth(), ghostBridge2.getHeight(),
+                false, false);
+
+        } else if (mode == PlacementMode.BRIDGE3) {
+            float rotation = direction.toRotation();
+            batch.draw(ghostBridge3,
+                screenX, screenY,
+                tileSize / 2f, tileSize / 2f,
+                tileSize, tileSize,
+                1, 1, rotation,
+                0, 0,
+                ghostBridge3.getWidth(), ghostBridge3.getHeight(),
+                false, false);
+
         }
         
 
@@ -144,6 +189,12 @@ public class PlacementManager {
             map.placeTile(col, row, new Stop(col, row, true, direction));
         } else if (mode == PlacementMode.GARAGE) {
             map.placeTile(col, row, new Garage(col, row, true, direction));
+        } else if (mode == PlacementMode.BRIDGE1) {
+            map.placeTile(col, row, new BridgeType1(col, row, true, direction));
+        } else if (mode == PlacementMode.BRIDGE2) {
+            map.placeTile(col, row, new BridgeType3(col, row, true, direction));
+        } else if (mode == PlacementMode.BRIDGE3) {
+            map.placeTile(col, row, new BridgeType3(col, row, true, direction));
         }
     }
 
@@ -159,5 +210,8 @@ public class PlacementManager {
         ghostRoad.dispose();
         ghostStop.dispose();
         ghostGarage.dispose();
+        ghostBridge1.dispose();
+        ghostBridge2.dispose();
+        ghostBridge3.dispose();
     }
 }

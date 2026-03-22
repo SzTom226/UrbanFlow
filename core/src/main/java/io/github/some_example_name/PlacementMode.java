@@ -4,5 +4,8 @@ public enum PlacementMode {
     NONE,
     ROAD,
     STOP,
-    GARAGE
+    GARAGE,
+    BRIDGE1,
+    BRIDGE2,
+    BRIDGE3
 }
