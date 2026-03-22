@@ -59,7 +59,8 @@ public class Game2 {
             this::requestMainMenu,
             this::pauseGame,
             this::resumeGame,
-            () -> placementManager.setMode(PlacementMode.ROAD)
+            () -> placementManager.setMode(PlacementMode.ROAD),  // ceruza → út
+            () -> placementManager.setMode(PlacementMode.STOP)   // notepad → megálló
         );
 
         ArrayList<Vector2> customPath = map.getCustomBusPath();
