@@ -36,7 +36,6 @@ public class Hud {
     private final Stage stage;
     private final Skin skin;
     private final Player player;
-    // A HUD nem vált közvetlenül képernyőt, csak jelzi a Game2 felé a szándékot.
     private final Runnable onMainMenuClick;
     private final Runnable onPauseRequested;
     private final Runnable onResumeRequested;
@@ -121,37 +120,24 @@ public class Hud {
 
         // Logo (PNG) + tőke/dátum
         Image logo = null;
-        try {
-            logo = new Image(new Texture(Gdx.files.internal("Urban_Flow_logo_edited.png")));
-            logo.setSize(120, 90);
-        } catch (Exception e) {
-            System.out.println("Logo nem található, fallback szöveg lesz");
-        }
+        logo = new Image(new Texture(Gdx.files.internal("Urban_Flow_logo_edited.png")));
 
         moneyLabel = new Label("Töke: " + player.getMoney() + " HUF", skin);
         dateLabel = new Label("Dátum: " + getCurrentDateString(), skin);
-        // Ikon gombok és menü gombok létrehozása
-        TextureRegionDrawable undoDrawable = loadIcon("undo.png");
-        TextureRegionDrawable redoDrawable = loadIcon("redo.png");
-        TextureRegionDrawable garbageDrawable = loadIcon("garbage.png");
-        TextureRegionDrawable pencilDrawable = loadIcon("pencil.png");
-        TextureRegionDrawable notepadDrawable = loadIcon("notepad.png");
-        TextureRegionDrawable graphDrawable = loadIcon("graph.png");
-        TextureRegionDrawable pauseDrawable = loadIcon("pause.png");
-        TextureRegionDrawable playDrawable = loadIcon("start.png");
-        TextureRegionDrawable doubleSpeedDrawable = loadIcon("double_spped.png");
-        TextureRegionDrawable quadrupleSpeedDrawable = loadIcon("quadruple_speed.png");
 
-        ImageButton btnUndo = createImageButton(undoDrawable, "↶");
-        ImageButton btnRedo = createImageButton(redoDrawable, "↷");
-        ImageButton btnGarbage = createImageButton(garbageDrawable, "🗑");
-        ImageButton btnPencil = createImageButton(pencilDrawable, "✏");
-        ImageButton btnNotepad = createImageButton(notepadDrawable, "📝");
-        ImageButton btnGraph = createImageButton(graphDrawable, "📈");
-        ImageButton btnPause = createImageButton(pauseDrawable, "||");
-        ImageButton btnPlay = createImageButton(playDrawable, ">");
-        ImageButton btnDoubleSpeed = createImageButton(doubleSpeedDrawable, ">>");
-        ImageButton btnQuadSpeed = createImageButton(quadrupleSpeedDrawable, ">>>");
+        // Ikon gombok létrehozása
+        ImageButton btnUndo = createImageButton(loadIcon("undo.png"), "↶");
+        ImageButton btnRedo = createImageButton(loadIcon("redo.png"), "↷");
+        ImageButton btnGarbage = createImageButton(loadIcon("garbage.png"), "🗑");
+        ImageButton btnPencil = createImageButton(loadIcon("pencil.png"), "✏");
+        ImageButton btnNotepad = createImageButton(loadIcon("notepad.png"), "📝");
+        ImageButton btnGraph = createImageButton(loadIcon("graph.png"), "📈");
+
+        // Idővezérlő gombok
+        ImageButton btnPause = createImageButton(loadIcon("pause.png"), "||");
+        ImageButton btnPlay = createImageButton(loadIcon("start.png"), ">");
+        ImageButton btnDoubleSpeed = createImageButton(loadIcon("double_spped.png"), ">>");
+        ImageButton btnQuadSpeed = createImageButton(loadIcon("quadruple_speed.png"), ">>>"); 
 
         TextButton btnSave = new TextButton("MENTÉS", skin);
         TextButton btnSettings = new TextButton("BEÁLLÍTÁS", skin);
@@ -170,12 +156,8 @@ public class Hud {
         row1.add(btnNotepad).size(64,48).pad(0).padRight(2);
         row1.add(btnGraph).size(64,48).pad(0).padRight(15);
 
-        // A felső sorban a két menügomb külön, szélesebb cellákban van, így vizuálisan középre kerülnek.
-        Table topMenuButtons = new Table();
-        topMenuButtons.defaults().width(130).height(48);
-        topMenuButtons.add(btnSave).padRight(35);
-        topMenuButtons.add(btnSettings);
-        row1.add(topMenuButtons).left();
+        row1.add(btnSave).width(130).height(48).padRight(35);
+        row1.add(btnSettings).width(130).height(48);
 
         Table row2 = new Table(); // Dátum + 4 ikon + kilépések
         row2.left();
@@ -190,13 +172,11 @@ public class Hud {
         row2.add(btnExit).width(200).height(48).pad(0);
 
         Table logoColumn = new Table();
-        if (logo != null) {
-            logoColumn.add(logo).size(120, 80).bottom().left().padTop(50).padBottom(10);
-        } else {
-            logoColumn.add(new Label("URBAN FLOW", skin)).bottom().left().padTop(50).padBottom(10);
-        }
+
+        logoColumn.add(logo).size(120, 80).bottom().left().padTop(50).padBottom(10);
+        
         logoColumn.row();
-        logoColumn.add().height(10); // spacer under logo
+        logoColumn.add().height(10);
 
         bottomHud.add(logoColumn).size(120, 120).padRight(20).bottom().left();
         bottomHud.add(row1).expandX().fillX().left().padTop(20);
@@ -204,8 +184,6 @@ public class Hud {
         bottomHud.row();
         bottomHud.add().width(120).height(10);
         bottomHud.add(row2).expandX().fillX().left().padTop(10);
-
-        // Kattintáskezelők ikonokhoz
 
         // Kattintáskezelők ikonokhoz
         btnUndo.addListener(new ClickListener() {
@@ -272,7 +250,6 @@ public class Hud {
         });
         btnMainMenu.addListener(new ClickListener() {
             @Override public void clicked(InputEvent event, float x, float y) {
-                // A főmenü gomb egy callbacket futtat, amit kívülről kapunk konstruktorban.
                 if (onMainMenuClick != null) {
                     onMainMenuClick.run();
                 }
