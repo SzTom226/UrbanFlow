@@ -8,9 +8,10 @@ import java.util.Random;
 public class Forest extends Tile {
     private int numberOfTrees;
     private Texture forest;
+    private static final Random rnd = new Random();
 
-    public Forest(int x, int y, boolean editable, int numberOfTrees) {
-        super(x, y, editable);
+    public Forest(int x, int y, boolean editable, int numberOfTrees, Direction dir) {
+        super(x, y, editable, dir);
         this.numberOfTrees = numberOfTrees;
         switch (numberOfTrees) {
             case 1:
@@ -42,7 +43,6 @@ public class Forest extends Tile {
 
     public void grow() {
         if (numberOfTrees < 4) {
-            Random rnd = new Random();
             if (rnd.nextFloat() < 0.5f) {
                 numberOfTrees++;
                 updateTexture();

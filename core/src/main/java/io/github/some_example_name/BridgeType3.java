@@ -6,14 +6,14 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 public class BridgeType3 extends Bridge {
     private Texture bridge;
 
-    public BridgeType3(int x, int y, boolean editable, boolean horizontal) {
-        super(x, y, editable, horizontal);
+    public BridgeType3(int x, int y, boolean editable, Direction dir) {
+        super(x, y, editable, dir);
         bridge = new Texture("bridge3.png");
     }
 
     @Override
     public void render(SpriteBatch batch, int screenX, int screenY, int tileSize) {
-        float rotation = horizontal ? 0 : 90;
+        float rotation = direction.toRotation();
         batch.draw(bridge, screenX, screenY, tileSize / 2f, tileSize / 2f, tileSize, tileSize, 1, 1, rotation, 0, 0, bridge.getWidth(), bridge.getHeight(), false, false);
     }
 

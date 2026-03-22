@@ -23,49 +23,49 @@ public class Map {
     private void generateRandomMap() {
         for (int row = 0; row < ROWS; row++) {
             for (int col = 0; col < COLS; col++) {
-                tiles[row][col] = new Grass(col, row, true);
+                tiles[row][col] = new Grass(col, row, true, Direction.NORTH);
                 
             }
         }
 
-        tiles[5][5] = new Water(5, 5, false);
-        tiles[5][6] = new Water(6, 5, false);
-        tiles[5][7] = new Forest(7, 5, true, 4);
-        tiles[6][5] = new Water(5, 6, false);
-        tiles[6][6] = new Forest(6, 6, true, 3);
-        tiles[6][7] = new Forest(7, 6, true, 2);
-        tiles[7][5] = new Forest(5, 7, true, 1);
-        tiles[7][6] = new Forest(6, 7, true, 0);
-        tiles[10][10] = new Stop(10, 10, true);
-        tiles[4][4] = new Road(4, 4, true, true);
-        tiles[5][4] = new Road(5, 4, true, true);
-        tiles[6][4] = new Road(6, 4, true, true);
-        tiles[7][4] = new Road(7, 4, true, true);
-        tiles[8][4] = new Road(8, 4, true, true);
-        tiles[9][4] = new Road(9, 4, true, true);
-        tiles[9][5] = new Road(9, 5, true, false);
-        tiles[9][6] = new Road(9, 6, true, false);
-        tiles[9][7] = new Road(9, 7, true, false);
-        tiles[9][8] = new Road(9, 8, true, false);
-        tiles[9][9] = new Road(9, 9, true, false);
-        tiles[9][10] = new Road(9, 10, true, false);
-        tiles[9][11] = new Road(9, 11, true, false);
-        tiles[8][11] = new Road(8, 11, true, true);
-        tiles[7][11] = new Road(7, 11, true, true);
-        tiles[6][11] = new Road(6, 11, true, true);
-        tiles[5][11] = new Road(5, 11, true, true);
-        tiles[4][11] = new Road(4, 11, true, true);
-        tiles[4][10] = new Road(4, 10, true, false);
-        tiles[4][9] = new Road(4, 9, true, false);
-        tiles[4][8] = new Road(4, 8, true, false);
-        tiles[4][7] = new Road(4, 7, true, false);
-        tiles[4][6] = new Road(4, 6, true, false);
-        tiles[4][5] = new Road(4, 5, true, false);
+        tiles[5][5] = new Water(5, 5, false, Direction.NORTH);
+        tiles[5][6] = new Water(6, 5, false, Direction.NORTH);
+        tiles[5][7] = new Forest(7, 5, true, 4, Direction.NORTH);
+        tiles[6][5] = new Water(5, 6, false, Direction.NORTH);
+        tiles[6][6] = new Forest(6, 6, true, 3, Direction.NORTH);
+        tiles[6][7] = new Forest(7, 6, true, 2, Direction.NORTH);
+        tiles[7][5] = new Forest(5, 7, true, 1, Direction.NORTH);
+        tiles[7][6] = new Forest(6, 7, true, 0, Direction.NORTH);
+        tiles[10][10] = new Stop(10, 10, true, Direction.NORTH);
+        tiles[4][4] = new Road(4, 4, true, Direction.NORTH);
+        tiles[5][4] = new Road(5, 4, true, Direction.NORTH);
+        tiles[6][4] = new Road(6, 4, true, Direction.NORTH);
+        tiles[7][4] = new Road(7, 4, true, Direction.NORTH);
+        tiles[8][4] = new Road(8, 4, true, Direction.NORTH);
+        tiles[9][4] = new Road(9, 4, true, Direction.NORTH);
+        tiles[9][5] = new Road(9, 5, true, Direction.EAST);
+        tiles[9][6] = new Road(9, 6, true, Direction.EAST);
+        tiles[9][7] = new Road(9, 7, true, Direction.EAST);
+        tiles[9][8] = new Road(9, 8, true, Direction.EAST);
+        tiles[9][9] = new Road(9, 9, true, Direction.EAST);
+        tiles[9][10] = new Road(9, 10, true, Direction.EAST);
+        tiles[9][11] = new Road(9, 11, true, Direction.EAST);
+        tiles[8][11] = new Road(8, 11, true, Direction.NORTH);
+        tiles[7][11] = new Road(7, 11, true, Direction.NORTH);
+        tiles[6][11] = new Road(6, 11, true, Direction.NORTH);
+        tiles[5][11] = new Road(5, 11, true, Direction.NORTH);
+        tiles[4][11] = new Road(4, 11, true, Direction.NORTH);
+        tiles[4][10] = new Road(4, 10, true, Direction.EAST);
+        tiles[4][9] = new Road(4, 9, true, Direction.EAST);
+        tiles[4][8] = new Road(4, 8, true, Direction.EAST);
+        tiles[4][7] = new Road(4, 7, true, Direction.EAST);
+        tiles[4][6] = new Road(4, 6, true, Direction.EAST);
+        tiles[4][5] = new Road(4, 5, true, Direction.EAST);
 
-        tiles[11][4] = new Garage(11, 4, false);
-        tiles[10][4] = new Road(10, 4, true, true);
-        tiles[7][3] = new Stop(7, 3, false);
-        tiles[3][7] = new Stop(3, 7, false);
+        tiles[11][4] = new Garage(11, 4, false, Direction.NORTH);
+        tiles[10][4] = new Road(10, 4, true, Direction.NORTH);
+        tiles[7][3] = new Stop(7, 3, false, Direction.EAST);
+        tiles[3][7] = new Stop(3, 7, false, Direction.NORTH);
     }
 
     public ArrayList<Vector2> getCustomBusPath() {
@@ -181,7 +181,7 @@ public class Map {
         int rndNum = rnd.nextInt(availableTiles.size());
 
         Tile chosen = availableTiles.get(rndNum);
-        Forest newForest = new Forest(chosen.x, chosen.y, true, 1);
+        Forest newForest = new Forest(chosen.x, chosen.y, true, 1, Direction.EAST);
         tiles[chosen.y][chosen.x] = newForest;
     }
 

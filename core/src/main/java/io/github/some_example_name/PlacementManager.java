@@ -10,24 +10,27 @@ public class PlacementManager {
     // A lerakható típusok sorrendje E/Q váltáshoz
     private static final PlacementMode[] MODES = {
         PlacementMode.ROAD,
-        PlacementMode.STOP
+        PlacementMode.STOP,
+        PlacementMode.GARAGE
     };
 
     private PlacementMode mode = PlacementMode.NONE;
-    private boolean horizontal = true;
     private final Map map;
     private Texture ghostRoad;
     private Texture ghostStop;
+    private Texture ghostGarage;
+    private Direction direction = Direction.NORTH;
 
     public PlacementManager(Map map) {
         this.map = map;
         ghostRoad = new Texture("road.png");
         ghostStop = new Texture("stop.png");
+        ghostGarage = new Texture("garage.png");
     }
 
     public void setMode(PlacementMode mode) {
         this.mode = mode;
-        horizontal = true;
+        direction = Direction.NORTH;
     }
 
     public PlacementMode getMode() {
@@ -43,10 +46,12 @@ public class PlacementManager {
             return;
         }
 
-        // A / D – forgatás
-        if (Gdx.input.isKeyJustPressed(Input.Keys.A) ||
-            Gdx.input.isKeyJustPressed(Input.Keys.D)) {
-            horizontal = !horizontal;
+        if (Gdx.input.isKeyJustPressed(Input.Keys.D)) {
+            direction = direction.rotateClockwise();
+        }
+
+        if (Gdx.input.isKeyJustPressed(Input.Keys.A)) {
+            direction = direction.rotateClockwise().rotateClockwise().rotateClockwise();
         }
 
         // Q / E – váltás a lerakható típusok között
@@ -91,7 +96,7 @@ public class PlacementManager {
         batch.setColor(1, 1, 1, 0.5f);
 
         if (mode == PlacementMode.ROAD) {
-            float rotation = horizontal ? 0 : 90;
+            float rotation = direction.toRotation();
             batch.draw(ghostRoad,
                 screenX, screenY,
                 tileSize / 2f, tileSize / 2f,
@@ -101,8 +106,27 @@ public class PlacementManager {
                 ghostRoad.getWidth(), ghostRoad.getHeight(),
                 false, false);
         } else if (mode == PlacementMode.STOP) {
-            batch.draw(ghostStop, screenX, screenY, tileSize, tileSize);
+            float rotation = direction.toRotation();
+            batch.draw(ghostStop,
+                screenX, screenY,
+                tileSize / 2f, tileSize / 2f,
+                tileSize, tileSize,
+                1, 1, rotation,
+                0, 0,
+                ghostStop.getWidth(), ghostStop.getHeight(),
+                false, false);
+        } else if (mode == PlacementMode.GARAGE) {
+            float rotation = direction.toRotation();
+            batch.draw(ghostGarage,
+                screenX, screenY,
+                tileSize / 2f, tileSize / 2f,
+                tileSize, tileSize,
+                1, 1, rotation,
+                0, 0,
+                ghostGarage.getWidth(), ghostGarage.getHeight(),
+                false, false);
         }
+        
 
         batch.setColor(Color.WHITE);
     }
@@ -115,9 +139,11 @@ public class PlacementManager {
         if (col < 0 || col >= Map.COLS || row < 0 || row >= Map.ROWS) return;
 
         if (mode == PlacementMode.ROAD) {
-            map.placeTile(col, row, new Road(col, row, true, horizontal));
+            map.placeTile(col, row, new Road(col, row, true, direction));
         } else if (mode == PlacementMode.STOP) {
-            map.placeTile(col, row, new Stop(col, row, true));
+            map.placeTile(col, row, new Stop(col, row, true, direction));
+        } else if (mode == PlacementMode.GARAGE) {
+            map.placeTile(col, row, new Garage(col, row, true, direction));
         }
     }
 
@@ -132,5 +158,6 @@ public class PlacementManager {
     public void dispose() {
         ghostRoad.dispose();
         ghostStop.dispose();
+        ghostGarage.dispose();
     }
 }

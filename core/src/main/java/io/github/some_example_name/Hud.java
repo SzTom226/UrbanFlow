@@ -50,7 +50,6 @@ public class Hud {
     private ActiveModel activeModel;
 
     private final Runnable onPencilClick;
-    private final Runnable onNotepadClick;
     private boolean placementActive = false;
 
     public Hud(
@@ -60,15 +59,13 @@ public class Hud {
         Runnable onMainMenuClick,
         Runnable onPauseRequested,
         Runnable onResumeRequested,
-        Runnable onPencilClick,
-        Runnable onNotepadClick
+        Runnable onPencilClick
     ) {
         this.player = player;
         this.onMainMenuClick = onMainMenuClick;
         this.onPauseRequested = onPauseRequested;
         this.onResumeRequested = onResumeRequested;
         this.onPencilClick = onPencilClick;
-        this.onNotepadClick = onNotepadClick;
         stage = new Stage(new StretchViewport(width, height));
         skin = new Skin();
 

@@ -6,14 +6,17 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 public class Garage extends Tile{
     private Texture garage;
 
-    public Garage(int x, int y, boolean editable) {
-        super(x, y, editable);
+    public Garage(int x, int y, boolean editable, Direction dir) {
+        super(x, y, editable, dir);
         garage = new Texture("garage.png");
     }
 
     @Override
     public void render(SpriteBatch batch, int screenX, int screenY, int tileSize) {
-        batch.draw(garage, screenX, screenY, tileSize, tileSize);
+        float rotation = direction.toRotation();
+        batch.draw(garage, screenX, screenY, tileSize / 2f, tileSize / 2f,
+            tileSize, tileSize, 1, 1, rotation, 0, 0,
+            garage.getWidth(), garage.getHeight(), false, false);
     }
 
     @Override

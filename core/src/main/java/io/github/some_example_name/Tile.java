@@ -7,11 +7,13 @@ public abstract class Tile {
     protected int x;
     protected int y;
     protected boolean editable;
+    protected Direction direction;
 
-    public Tile(int x, int y, boolean editable) {
+    public Tile(int x, int y, boolean editable, Direction dir) {
         this.x = x;
         this.y = y;
         this.editable = editable;
+        this.direction = dir;
     }
 
     /**
@@ -34,5 +36,9 @@ public abstract class Tile {
 
     public boolean isEditable() {
         return editable;
+    }
+
+    public Direction getDirection() {
+        return direction;
     }
 }

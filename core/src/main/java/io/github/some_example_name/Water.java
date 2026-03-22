@@ -6,8 +6,8 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 public class Water extends Tile {
     private Texture water;
 
-    public Water(int x, int y, boolean editable) {
-        super(x, y, editable);
+    public Water(int x, int y, boolean editable, Direction dir) {
+        super(x, y, editable, dir);
         water = new Texture("water.png");
     }
 

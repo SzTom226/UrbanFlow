@@ -6,8 +6,8 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 public class Grass extends Tile {
     private Texture grass;
 
-    public Grass(int x, int y, boolean editable) {
-        super(x, y, editable);
+    public Grass(int x, int y, boolean editable, Direction dir) {
+        super(x, y, editable, dir);
         grass = new Texture("grass.png");
     }
 

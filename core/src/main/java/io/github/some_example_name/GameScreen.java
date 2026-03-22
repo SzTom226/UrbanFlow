@@ -35,6 +35,9 @@ public class GameScreen extends ScreenAdapter {
 
     @Override
     public void dispose() {
-        game2.dispose();
+        if (game2 != null) {
+            game2.dispose();
+            game2 = null;
+        }
     }
 }
