@@ -105,6 +105,12 @@ public class Map {
         this.Spreading(availableTiles);
     }
 
+    public void placeTile(int col, int row, Tile tile) {
+        if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return;
+        tiles[row][col].dispose();
+        tiles[row][col] = tile;
+    }
+
     public void growForest() {
         for (int i = 0; i < ROWS; i++) {
             for (int j = 0; j < COLS; j++) {
@@ -149,8 +155,8 @@ public class Map {
                 int actCol = forest.x + i;
                 int actRow = forest.y + j;
                 if (actCol >= 0 && actCol < COLS && actRow >=0 && actRow < ROWS) {
-                    if (tiles[actCol][actRow] instanceof Grass) {
-                        available.add(tiles[actCol][actRow]);
+                    if (tiles[actRow][actCol] instanceof Grass) {
+                        available.add(tiles[actRow][actCol]);
                     }
                 }
             }

@@ -13,6 +13,7 @@ public class Game2 {
     private ShapeRenderer shapeRenderer;
     private GameState gameState;
     private Hud hud;
+    private PlacementManager placementManager;
     // Ezt a flaget állítja a HUD, a tényleges képernyőváltást GameScreen végzi.
     private boolean mainMenuRequested;
 
@@ -41,6 +42,7 @@ public class Game2 {
         // A játékos neve és pénze az Új Játék ablakból érkezik.
         player = new Player(0, 0, playerName, this, initialMoney);
         gameState = GameState.RUNNING;
+        placementManager = new PlacementManager(map);
         
         // HUD létrehozása
         // A HUD főmenü gombja ezt a callbacket hívja, így itt csak kérés születik.
@@ -50,7 +52,9 @@ public class Game2 {
             player,
             this::requestMainMenu,
             this::pauseGame,
-            this::resumeGame
+            this::resumeGame,
+            () -> placementManager.setMode(PlacementMode.ROAD),  // ceruza → út
+            () -> placementManager.setMode(PlacementMode.STOP)   // notepad → megálló
         );
 
         // InputMultiplexer: HUD stage + térkép input
@@ -60,9 +64,9 @@ public class Game2 {
             @Override
             public boolean touchDown(int screenX, int screenY, int pointer, int button) {
                 // Szünet alatt a térképmozgatás/zoom inputokat blokkoljuk.
-                if (gameState == GameState.PAUSED) {
-                    return false;
-                }
+                if (gameState == GameState.PAUSED) return false;
+                if (placementManager.getMode() != PlacementMode.NONE) return false;
+
                 lastDragX = screenX;
                 lastDragY = screenY;
                 return true;
@@ -73,9 +77,9 @@ public class Game2 {
                 if (gameState == GameState.PAUSED) {
                     return false;
                 }
+                if (placementManager.getMode() != PlacementMode.NONE) return false;
                 int dx = screenX - lastDragX;
                 int dy = screenY - lastDragY;
-                // moving map opposite of pointer movement for natural feel
                 offsetX += dx;
                 offsetY -= dy;
                 lastDragX = screenX;
@@ -103,12 +107,22 @@ public class Game2 {
         float tileSize = Map.TILE_SIZE * scale;
         // map.ForestSpread();
         map.render(batch, shapeRenderer, offsetX, offsetY, tileSize);
+
+        batch.begin();
+        placementManager.renderGhost(batch, offsetX, offsetY, tileSize);
+        batch.end();
         
         // HUD rajzolása
         hud.draw();
     }
     
     public void act(float delta) {
+        if (gameState == GameState.RUNNING) {
+            float tileSize = Map.TILE_SIZE * scale;
+            placementManager.handleInput(offsetX, offsetY, tileSize);
+            // HUD tudja, hogy placement módban vagyunk-e
+            hud.setPlacementActive(placementManager.getMode() != PlacementMode.NONE);
+        }
         // HUD frissítése
         hud.act(delta);
 
@@ -129,6 +143,7 @@ public class Game2 {
 
     public void dispose() {
         map.dispose();
+        placementManager.dispose();
         hud.dispose();
     }
 

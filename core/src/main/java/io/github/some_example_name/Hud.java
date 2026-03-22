@@ -50,18 +50,26 @@ public class Hud {
     private boolean modalVisible;
     private ActiveModel activeModel;
 
+    private final Runnable onPencilClick;
+    private final Runnable onNotepadClick;
+    private boolean placementActive = false;
+
     public Hud(
         float width,
         float height,
         Player player,
         Runnable onMainMenuClick,
         Runnable onPauseRequested,
-        Runnable onResumeRequested
+        Runnable onResumeRequested,
+        Runnable onPencilClick,
+        Runnable onNotepadClick
     ) {
         this.player = player;
         this.onMainMenuClick = onMainMenuClick;
         this.onPauseRequested = onPauseRequested;
         this.onResumeRequested = onResumeRequested;
+        this.onPencilClick = onPencilClick;
+        this.onNotepadClick = onNotepadClick;
         stage = new Stage(new StretchViewport(width, height));
         skin = new Skin();
 
@@ -217,7 +225,7 @@ public class Hud {
         });
         btnPencil.addListener(new ClickListener() {
             @Override public void clicked(InputEvent event, float x, float y) {
-                System.out.println("PENCIL clicked");
+                if (onPencilClick != null) onPencilClick.run();
             }
         });
         btnNotepad.addListener(new ClickListener() {
@@ -350,6 +358,10 @@ public class Hud {
         return stage;
     }
 
+    public void setPlacementActive(boolean active) {
+        this.placementActive = active;
+    }
+
     public void act(float delta) {
         moneyLabel.setText("Töke: " + player.getMoney() + " HUF");
         dateLabel.setText("Dátum: " + getCurrentDateString());
@@ -358,7 +370,9 @@ public class Hud {
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
             if (modalVisible) {
                 hideActiveModal(true);
-            } else {
+            }
+            // szünet menü csak akkor, ha nincs placement aktív - ezt kívülről jelezzük
+            else if (!placementActive) {
                 showPauseMenuModal();
             }
         }
