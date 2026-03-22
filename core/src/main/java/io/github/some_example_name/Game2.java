@@ -1,10 +1,15 @@
 package io.github.some_example_name;
 
+import java.util.ArrayList;
+
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.math.Vector2;
+
+import io.github.some_example_name.VehicleType.Bus;
 
 public class Game2 {
     private Map map;
@@ -32,6 +37,7 @@ public class Game2 {
     // forest growth
     private float forestGrowTimer = 0f;
     private float forestSpreadTimer = 0f;
+    private Bus npcBus;
     private static final float FOREST_GROW_INTERVAL = 5f;
     private static final float FOREST_SPREAD_INTERVAL = 10F;
 
@@ -53,9 +59,15 @@ public class Game2 {
             this::requestMainMenu,
             this::pauseGame,
             this::resumeGame,
-            () -> placementManager.setMode(PlacementMode.ROAD),  // ceruza → út
-            () -> placementManager.setMode(PlacementMode.STOP)   // notepad → megálló
+            () -> placementManager.setMode(PlacementMode.ROAD)
         );
+
+        ArrayList<Vector2> customPath = map.getCustomBusPath();
+
+        if (!customPath.isEmpty()) {
+            this.npcBus = new Bus(customPath, player);
+        }
+
 
         // InputMultiplexer: HUD stage + térkép input
         InputMultiplexer inputMux = new InputMultiplexer();
@@ -111,6 +123,11 @@ public class Game2 {
         batch.begin();
         placementManager.renderGhost(batch, offsetX, offsetY, tileSize);
         batch.end();
+        if (npcBus != null) {
+            batch.begin(); // Fontos: a busz textúra, tehát batch kell neki
+            npcBus.render(batch, offsetX, offsetY, scale);
+            batch.end();
+        }
         
         // HUD rajzolása
         hud.draw();
@@ -129,6 +146,10 @@ public class Game2 {
         if (gameState == GameState.RUNNING) {
             forestGrowTimer += delta;
             forestSpreadTimer += delta;
+
+            if (npcBus != null) {
+                npcBus.update(delta);
+            }
 
             if (forestGrowTimer >= FOREST_GROW_INTERVAL) {
                 forestGrowTimer = 0f;

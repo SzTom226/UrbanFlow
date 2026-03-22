@@ -2,6 +2,8 @@ package io.github.some_example_name;
 
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.math.Vector2;
+
 import java.util.Random;
 import java.util.ArrayList;
 
@@ -59,6 +61,56 @@ public class Map {
         tiles[4][7] = new Road(4, 7, true, false);
         tiles[4][6] = new Road(4, 6, true, false);
         tiles[4][5] = new Road(4, 5, true, false);
+
+        tiles[11][4] = new Garage(11, 4, false);
+        tiles[10][4] = new Road(10, 4, true, true);
+        tiles[7][3] = new Stop(7, 3, false);
+        tiles[3][7] = new Stop(3, 7, false);
+    }
+
+    public ArrayList<Vector2> getCustomBusPath() {
+        ArrayList<Vector2> path = new ArrayList<>();
+        
+        // Ide írd a pontos koordinátákat (oszlop, sor) sorrendben!
+        // Példa: elindul a garázstól, megy a megállóig, majd körbe
+        addPathPoint(path, 4, 9);
+        addPathPoint(path, 4, 8);
+        addPathPoint(path, 4, 7);
+        addPathPoint(path, 4, 6);
+        addPathPoint(path, 4, 5);
+        addPathPoint(path, 4, 4);
+        addPathPoint(path, 5, 4);
+        addPathPoint(path, 6, 4);
+        addPathPoint(path, 7, 4);
+        addPathPoint(path, 8, 4);
+        addPathPoint(path, 9, 4);
+        addPathPoint(path, 10, 4);
+        addPathPoint(path, 11, 4);
+        addPathPoint(path, 11, 5);
+        addPathPoint(path, 11, 6);
+        addPathPoint(path, 11, 7);
+        addPathPoint(path, 11, 8);
+        addPathPoint(path, 11, 9);
+        addPathPoint(path, 10, 9);
+        addPathPoint(path, 9, 9);
+        addPathPoint(path, 8, 9);
+        addPathPoint(path, 7, 9);
+        addPathPoint(path, 6, 9);
+        addPathPoint(path, 5, 9);
+        addPathPoint(path, 4, 9);
+
+        return path;
+    }
+
+    // Segédmetódus, hogy ne kelljen mindig kiírni a TILE_SIZE-t
+    // Map.java fájlban módosítsd ezt a metódust:
+    private void addPathPoint(ArrayList<Vector2> path, int col, int row) {
+        // A col * TILE_SIZE a bal szél, ehhez adjuk hozzá a méret felét
+        // A row * TILE_SIZE az alja, ehhez is adjuk hozzá a méret felét
+        float centerX = col * TILE_SIZE + TILE_SIZE/4f;
+        float centerY = row * TILE_SIZE + TILE_SIZE/4f;
+        
+        path.add(new Vector2(centerX, centerY));
     }
 
     /**
@@ -67,7 +119,7 @@ public class Map {
      * for drawing the grid lines. Offsets allow you to position the map.
      */
     public void render(SpriteBatch batch, ShapeRenderer shapeRenderer, int offsetX, int offsetY, float tileSize) {
-        // draw all tiles
+        // 1. Csempék rajzolása
         batch.begin();
         for (int row = 0; row < ROWS; row++) {
             for (int col = 0; col < COLS; col++) {
@@ -78,15 +130,16 @@ public class Map {
         }
         batch.end();
 
-        // draw grid lines on top
+        // 2. Rács rajzolása
         shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
-        shapeRenderer.setColor(0, 0, 0, 1); // black lines
-        // vertical lines
+        shapeRenderer.setColor(0, 0, 0, 1);
+        
+        // Függőleges vonalak - a tileSize-t kell használni a végpontnál is!
         for (int i = 0; i <= COLS; i++) {
             float x = offsetX + i * tileSize;
             shapeRenderer.line(x, offsetY, x, offsetY + ROWS * tileSize);
         }
-        // horizontal lines
+        // Vízszintes vonalak
         for (int j = 0; j <= ROWS; j++) {
             float y = offsetY + j * tileSize;
             shapeRenderer.line(offsetX, y, offsetX + COLS * tileSize, y);

@@ -1,7 +1,7 @@
 package io.github.some_example_name;
 
 public class Player {
-    private Wallet wallet;
+    public Wallet wallet;
     public String name;
     //private vehicle Vehicle;
     private Game2 game;
