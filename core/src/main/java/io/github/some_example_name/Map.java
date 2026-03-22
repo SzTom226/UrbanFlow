@@ -3,6 +3,7 @@ package io.github.some_example_name;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Vector2;
+
 import java.util.Random;
 import java.util.ArrayList;
 
@@ -23,6 +24,7 @@ public class Map {
         for (int row = 0; row < ROWS; row++) {
             for (int col = 0; col < COLS; col++) {
                 tiles[row][col] = new Grass(col, row, true);
+                
             }
         }
 
@@ -35,35 +37,89 @@ public class Map {
         tiles[7][5] = new Forest(5, 7, true, 1);
         tiles[7][6] = new Forest(6, 7, true, 0);
         tiles[10][10] = new Stop(10, 10, true);
-        
-        // ÚT ÉPÍTÉSE (A koordinátákat következetesen használjuk)
         tiles[4][4] = new Road(4, 4, true, true);
-        tiles[5][4] = new Road(4, 5, true, true);
-        tiles[6][4] = new Road(4, 6, true, true);
-        tiles[7][4] = new Road(4, 7, true, true);
-        tiles[8][4] = new Road(4, 8, true, true);
-        tiles[9][4] = new Road(4, 9, true, true);
-        tiles[9][5] = new Road(5, 9, true, false);
-        tiles[9][6] = new Road(6, 9, true, false);
-        tiles[9][7] = new Road(7, 9, true, false);
-        tiles[9][8] = new Road(8, 9, true, false);
+        tiles[5][4] = new Road(5, 4, true, true);
+        tiles[6][4] = new Road(6, 4, true, true);
+        tiles[7][4] = new Road(7, 4, true, true);
+        tiles[8][4] = new Road(8, 4, true, true);
+        tiles[9][4] = new Road(9, 4, true, true);
+        tiles[9][5] = new Road(9, 5, true, false);
+        tiles[9][6] = new Road(9, 6, true, false);
+        tiles[9][7] = new Road(9, 7, true, false);
+        tiles[9][8] = new Road(9, 8, true, false);
         tiles[9][9] = new Road(9, 9, true, false);
-        tiles[9][10] = new Road(10, 9, true, false);
-        tiles[9][11] = new Road(11, 9, true, false);
-        tiles[8][11] = new Road(11, 8, true, true);
-        tiles[7][11] = new Road(11, 7, true, true);
-        tiles[6][11] = new Road(11, 6, true, true);
-        tiles[5][11] = new Road(11, 5, true, true);
-        tiles[4][11] = new Road(11, 4, true, true);
-        tiles[4][10] = new Road(10, 4, true, false);
-        tiles[4][9] = new Road(9, 4, true, false);
-        tiles[4][8] = new Road(8, 4, true, false);
-        tiles[4][7] = new Road(7, 4, true, false);
-        tiles[4][6] = new Road(6, 4, true, false);
-        tiles[4][5] = new Road(5, 4, true, false);
+        tiles[9][10] = new Road(9, 10, true, false);
+        tiles[9][11] = new Road(9, 11, true, false);
+        tiles[8][11] = new Road(8, 11, true, true);
+        tiles[7][11] = new Road(7, 11, true, true);
+        tiles[6][11] = new Road(6, 11, true, true);
+        tiles[5][11] = new Road(5, 11, true, true);
+        tiles[4][11] = new Road(4, 11, true, true);
+        tiles[4][10] = new Road(4, 10, true, false);
+        tiles[4][9] = new Road(4, 9, true, false);
+        tiles[4][8] = new Road(4, 8, true, false);
+        tiles[4][7] = new Road(4, 7, true, false);
+        tiles[4][6] = new Road(4, 6, true, false);
+        tiles[4][5] = new Road(4, 5, true, false);
+
+        tiles[11][4] = new Garage(11, 4, false);
+        tiles[10][4] = new Road(10, 4, true, true);
+        tiles[7][3] = new Stop(7, 3, false);
+        tiles[3][7] = new Stop(3, 7, false);
     }
 
+    public ArrayList<Vector2> getCustomBusPath() {
+        ArrayList<Vector2> path = new ArrayList<>();
+        
+        // Ide írd a pontos koordinátákat (oszlop, sor) sorrendben!
+        // Példa: elindul a garázstól, megy a megállóig, majd körbe
+        addPathPoint(path, 4, 9);
+        addPathPoint(path, 4, 8);
+        addPathPoint(path, 4, 7);
+        addPathPoint(path, 4, 6);
+        addPathPoint(path, 4, 5);
+        addPathPoint(path, 4, 4);
+        addPathPoint(path, 5, 4);
+        addPathPoint(path, 6, 4);
+        addPathPoint(path, 7, 4);
+        addPathPoint(path, 8, 4);
+        addPathPoint(path, 9, 4);
+        addPathPoint(path, 10, 4);
+        addPathPoint(path, 11, 4);
+        addPathPoint(path, 11, 5);
+        addPathPoint(path, 11, 6);
+        addPathPoint(path, 11, 7);
+        addPathPoint(path, 11, 8);
+        addPathPoint(path, 11, 9);
+        addPathPoint(path, 10, 9);
+        addPathPoint(path, 9, 9);
+        addPathPoint(path, 8, 9);
+        addPathPoint(path, 7, 9);
+        addPathPoint(path, 6, 9);
+        addPathPoint(path, 5, 9);
+        addPathPoint(path, 4, 9);
+
+        return path;
+    }
+
+    // Segédmetódus, hogy ne kelljen mindig kiírni a TILE_SIZE-t
+    // Map.java fájlban módosítsd ezt a metódust:
+    private void addPathPoint(ArrayList<Vector2> path, int col, int row) {
+        // A col * TILE_SIZE a bal szél, ehhez adjuk hozzá a méret felét
+        // A row * TILE_SIZE az alja, ehhez is adjuk hozzá a méret felét
+        float centerX = col * TILE_SIZE + TILE_SIZE/4f;
+        float centerY = row * TILE_SIZE + TILE_SIZE/4f;
+        
+        path.add(new Vector2(centerX, centerY));
+    }
+
+    /**
+     * Render the entire map: tiles and separating grid lines.
+     * The method takes a SpriteBatch for the textures and a ShapeRenderer
+     * for drawing the grid lines. Offsets allow you to position the map.
+     */
     public void render(SpriteBatch batch, ShapeRenderer shapeRenderer, int offsetX, int offsetY, float tileSize) {
+        // 1. Csempék rajzolása
         batch.begin();
         for (int row = 0; row < ROWS; row++) {
             for (int col = 0; col < COLS; col++) {
@@ -74,12 +130,16 @@ public class Map {
         }
         batch.end();
 
+        // 2. Rács rajzolása
         shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
         shapeRenderer.setColor(0, 0, 0, 1);
+        
+        // Függőleges vonalak - a tileSize-t kell használni a végpontnál is!
         for (int i = 0; i <= COLS; i++) {
             float x = offsetX + i * tileSize;
             shapeRenderer.line(x, offsetY, x, offsetY + ROWS * tileSize);
         }
+        // Vízszintes vonalak
         for (int j = 0; j <= ROWS; j++) {
             float y = offsetY + j * tileSize;
             shapeRenderer.line(offsetX, y, offsetX + COLS * tileSize, y);
@@ -87,48 +147,72 @@ public class Map {
         shapeRenderer.end();
     }
 
-    // --- AZ NPC AUTÓ ÚTVONALA ---
-    public ArrayList<Vector2> getRoadCoordinates() {
-        ArrayList<Vector2> roadPath = new ArrayList<>();
+    public void ForestSpread() {
+        ArrayList<Forest> forestTiles = listForestTiles();
+        if (forestTiles.isEmpty()) return;
         
-        // 1. szakasz: felfelé (bal oldalon)
-        roadPath.add(new Vector2(4 * TILE_SIZE, 4 * TILE_SIZE));
-        roadPath.add(new Vector2(4 * TILE_SIZE, 5 * TILE_SIZE));
-        roadPath.add(new Vector2(4 * TILE_SIZE, 6 * TILE_SIZE));
-        roadPath.add(new Vector2(4 * TILE_SIZE, 7 * TILE_SIZE));
-        roadPath.add(new Vector2(4 * TILE_SIZE, 8 * TILE_SIZE));
-        roadPath.add(new Vector2(4 * TILE_SIZE, 9 * TILE_SIZE));
+        int rndForest = rnd.nextInt(forestTiles.size());
+        Forest chosenTile = forestTiles.get(rndForest);
 
-        // 2. szakasz: jobbra (fent)
-        roadPath.add(new Vector2(5 * TILE_SIZE, 9 * TILE_SIZE));
-        roadPath.add(new Vector2(6 * TILE_SIZE, 9 * TILE_SIZE));
-        roadPath.add(new Vector2(7 * TILE_SIZE, 9 * TILE_SIZE));
-        roadPath.add(new Vector2(8 * TILE_SIZE, 9 * TILE_SIZE));
-        roadPath.add(new Vector2(9 * TILE_SIZE, 9 * TILE_SIZE));
-        roadPath.add(new Vector2(10 * TILE_SIZE, 9 * TILE_SIZE));
-        roadPath.add(new Vector2(11 * TILE_SIZE, 9 * TILE_SIZE));
-
-        // 3. szakasz: lefelé (jobb oldalon)
-        roadPath.add(new Vector2(11 * TILE_SIZE, 8 * TILE_SIZE));
-        roadPath.add(new Vector2(11 * TILE_SIZE, 7 * TILE_SIZE));
-        roadPath.add(new Vector2(11 * TILE_SIZE, 6 * TILE_SIZE));
-        roadPath.add(new Vector2(11 * TILE_SIZE, 5 * TILE_SIZE));
-        roadPath.add(new Vector2(11 * TILE_SIZE, 4 * TILE_SIZE));
-
-        // 4. szakasz: balra vissza (lent)
-        roadPath.add(new Vector2(10 * TILE_SIZE, 4 * TILE_SIZE));
-        roadPath.add(new Vector2(9 * TILE_SIZE, 4 * TILE_SIZE));
-        roadPath.add(new Vector2(8 * TILE_SIZE, 4 * TILE_SIZE));
-        roadPath.add(new Vector2(7 * TILE_SIZE, 4 * TILE_SIZE));
-        roadPath.add(new Vector2(6 * TILE_SIZE, 4 * TILE_SIZE));
-        roadPath.add(new Vector2(5 * TILE_SIZE, 4 * TILE_SIZE));
-
-        return roadPath;
+        ArrayList<Tile> availableTiles = this.listAvailableTiles(chosenTile);
+        this.Spreading(availableTiles);
     }
 
-    // ... (ForestSpread, growForest, Spreading, listForestTiles, listAvailableTiles metódusok maradnak)
+    public void growForest() {
+        for (int i = 0; i < ROWS; i++) {
+            for (int j = 0; j < COLS; j++) {
+                if (tiles[i][j] instanceof Forest) {
+                    Forest f = (Forest)tiles[i][j];
+                    f.grow();
+                }
+            }
+        }
+    }
+
+    private void Spreading(ArrayList<Tile> availableTiles) {
+        if (availableTiles.isEmpty()) return;
+
+        int rndNum = rnd.nextInt(availableTiles.size());
+
+        Tile chosen = availableTiles.get(rndNum);
+        Forest newForest = new Forest(chosen.x, chosen.y, true, 1);
+        tiles[chosen.y][chosen.x] = newForest;
+    }
+
+    private ArrayList<Forest> listForestTiles() {
+        ArrayList<Forest> forestTiles = new ArrayList<>();
+        for (int row = 0; row < ROWS; row++) {
+            for (int col = 0; col < COLS; col++) {
+                if (tiles[row][col] instanceof Forest) {
+                    Forest f = (Forest)tiles[row][col];
+                    if (f.getNumberOfTrees() >= 3) {
+                        forestTiles.add(f);
+                    }
+                }
+            }
+        }
+        return forestTiles;
+    }
+
+    private ArrayList<Tile> listAvailableTiles(Forest forest) {
+        ArrayList<Tile> available = new ArrayList<>();
+        for (int i = -1; i <= 1; i++) {
+            for (int j = -1; j <= 1; j++) {
+                if (i == 0 && j == 0) continue;
+                int actCol = forest.x + i;
+                int actRow = forest.y + j;
+                if (actCol >= 0 && actCol < COLS && actRow >=0 && actRow < ROWS) {
+                    if (tiles[actCol][actRow] instanceof Grass) {
+                        available.add(tiles[actCol][actRow]);
+                    }
+                }
+            }
+        }
+        return available;
+    }
 
     public void dispose() {
+        // dispose all tiles
         for (int row = 0; row < ROWS; row++) {
             for (int col = 0; col < COLS; col++) {
                 tiles[row][col].dispose();

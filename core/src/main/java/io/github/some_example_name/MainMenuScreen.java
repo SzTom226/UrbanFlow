@@ -49,10 +49,10 @@ public class MainMenuScreen extends ScreenAdapter {
         //3. Belső táblázat csak a gomboknak
         Table buttonTable = new Table();
 
-        TextButton btnNewGame = new TextButton("UJ JATEK", skin);
-        TextButton btnLoadGame = new TextButton("BETOLTES", skin);
-        TextButton btnSettings = new TextButton("BEALLITAS", skin);
-        TextButton btnExit = new TextButton("KILEPES", skin);
+        TextButton btnNewGame = new TextButton("ÚJ JÁTÉK", skin);
+        TextButton btnLoadGame = new TextButton("BETÖLTÉS", skin);
+        TextButton btnSettings = new TextButton("BEÁLLÍTÁS", skin);
+        TextButton btnExit = new TextButton("KILÉPÉS", skin);
 
         // Gombok hozzáadása a belső táblázathoz
         buttonTable.add(btnNewGame).width(300).height(80).padBottom(40).row();
@@ -71,6 +71,22 @@ public class MainMenuScreen extends ScreenAdapter {
             @Override
             public void clicked(InputEvent event, float x, float y) {
                 game.setScreen(new NewGameScreen(game)); // Átváltunk az Új játék ablakra
+            }
+        });
+
+        // Kattintás esemény a "Betöltés" gombra
+        btnLoadGame.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                game.setScreen(new LoadGameScreen(game));
+            }
+        });
+
+        // Kattintás esemény a "Beállítások" gombra
+        btnSettings.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                game.setScreen(new SettingsScreen(game));
             }
         });
 

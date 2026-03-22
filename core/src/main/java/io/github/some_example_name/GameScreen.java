@@ -19,6 +19,16 @@ public class GameScreen extends ScreenAdapter {
         Gdx.gl.glClearColor(0, 0, 0, 1);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
 
+        // Update
+        game2.act(delta);
+
+        // Ha a HUD kért visszalépést, lezárjuk az aktuális játékállapotot és a főmenüre váltunk.
+        if (game2.consumeMainMenuRequest()) {
+            game2.dispose();
+            game.setScreen(new MainMenuScreen(game));
+            return;
+        }
+        
         // A térkép kirajzolása a Main-ből áthozott batch és shapeRenderer segítségével
         game2.render();
     }

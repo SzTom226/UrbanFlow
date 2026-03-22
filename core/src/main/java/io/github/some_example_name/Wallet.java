@@ -6,6 +6,11 @@ public class Wallet {
     public Wallet(int initialMoney) {
         this.money = initialMoney;
     }
+
+    public int getMoney() {
+        return money;
+    }
+
     public void addIncome(int amount) {
         money += amount;
     }
