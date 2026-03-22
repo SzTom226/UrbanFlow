@@ -1,7 +1,12 @@
 package io.github.some_example_name;
 
+import java.util.ArrayList;
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.math.Vector2;
+
+import io.github.some_example_name.VehicleType.Car;
 
 public class Game2 {
     private Map map;
@@ -9,6 +14,9 @@ public class Game2 {
     private SpriteBatch batch;
     private ShapeRenderer shapeRenderer;
     private GameState gameState;
+    
+    // NPC Autó példányosítása
+    private Car npcCar; 
 
     // panning offsets
     private int offsetX = 0;
@@ -29,8 +37,14 @@ public class Game2 {
         player = new Player(0, 0, "Player 1", this);
         gameState = GameState.RUNNING;
 
+        // Az útvonal lekérése a Map osztályból (amit az előbb írtunk meg)
+        ArrayList<Vector2> roadPath = map.getRoadCoordinates();
+        
+        // Autó létrehozása
+        npcCar = new Car(roadPath);
+
         // install input listener for dragging and zooming
-        com.badlogic.gdx.Gdx.input.setInputProcessor(new com.badlogic.gdx.InputAdapter() {
+        Gdx.input.setInputProcessor(new com.badlogic.gdx.InputAdapter() {
             @Override
             public boolean touchDown(int screenX, int screenY, int pointer, int button) {
                 lastDragX = screenX;
@@ -42,9 +56,8 @@ public class Game2 {
             public boolean touchDragged(int screenX, int screenY, int pointer) {
                 int dx = screenX - lastDragX;
                 int dy = screenY - lastDragY;
-                // moving map opposite of pointer movement for natural feel
                 offsetX += dx;
-                offsetY -= dy;
+                offsetY -= dy; // LibGDX Y tengely korrekció
                 lastDragX = screenX;
                 lastDragY = screenY;
                 return true;
@@ -52,7 +65,6 @@ public class Game2 {
 
             @Override
             public boolean scrolled(float amountX, float amountY) {
-                // wheel away/up increases scale, towards/ down decreases
                 scale -= amountY * SCALE_STEP;
                 if (scale < MIN_SCALE) scale = MIN_SCALE;
                 if (scale > MAX_SCALE) scale = MAX_SCALE;
@@ -62,14 +74,29 @@ public class Game2 {
     }
 
     public void render() {
-        // compute tile size based on current scale
+        float deltaTime = Gdx.graphics.getDeltaTime();
+        
+        // 1. Logika frissítése
+        if (gameState == GameState.RUNNING) {
+            npcCar.update(deltaTime);
+        }
+
+        // 2. Számítások a méretezéshez
         float tileSize = Map.TILE_SIZE * scale;
-        // map.ForestSpread();
+
+        // 3. Térkép kirajzolása (Ez tartalmazza a batch.begin/end-et a te kódodban)
         map.render(batch, shapeRenderer, offsetX, offsetY, tileSize);
+
+        // 4. Autó kirajzolása (A térkép után, hogy felette legyen)
+        batch.begin();
+        // Az autót is el kell tolnunk és méreteznünk az offsetX/Y és scale alapján
+        npcCar.render(batch, offsetX, offsetY, scale);
+        batch.end();
     }
 
     public void dispose() {
         map.dispose();
+        if (npcCar != null) npcCar.dispose();
     }
 
     public void setGameState(GameState newState) {
