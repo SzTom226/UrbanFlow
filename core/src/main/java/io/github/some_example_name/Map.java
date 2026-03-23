@@ -166,20 +166,57 @@ public class Map {
 
     public boolean canPlaceTile(int col, int row, PlacementMode mode) {
         if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return false;
+
         Tile current = tiles[row][col];
 
         switch (mode) {
             case ROAD:
             case STOP:
             case GARAGE:
-                return current instanceof Grass || current instanceof Forest;
+                if (!(current instanceof Grass || current instanceof Forest)) return false;
+                return hasRoadNeighbour(col, row);
             case BRIDGE1:
             case BRIDGE2:
             case BRIDGE3:
-                return current instanceof Water;
+                if (!(current instanceof Water)) return false;
+                return hasBridgeNeighbour(col, row) || hasRoadNeighbour(col, row);
             default:
                 return false;
         }
+    }
+
+    public boolean hasRoadNeighbour(int col, int row) {
+        int[][] neighbours = {
+            {col, row + 1},
+            {col, row - 1},
+            {col - 1, row},
+            {col + 1, row}
+        };
+
+        for (int[] n : neighbours) {
+            int nCol = n[0];
+            int nRow = n[1];
+            if (nCol < 0 || nCol >= COLS || nRow < 0 || nRow >= ROWS) continue;
+            if (tiles[nRow][nCol] instanceof Road) return true;
+        }
+        return false;
+    }
+
+    public boolean hasBridgeNeighbour(int col, int row) {
+        int[][] neighbours = {
+            {col, row + 1},
+            {col, row - 1},
+            {col - 1, row},
+            {col + 1, row}
+        };
+
+        for (int[] n : neighbours) {
+            int nCol = n[0];
+            int nRow = n[1];
+            if (nCol < 0 || nCol >= COLS || nRow < 0 || nRow >= ROWS) continue;
+            if (tiles[nRow][nCol] instanceof Bridge) return true;
+        }
+        return false;
     }
 
     public int getDeforestationCost(int col, int row) {
