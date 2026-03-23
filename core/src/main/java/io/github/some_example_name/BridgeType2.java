@@ -27,4 +27,9 @@ public class BridgeType2 extends Bridge {
     public void dispose() {
         bridge.dispose();
     }
+
+    @Override
+    public int getCost() {
+        return this.cost;
+    }
 }

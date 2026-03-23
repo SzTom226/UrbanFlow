@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 
 public class Garage extends Tile{
     private Texture garage;
+    private final int cost = 1500;
 
     public Garage(int x, int y, boolean editable, Direction dir) {
         super(x, y, editable, dir);
@@ -22,5 +23,10 @@ public class Garage extends Tile{
     @Override
     public void dispose() {
         garage.dispose();
+    }
+
+    @Override
+    public int getCost() {
+        return this.cost;
     }
 }

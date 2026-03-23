@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 
 public class Stop extends Tile{
     private Texture stop;
+    private final int cost = 700;
 
     public Stop(int x, int y, boolean editable, Direction dir) {
         super(x, y, editable, dir);
@@ -22,5 +23,10 @@ public class Stop extends Tile{
     @Override
     public void dispose() {
         stop.dispose();
+    }
+
+    @Override
+    public int getCost() {
+        return this.cost;
     }
 }

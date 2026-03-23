@@ -26,9 +26,11 @@ public class PlacementManager {
     private Texture ghostBridge2;
     private Texture ghostBridge3;
     private Direction direction = Direction.NORTH;
+    private final Player player;
 
-    public PlacementManager(Map map) {
+    public PlacementManager(Map map, Player player) {
         this.map = map;
+        this.player = player;
         ghostRoad = new Texture("road.png");
         ghostStop = new Texture("stop.png");
         ghostGarage = new Texture("garage.png");
@@ -181,21 +183,34 @@ public class PlacementManager {
         int col = pos[0];
         int row = pos[1];
 
-        if (col < 0 || col >= Map.COLS || row < 0 || row >= Map.ROWS) return;
+        if (!map.canPlaceTile(col, row, mode)) return;
 
+        Tile newTile = null;
         if (mode == PlacementMode.ROAD) {
-            map.placeTile(col, row, new Road(col, row, true, direction));
+            newTile = new Road(col, row, true, direction);
         } else if (mode == PlacementMode.STOP) {
-            map.placeTile(col, row, new Stop(col, row, true, direction));
+            newTile = new Stop(col, row, true, direction);
         } else if (mode == PlacementMode.GARAGE) {
-            map.placeTile(col, row, new Garage(col, row, true, direction));
+            newTile = new Garage(col, row, true, direction);
         } else if (mode == PlacementMode.BRIDGE1) {
-            map.placeTile(col, row, new BridgeType1(col, row, true, direction));
+            newTile = new BridgeType1(col, row, true, direction);
         } else if (mode == PlacementMode.BRIDGE2) {
-            map.placeTile(col, row, new BridgeType3(col, row, true, direction));
+            newTile = new BridgeType2(col, row, true, direction);
         } else if (mode == PlacementMode.BRIDGE3) {
-            map.placeTile(col, row, new BridgeType3(col, row, true, direction));
+            newTile = new BridgeType3(col, row, true, direction);
         }
+
+        if (newTile == null) return;
+
+        int totalCost = newTile.getCost() + map.getDeforestationCost(col, row);
+
+        if (player.getMoney() < totalCost) {
+            newTile.dispose();
+            return;
+        }
+
+        player.getWallet().spendMoney(totalCost);
+        map.placeTile(col, row, newTile);
     }
 
     private int[] getMouseTilePos(int offsetX, int offsetY, float tileSize) {

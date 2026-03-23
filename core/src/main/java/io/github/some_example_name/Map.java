@@ -35,7 +35,7 @@ public class Map {
         tiles[6][6] = new Forest(6, 6, true, 3, Direction.NORTH);
         tiles[6][7] = new Forest(7, 6, true, 2, Direction.NORTH);
         tiles[7][5] = new Forest(5, 7, true, 1, Direction.NORTH);
-        tiles[7][6] = new Forest(6, 7, true, 0, Direction.NORTH);
+        tiles[7][6] = new Forest(6, 7, true, 1, Direction.NORTH);
         tiles[10][10] = new Stop(10, 10, true, Direction.NORTH);
         tiles[4][4] = new Road(4, 4, true, Direction.NORTH);
         tiles[5][4] = new Road(5, 4, true, Direction.NORTH);
@@ -162,6 +162,34 @@ public class Map {
         if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return;
         tiles[row][col].dispose();
         tiles[row][col] = tile;
+    }
+
+    public boolean canPlaceTile(int col, int row, PlacementMode mode) {
+        if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return false;
+        Tile current = tiles[row][col];
+
+        switch (mode) {
+            case ROAD:
+            case STOP:
+            case GARAGE:
+                return current instanceof Grass || current instanceof Forest;
+            case BRIDGE1:
+            case BRIDGE2:
+            case BRIDGE3:
+                return current instanceof Water;
+            default:
+                return false;
+        }
+    }
+
+    public int getDeforestationCost(int col, int row) {
+        if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return 0;
+        Tile current = tiles[row][col];
+        if (current instanceof Forest) {
+            Forest forest = (Forest) current;
+            return forest.getNumberOfTrees() * 100; // 100 per fa
+        }
+        return 0;
     }
 
     public void growForest() {

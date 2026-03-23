@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 
 public class Road extends RoadType {
     private Texture road;
+    private final int cost = 250;
 
     public Road(int x, int y, boolean editable, Direction dir) {
         super(x, y, editable, dir);
@@ -20,5 +21,10 @@ public class Road extends RoadType {
     @Override
     public void dispose() {
         road.dispose();
+    }
+
+    @Override
+    public int getCost() {
+        return this.cost;
     }
 }

@@ -20,4 +20,9 @@ public class Grass extends Tile {
     public void dispose() {
         grass.dispose();
     }
+
+    @Override
+    public int getCost() {
+        return 0;
+    }
 }

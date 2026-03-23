@@ -73,4 +73,9 @@ public class Forest extends Tile {
     public int getNumberOfTrees() {
         return this.numberOfTrees;
     }
+
+    @Override
+    public int getCost() {
+        return 0;
+    }
 }

@@ -8,6 +8,7 @@ public abstract class Tile {
     protected int y;
     protected boolean editable;
     protected Direction direction;
+    private static final int cost = 0;
 
     public Tile(int x, int y, boolean editable, Direction dir) {
         this.x = x;
@@ -41,4 +42,6 @@ public abstract class Tile {
     public Direction getDirection() {
         return direction;
     }
+
+    public abstract int getCost();
 }

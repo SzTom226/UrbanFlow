@@ -48,7 +48,7 @@ public class Game2 {
         // A játékos neve és pénze az Új Játék ablakból érkezik.
         player = new Player(0, 0, playerName, this, initialMoney);
         gameState = GameState.RUNNING;
-        placementManager = new PlacementManager(map);
+        placementManager = new PlacementManager(map, player);
         
         // HUD létrehozása
         // A HUD főmenü gombja ezt a callbacket hívja, így itt csak kérés születik.

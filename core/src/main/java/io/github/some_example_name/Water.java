@@ -20,4 +20,9 @@ public class Water extends Tile {
     public void dispose() {
         water.dispose();
     }
+
+    @Override
+    public int getCost() {
+        return 0;
+    }
 }
