@@ -1,69 +1,89 @@
 buildscript {
-  repositories {
-    mavenCentral()
-    gradlePluginPortal()
-    mavenLocal()
-    google()
-    maven { url = 'https://central.sonatype.com/repository/maven-snapshots/' }
-  }
-  dependencies {
-
-
-  }
+    repositories {
+        mavenCentral()
+        gradlePluginPortal()
+        mavenLocal()
+        google()
+        maven { url = 'https://central.sonatype.com/repository/maven-snapshots/' }
+    }
+    dependencies {
+        // Ide jöhetnek a build-hez szükséges plugin függőségek, ha kellenek
+    }
 }
 
 allprojects {
-  apply plugin: 'eclipse'
-  apply plugin: 'idea'
+    apply plugin: 'eclipse'
+    apply plugin: 'idea'
 
-  // This allows you to "Build and run using IntelliJ IDEA", an option in IDEA's Settings.
-  idea {
-    module {
-      outputDir = file('build/classes/java/main')
-      testOutputDir = file('build/classes/java/test')
+    // This allows you to "Build and run using IntelliJ IDEA"
+    idea {
+        module {
+            outputDir = file('build/classes/java/main')
+            testOutputDir = file('build/classes/java/test')
+        }
     }
-  }
 }
 
 configure(subprojects) {
-  apply plugin: 'java-library'
-  java.sourceCompatibility = 8
+    apply plugin: 'java-library'
+    java.sourceCompatibility = 8
 
-  // From https://lyze.dev/2021/04/29/libGDX-Internal-Assets-List/
-  // The article can be helpful when using assets.txt in your project.
-  tasks.register('generateAssetList') {
-    inputs.dir("${project.rootDir}/assets/")
-    // projectFolder/assets
-    File assetsFolder = new File("${project.rootDir}/assets/")
-    // projectFolder/assets/assets.txt
-    File assetsFile = new File(assetsFolder, "assets.txt")
-    // delete that file in case we've already created it
-    assetsFile.delete()
-
-    // iterate through all files inside that folder
-    // convert it to a relative path
-    // and append it to the file assets.txt
-    fileTree(assetsFolder).collect { assetsFolder.relativePath(it) }.sort().each {
-      assetsFile.append(it + "\n")
+    // Közös függőségek minden alprojekthez (core, desktop, stb.)
+    dependencies {
+        // --- TESZTELÉS FÜGGŐSÉGEK ---
+        testImplementation "org.junit.jupiter:junit-jupiter-api:5.10.0"
+        testRuntimeOnly "org.junit.jupiter:junit-jupiter-engine:5.10.0"
+        
+        // Mockito: objektumok szimulálásához (kihagyhatatlan játékfejlesztésnél)
+        testImplementation "org.mockito:mockito-core:5.5.0"
+        
+        // LibGDX Headless backend: Hogy a tesztek ne keressék a videókártyát a CI szerveren
+        testImplementation "com.badlogicgames.gdx:gdx-backend-headless:$gdxVersion"
+        testImplementation "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-desktop"
     }
-  }
-  processResources.dependsOn 'generateAssetList'
 
-  compileJava {
-    options.incremental = true
-  }
+    // Teszt futtatási konfiguráció
+    test {
+        useJUnitPlatform() // useJUnit5() helyett ez a helyes kifejezés a legtöbb Gradle verzióban
+        
+        testLogging {
+            events "passed", "skipped", "failed"
+            exceptionFormat "full"
+        }
+    }
+
+    // LibGDX Asset list generáló task
+    tasks.register('generateAssetList') {
+        inputs.dir("${project.rootDir}/assets/")
+        File assetsFolder = new File("${project.rootDir}/assets/")
+        File assetsFile = new File(assetsFolder, "assets.txt")
+        
+        doLast {
+            assetsFile.delete()
+            fileTree(assetsFolder).collect { assetsFolder.relativePath(it) }.sort().each {
+                if(it != "assets.txt") {
+                    assetsFile.append(it + "\n")
+                }
+            }
+        }
+    }
+    processResources.dependsOn 'generateAssetList'
+
+    compileJava {
+        options.incremental = true
+    }
 }
 
 subprojects {
-  version = "$projectVersion"
-  ext.appName = 'Urban-Flow'
-  repositories {
-    mavenCentral()
-    // You may want to remove the following line if you have errors downloading dependencies.
-    mavenLocal()
-    maven { url = 'https://central.sonatype.com/repository/maven-snapshots/' }
-    maven { url = 'https://jitpack.io' }
-  }
+    version = "$projectVersion"
+    ext.appName = 'Urban-Flow'
+    repositories {
+        mavenCentral()
+        mavenLocal()
+        maven { url = 'https://central.sonatype.com/repository/maven-snapshots/' }
+        maven { url = 'https://jitpack.io' }
+        maven { url "https://repo1.maven.org/maven2/" }
+    }
 }
 
 eclipse.project.name = 'Urban-Flow' + '-parent'

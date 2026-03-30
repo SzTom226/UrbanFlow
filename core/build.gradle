@@ -2,13 +2,29 @@
 eclipse.project.name = appName + '-core'
 
 dependencies {
-  api "com.badlogicgames.gdx:gdx:$gdxVersion"
+    api "com.badlogicgames.gdx:gdx:$gdxVersion"
 
-  if(enableGraalNative == 'true') {
-    implementation "io.github.berstanio:gdx-svmhelper-annotations:$graalHelperVersion"
-  }
+    if(enableGraalNative == 'true') {
+        implementation "io.github.berstanio:gdx-svmhelper-annotations:$graalHelperVersion"
+    }
+
+    // JUnit 5 - A 'junit-jupiter' egymaga behúzza az API-t és az Engine-t is
+    testImplementation "org.junit.jupiter:junit-jupiter:5.10.0"
+    
+    // LibGDX Headless a CI környezethez (hogy ne haljon meg videókártya nélkül)
+    testImplementation "com.badlogicgames.gdx:gdx-backend-headless:$gdxVersion"
+    testImplementation "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-desktop"
+}
+
+test {
+    useJUnitPlatform()
+    
+    // Hogy lásd a konzolon az eredményt
+    testLogging {
+        events "passed", "skipped", "failed"
+    }
 }
 
 jar {
-  duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
