@@ -1,6 +1,12 @@
 [compileJava, compileTestJava]*.options*.encoding = 'UTF-8'
 eclipse.project.name = appName + '-core'
 
+sourceSets {
+    test {
+        java.srcDirs = ['src/test/java']
+    }
+}
+
 dependencies {
     api "com.badlogicgames.gdx:gdx:$gdxVersion"
 
@@ -8,23 +14,22 @@ dependencies {
         implementation "io.github.berstanio:gdx-svmhelper-annotations:$graalHelperVersion"
     }
 
-    // JUnit 5 - A 'junit-jupiter' egymaga behúzza az API-t és az Engine-t is
-    testImplementation "org.junit.jupiter:junit-jupiter:5.10.0"
-    
-    // LibGDX Headless a CI környezethez (hogy ne haljon meg videókártya nélkül)
+    // JUnit 5
+    testImplementation "org.junit.jupiter:junit-jupiter-api:5.10.0"
+    testRuntimeOnly "org.junit.jupiter:junit-jupiter-engine:5.10.0"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher:1.10.0"
+
+    // LibGDX Headless
     testImplementation "com.badlogicgames.gdx:gdx-backend-headless:$gdxVersion"
     testImplementation "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-desktop"
 }
 
 test {
     useJUnitPlatform()
-    
-    // Hogy lásd a konzolon az eredményt
-    testLogging {
-        events "passed", "skipped", "failed"
-    }
-}
 
-jar {
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    testLogging {
+        showStandardStreams = true
+        events "passed", "skipped", "failed"
+        exceptionFormat "full"
+    }
 }
