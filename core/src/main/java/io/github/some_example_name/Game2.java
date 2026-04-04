@@ -1,15 +1,13 @@
 package io.github.some_example_name;
 
-import java.util.ArrayList;
-
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.InputMultiplexer;
+import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
-
-import io.github.some_example_name.VehicleType.Bus;
 
 public class Game2 {
     private Map map;
@@ -18,66 +16,70 @@ public class Game2 {
     private ShapeRenderer shapeRenderer;
     private GameState gameState;
     private Hud hud;
+    private Minimap minimap;
     private PlacementManager placementManager;
-    // Ezt a flaget állítja a HUD, a tényleges képernyőváltást GameScreen végzi.
     private boolean mainMenuRequested;
 
-    // panning offsets
-    private int offsetX = 0;
-    private int offsetY = 0;
+    private OrthographicCamera camera;
+
+    private static final float ZOOM_STEP = 0.1f;
+    private static final float ABSOLUTE_MIN_ZOOM = 0.4f; 
+
     private int lastDragX;
     private int lastDragY;
-
-    // zoom scale
-    private float scale = 2.0f; // start zoomed in
-    private static final float MIN_SCALE = 0.5f;
-    private static final float MAX_SCALE = 4.0f;
-    private static final float SCALE_STEP = 0.1f;
-
-    // forest growth
-    private float forestGrowTimer = 0f;
-    private float forestSpreadTimer = 0f;
-    private Bus npcBus;
-    private static final float FOREST_GROW_INTERVAL = 5f;
-    private static final float FOREST_SPREAD_INTERVAL = 10F;
 
     public Game2(SpriteBatch batch, ShapeRenderer shapeRenderer, String playerName, int initialMoney) {
         this.batch = batch;
         this.shapeRenderer = shapeRenderer;
-        map = new Map();
-        // A játékos neve és pénze az Új Játék ablakból érkezik.
+        
+        camera = new OrthographicCamera(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+        
+        map = new Map(); 
         player = new Player(0, 0, playerName, this, initialMoney);
         gameState = GameState.RUNNING;
         placementManager = new PlacementManager(map, player);
+        minimap = new Minimap();
         
-        // HUD létrehozása
-        // A HUD főmenü gombja ezt a callbacket hívja, így itt csak kérés születik.
-        hud = new Hud(
-            Gdx.graphics.getWidth(),
-            Gdx.graphics.getHeight(),
-            player,
-            this::requestMainMenu,
-            this::pauseGame,
-            this::resumeGame,
-            () -> placementManager.setMode(PlacementMode.ROAD)  // ceruza → építés mód
-        );
+        float initialVisibleTiles = 15f; 
+        camera.zoom = (initialVisibleTiles * Map.TILE_SIZE) / Gdx.graphics.getWidth();
+        camera.position.set(10 * Map.TILE_SIZE, 10 * Map.TILE_SIZE, 0);
+        
+        applyZoomConstraints(); 
+        map.clampCamera(camera); 
+        camera.update();
 
-        ArrayList<Vector2> customPath = map.getCustomBusPath();
+        hud = new Hud(Gdx.graphics.getWidth(), Gdx.graphics.getHeight(), player, 
+                      this::requestMainMenu, this::pauseGame, this::resumeGame, 
+                      () -> placementManager.setMode(PlacementMode.ROAD));
 
-        if (!customPath.isEmpty()) {
-            this.npcBus = new Bus(customPath, player);
-        }
+        setupInput();
+    }
 
+    private void applyZoomConstraints() {
+        float mapWidth = Map.COLS * Map.TILE_SIZE;
+        float mapHeight = Map.ROWS * Map.TILE_SIZE;
+        
+        float maxZoomX = mapWidth / Gdx.graphics.getWidth();
+        float maxZoomY = mapHeight / Gdx.graphics.getHeight();
+        float maxAllowedZoom = Math.min(maxZoomX, maxZoomY);
 
-        // InputMultiplexer: HUD stage + térkép input
+        camera.zoom = MathUtils.clamp(camera.zoom, ABSOLUTE_MIN_ZOOM, maxAllowedZoom);
+    }
+
+    private void setupInput() {
         InputMultiplexer inputMux = new InputMultiplexer();
-        inputMux.addProcessor(hud.getStage());  // HUD gombok kezelése
+        inputMux.addProcessor(hud.getStage());
         inputMux.addProcessor(new InputAdapter() {
             @Override
             public boolean touchDown(int screenX, int screenY, int pointer, int button) {
-                // Szünet alatt a térképmozgatás/zoom inputokat blokkoljuk.
                 if (gameState == GameState.PAUSED) return false;
-                if (placementManager.getMode() != PlacementMode.NONE) return false;
+
+                if (minimap.isClicked(screenX, screenY)) {
+                    Vector2 target = minimap.getMapPositionFromClick(screenX, screenY);
+                    camera.position.set(target.x, target.y, 0);
+                    map.clampCamera(camera);
+                    return true;
+                }
 
                 lastDragX = screenX;
                 lastDragY = screenY;
@@ -86,28 +88,32 @@ public class Game2 {
 
             @Override
             public boolean touchDragged(int screenX, int screenY, int pointer) {
-                if (gameState == GameState.PAUSED) {
-                    return false;
+                if (gameState == GameState.PAUSED) return false;
+
+                if (minimap.isClicked(screenX, screenY)) {
+                    Vector2 target = minimap.getMapPositionFromClick(screenX, screenY);
+                    camera.position.set(target.x, target.y, 0);
+                    map.clampCamera(camera);
+                    return true;
                 }
-                if (placementManager.getMode() != PlacementMode.NONE) return false;
-                int dx = screenX - lastDragX;
-                int dy = screenY - lastDragY;
-                offsetX += dx;
-                offsetY -= dy;
-                lastDragX = screenX;
-                lastDragY = screenY;
-                return true;
+
+                if (placementManager.getMode() == PlacementMode.NONE) {
+                    float deltaX = (lastDragX - screenX) * camera.zoom;
+                    float deltaY = (screenY - lastDragY) * camera.zoom;
+                    camera.translate(deltaX, deltaY);
+                    
+                    lastDragX = screenX;
+                    lastDragY = screenY;
+                    return true;
+                }
+                return false;
             }
 
             @Override
             public boolean scrolled(float amountX, float amountY) {
-                if (gameState == GameState.PAUSED) {
-                    return false;
-                }
-                // wheel away/up increases scale, towards/ down decreases
-                scale -= amountY * SCALE_STEP;
-                if (scale < MIN_SCALE) scale = MIN_SCALE;
-                if (scale > MAX_SCALE) scale = MAX_SCALE;
+                if (gameState == GameState.PAUSED) return false;
+                camera.zoom += amountY * ZOOM_STEP;
+                applyZoomConstraints();
                 return true;
             }
         });
@@ -115,50 +121,27 @@ public class Game2 {
     }
 
     public void render() {
-        // compute tile size based on current scale
-        float tileSize = Map.TILE_SIZE * scale;
-        // map.ForestSpread();
-        map.render(batch, shapeRenderer, offsetX, offsetY, tileSize);
+        // 1. VILÁG RAJZOLÁSA
+        map.render(batch, shapeRenderer, camera, Map.TILE_SIZE);
 
+        batch.setProjectionMatrix(camera.combined);
         batch.begin();
-        placementManager.renderGhost(batch, offsetX, offsetY, tileSize);
+        placementManager.renderGhost(batch, 0, 0, Map.TILE_SIZE);
         batch.end();
-        if (npcBus != null) {
-            batch.begin(); // Fontos: a busz textúra, tehát batch kell neki
-            npcBus.render(batch, offsetX, offsetY, scale);
-            batch.end();
-        }
-        
-        // HUD rajzolása
+
+        // 2. MINIMAP RAJZOLÁSA (A Minimap osztály most már magának kezeli a mátrixot)
+        minimap.update(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+        minimap.render(map, batch, shapeRenderer, camera);
+
+        // 3. HUD RAJZOLÁSA
+        hud.getStage().getViewport().apply(); 
         hud.draw();
     }
     
     public void act(float delta) {
         if (gameState == GameState.RUNNING) {
-            float tileSize = Map.TILE_SIZE * scale;
-            placementManager.handleInput(offsetX, offsetY, tileSize);
-            // HUD tudja, hogy placement módban vagyunk-e
-            hud.setPlacementActive(placementManager.getMode() != PlacementMode.NONE);
-        }
-        // HUD frissítése
-        hud.act(delta);
-
-        if (gameState == GameState.RUNNING) {
-            forestGrowTimer += delta;
-            forestSpreadTimer += delta;
-
-            if (npcBus != null) {
-                npcBus.update(delta);
-            }
-
-            if (forestGrowTimer >= FOREST_GROW_INTERVAL) {
-                forestGrowTimer = 0f;
-                map.growForest();
-            }
-            if (forestSpreadTimer >= FOREST_SPREAD_INTERVAL) {
-                forestSpreadTimer = 0f;
-                map.ForestSpread();
-            }
+            placementManager.handleInput(0, 0, Map.TILE_SIZE); 
+            hud.act(delta);
         }
     }
 
@@ -168,28 +151,8 @@ public class Game2 {
         hud.dispose();
     }
 
-    public void setGameState(GameState newState) {
-        this.gameState = newState;
-    }
-
-    private void requestMainMenu() {
-        mainMenuRequested = true;
-    }
-
-    public boolean consumeMainMenuRequest() {
-        // A kérés egyszer használatos: kiolvasáskor azonnal visszaáll false-ra.
-        if (mainMenuRequested) {
-            mainMenuRequested = false;
-            return true;
-        }
-        return false;
-    }
-
-    private void pauseGame() {
-        gameState = GameState.PAUSED;
-    }
-
-    private void resumeGame() {
-        gameState = GameState.RUNNING;
-    }
+    private void requestMainMenu() { mainMenuRequested = true; }
+    public boolean consumeMainMenuRequest() { if (mainMenuRequested) { mainMenuRequested = false; return true; } return false; }
+    private void pauseGame() { gameState = GameState.PAUSED; }
+    private void resumeGame() { gameState = GameState.RUNNING; }
 }

@@ -34,6 +34,8 @@ public class Forest extends Tile {
     @Override
     public void render(SpriteBatch batch, int screenX, int screenY, int tileSize) {
         batch.draw(forest, screenX, screenY, tileSize, tileSize);
+
+        
     }
 
     @Override
