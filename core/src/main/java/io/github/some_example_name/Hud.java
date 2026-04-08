@@ -328,6 +328,10 @@ public class Hud {
         stage.addActor(modalRoot);
     }
 
+    public Skin getSkin() {
+        return skin;
+    }
+
     public Stage getStage() {
         return stage;
     }

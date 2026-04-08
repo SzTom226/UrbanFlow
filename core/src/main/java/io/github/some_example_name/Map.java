@@ -28,6 +28,10 @@ public class Map {
         generateRandomMap();
     }
 
+    public Tile getTile(int col, int row){
+        return this.tiles[col][row];
+    }
+
     public void clampCamera(OrthographicCamera camera) {
         float viewportWidth = camera.viewportWidth * camera.zoom;
         float viewportHeight = camera.viewportHeight * camera.zoom;
@@ -49,6 +53,8 @@ public class Map {
 
         camera.update();
     }
+
+
 
     private void generateRandomMap() {
         Texture grass = new Texture("grass.png");

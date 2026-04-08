@@ -8,6 +8,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
 
 public class Game2 {
     private Map map;
@@ -19,6 +20,7 @@ public class Game2 {
     private Minimap minimap;
     private PlacementManager placementManager;
     private boolean mainMenuRequested;
+    private GarageScreen garageScreen;
 
     private OrthographicCamera camera;
 
@@ -52,7 +54,13 @@ public class Game2 {
                       this::requestMainMenu, this::pauseGame, this::resumeGame, 
                       () -> placementManager.setMode(PlacementMode.ROAD));
 
-        setupInput();
+
+        this.garageScreen = new GarageScreen(hud.getSkin(), () -> {
+            this.resumeGame(); // Ha bezárjuk a garázst, folytatódik a játék
+            setupInput();      // És visszaadjuk az irányítást a térképnek
+        });
+
+        setupInput(); // Bemenet visszaadása a térképnek
     }
 
     private void applyZoomConstraints() {
@@ -72,12 +80,26 @@ public class Game2 {
         inputMux.addProcessor(new InputAdapter() {
             @Override
             public boolean touchDown(int screenX, int screenY, int pointer, int button) {
+                System.out.println("Kattintas tortent: " + screenX + ", " + screenY);
                 if (gameState == GameState.PAUSED) return false;
 
                 if (minimap.isClicked(screenX, screenY)) {
                     Vector2 target = minimap.getMapPositionFromClick(screenX, screenY);
                     camera.position.set(target.x, target.y, 0);
                     map.clampCamera(camera);
+                    return true;
+                }
+
+                Vector3 worldCoords = camera.unproject(new Vector3(screenX, screenY, 0));
+                int row = (int) (worldCoords.x / Map.TILE_SIZE);
+                int col = (int) (worldCoords.y / Map.TILE_SIZE);
+
+                System.out.println("Kattintas tortent: " + col + ", " + row);
+
+                if (map.getTile(col, row) instanceof Garage) {
+                    pauseGame();
+                    garageScreen.show();
+                    System.out.println("GARAGE PRESSED");
                     return true;
                 }
 
@@ -129,13 +151,21 @@ public class Game2 {
         placementManager.renderGhost(batch, 0, 0, Map.TILE_SIZE);
         batch.end();
 
-        // 2. MINIMAP RAJZOLÁSA (A Minimap osztály most már magának kezeli a mátrixot)
+        // 2. MINIMAP RAJZOLÁSA
         minimap.update(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         minimap.render(map, batch, shapeRenderer, camera);
 
         // 3. HUD RAJZOLÁSA
         hud.getStage().getViewport().apply(); 
         hud.draw();
+
+        // 4. GARÁZS RAJZOLÁSA (Plusz kód)
+        // Csak akkor rajzolunk, ha létezik az objektum és láthatóvá tettük
+        if (garageScreen != null && garageScreen.isVisible()) {
+            // Fontos: a garageScreen saját stage-ét és viewportját használjuk
+            garageScreen.update(); // Frissíti a belső logikát (pl. ESC figyelés)
+            garageScreen.render(); // Kirajzolja a garázs ablakot a HUD tetejére
+        }
     }
     
     public void act(float delta) {
@@ -149,6 +179,21 @@ public class Game2 {
         map.dispose();
         placementManager.dispose();
         hud.dispose();
+    }
+
+    public void resize(int width, int height) {
+        // Frissítjük a kamerát
+        camera.viewportWidth = width;
+        camera.viewportHeight = height;
+        camera.update();
+
+        // Frissítjük a HUD-ot (Stage-et)
+        hud.getStage().getViewport().update(width, height, true);
+
+        // Frissítjük a Garázst, ha létezik
+        if (garageScreen != null) {
+            garageScreen.resize(width, height);
+        }
     }
 
     private void requestMainMenu() { mainMenuRequested = true; }
