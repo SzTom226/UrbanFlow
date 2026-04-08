@@ -3,12 +3,15 @@ package io.github.some_example_name;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.InputMultiplexer;
+import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
+import com.badlogic.gdx.utils.Json;
+import com.badlogic.gdx.utils.JsonWriter;
 
 public class Game2 {
     private Map map;
@@ -46,13 +49,21 @@ public class Game2 {
         camera.zoom = (initialVisibleTiles * Map.TILE_SIZE) / Gdx.graphics.getWidth();
         camera.position.set(10 * Map.TILE_SIZE, 10 * Map.TILE_SIZE, 0);
         
-        applyZoomConstraints(); 
-        map.clampCamera(camera); 
+        applyZoomConstraints();
+        map.clampCamera(camera);
         camera.update();
 
-        hud = new Hud(Gdx.graphics.getWidth(), Gdx.graphics.getHeight(), player, 
-                      this::requestMainMenu, this::pauseGame, this::resumeGame, 
-                      () -> placementManager.setMode(PlacementMode.ROAD));
+        // Game2.java - Javított hívás
+        hud = new Hud(
+            Gdx.graphics.getWidth(), 
+            Gdx.graphics.getHeight(), 
+            player, 
+            this::requestMainMenu, 
+            this::pauseGame, 
+            this::resumeGame, 
+            () -> placementManager.setMode(PlacementMode.ROAD), // 7. hely: Ez lesz az onPencilClick
+            this::saveGame                                     // 8. hely: Ez lesz az onSaveRequested
+        );
 
 
         this.garageScreen = new GarageScreen(hud.getSkin(), () -> {
@@ -98,8 +109,8 @@ public class Game2 {
 
                 if (map.getTile(col, row) instanceof Garage) {
                     pauseGame();
-                    garageScreen.show();
                     System.out.println("GARAGE PRESSED");
+                    garageScreen.show();
                     return true;
                 }
 
@@ -143,7 +154,7 @@ public class Game2 {
     }
 
     public void render() {
-        // 1. VILÁG RAJZOLÁSA
+            // 1. VILÁG RAJZOLÁSA
         map.render(batch, shapeRenderer, camera, Map.TILE_SIZE);
 
         batch.setProjectionMatrix(camera.combined);
@@ -151,18 +162,18 @@ public class Game2 {
         placementManager.renderGhost(batch, 0, 0, Map.TILE_SIZE);
         batch.end();
 
-        // 2. MINIMAP RAJZOLÁSA
+            // 2. MINIMAP RAJZOLÁSA
         minimap.update(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         minimap.render(map, batch, shapeRenderer, camera);
 
-        // 3. HUD RAJZOLÁSA
+            // 3. HUD RAJZOLÁSA
         hud.getStage().getViewport().apply(); 
         hud.draw();
 
-        // 4. GARÁZS RAJZOLÁSA (Plusz kód)
-        // Csak akkor rajzolunk, ha létezik az objektum és láthatóvá tettük
+            // 4. GARÁZS RAJZOLÁSA (Plusz kód)
+            // Csak akkor rajzolunk, ha létezik az objektum és láthatóvá tettük
         if (garageScreen != null && garageScreen.isVisible()) {
-            // Fontos: a garageScreen saját stage-ét és viewportját használjuk
+                // Fontos: a garageScreen saját stage-ét és viewportját használjuk
             garageScreen.update(); // Frissíti a belső logikát (pl. ESC figyelés)
             garageScreen.render(); // Kirajzolja a garázs ablakot a HUD tetejére
         }
@@ -198,6 +209,52 @@ public class Game2 {
 
     private void requestMainMenu() { mainMenuRequested = true; }
     public boolean consumeMainMenuRequest() { if (mainMenuRequested) { mainMenuRequested = false; return true; } return false; }
-    private void pauseGame() { gameState = GameState.PAUSED; }
-    private void resumeGame() { gameState = GameState.RUNNING; }
+    
+    private void pauseGame() { 
+        gameState = GameState.PAUSED; 
+        this.map.StopMap();
+    }
+    private void resumeGame() {
+        gameState = GameState.RUNNING;
+        this.map.resumeMap();
+    }
+
+
+    public void saveGame() {
+        System.out.println("Mentes folyamatban...");
+        
+        // 1. Letrehozzuk a mentesi objektumot
+        GameStateSave save = new GameStateSave();
+        
+        // 2. Adatok feltoltese a Player-bol
+        save.money = player.getMoney();
+
+        // 3. Mezők (tiles) bejarasa es mentese
+        // Feltetelezve, hogy van egy listad vagy tomböd a palyarol
+        for (Tile[] realTile : this.map.getAllTiles()) {
+            for(Tile t : realTile){
+                if (t.getTypeName() != "Grass"){
+                    GameStateSave.TileSave ts = new GameStateSave.TileSave();
+                    ts.x = t.getX();
+                    ts.y = t.getY();
+                    ts.type = t.getTypeName();
+                    save.tiles.add(ts);
+                }
+            }
+        }
+
+        // 4. Mentes fajlba LibGDX Json segitsegevel
+        try {
+            Json json = new Json();
+            json.setOutputType(JsonWriter.OutputType.json);
+            String jsonText = json.prettyPrint(save);
+            
+            FileHandle file = Gdx.files.local("save.json");
+            file.writeString(jsonText, false);
+            
+            System.out.println("Sikeres mentes ide: " + file.path());
+        } catch (Exception e) {
+            System.err.println("Hiba a mentes soran: " + e.getMessage());
+        }
+    }
 }

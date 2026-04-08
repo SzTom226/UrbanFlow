@@ -27,4 +27,9 @@ public class Road extends RoadType {
     public int getCost() {
         return this.cost;
     }
+
+    @Override
+    public String getTypeName() {
+        return "Road";
+    }
 }

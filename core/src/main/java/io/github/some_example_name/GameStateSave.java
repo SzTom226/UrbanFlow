@@ -1,0 +1,22 @@
+package io.github.some_example_name;
+
+import java.util.ArrayList;
+
+public class GameStateSave {
+    public int money;
+    public int currentYear;
+    public int currentMonth;
+    public ArrayList<TileSave> tiles = new ArrayList<>();
+
+    // Üres konstruktor a JSON betöltéshez
+    public GameStateSave() {}
+
+    public static class TileSave {
+        public int x;
+        public int y;
+        public String type;
+        public int treeCount;
+
+        public TileSave() {} // Üres konstruktor ide is
+    }
+}

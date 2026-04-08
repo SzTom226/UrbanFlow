@@ -30,4 +30,10 @@ public class BridgeType1 extends Bridge {
     public int getCost() {
         return this.cost;
     }
+
+    
+    @Override
+    public String getTypeName() {
+        return "Bridge1";
+    }
 }

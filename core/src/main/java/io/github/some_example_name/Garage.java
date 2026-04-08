@@ -29,4 +29,10 @@ public class Garage extends Tile{
     public int getCost() {
         return this.cost;
     }
+
+    
+    @Override
+    public String getTypeName() {
+        return "Garage";
+    }
 }

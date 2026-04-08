@@ -80,4 +80,10 @@ public class Forest extends Tile {
     public int getCost() {
         return 0;
     }
+
+    
+    @Override
+    public String getTypeName() {
+        return "Forest";
+    }
 }

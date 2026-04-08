@@ -17,6 +17,8 @@ public abstract class Tile {
         this.direction = dir;
     }
 
+    public abstract String getTypeName();
+
     /**
      * Render this tile at the given screen position with the specified tile size.
      */

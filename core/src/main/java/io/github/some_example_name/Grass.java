@@ -25,4 +25,10 @@ public class Grass extends Tile {
     public int getCost() {
         return 0;
     }
+
+    
+    @Override
+    public String getTypeName() {
+        return "Grass";
+    }
 }

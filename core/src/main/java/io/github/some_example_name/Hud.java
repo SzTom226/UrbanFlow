@@ -2,6 +2,7 @@ package io.github.some_example_name;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
+import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
@@ -9,6 +10,7 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
+import com.badlogic.gdx.scenes.scene2d.actions.Actions;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
@@ -18,6 +20,8 @@ import com.badlogic.gdx.scenes.scene2d.ui.ImageButton;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.utils.Json;
+import com.badlogic.gdx.utils.JsonWriter;
 import com.badlogic.gdx.utils.viewport.StretchViewport;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -52,6 +56,11 @@ public class Hud {
     private final Runnable onPencilClick;
     private boolean placementActive = false;
 
+
+    private static final float DAY_INTERVAL = 10.0f; // 10 másodperc egy nap
+    private LocalDate gameDate;
+    private float timeAccumulator = 0;
+
     public Hud(
         float width,
         float height,
@@ -59,13 +68,15 @@ public class Hud {
         Runnable onMainMenuClick,
         Runnable onPauseRequested,
         Runnable onResumeRequested,
-        Runnable onPencilClick
+        Runnable onPencilClick,
+        Runnable onSaveRequested
     ) {
         this.player = player;
         this.onMainMenuClick = onMainMenuClick;
         this.onPauseRequested = onPauseRequested;
         this.onResumeRequested = onResumeRequested;
         this.onPencilClick = onPencilClick;
+        this.gameDate = LocalDate.now();
         stage = new Stage(new StretchViewport(width, height));
         skin = new Skin();
 
@@ -200,7 +211,11 @@ public class Hud {
         });
         btnPencil.addListener(new ClickListener() {
             @Override public void clicked(InputEvent event, float x, float y) {
-                if (onPencilClick != null) onPencilClick.run();
+                if (onPencilClick != null){
+                    System.out.println("PENCIL CLICKED");
+                    onPencilClick.run();
+                }
+                    
             }
         });
         btnNotepad.addListener(new ClickListener() {
@@ -214,18 +229,22 @@ public class Hud {
             }
         });
         btnPause.addListener(new ClickListener() {
-            @Override public void clicked(InputEvent event, float x, float y) {
-                System.out.println("PAUSE clicked");
+            @Override 
+            public void clicked(InputEvent event, float x, float y) {
+                if (onPauseRequested != null) {
+                    System.out.println("PAUSE clicked");
+                    onPauseRequested.run(); // Ez hívja meg a Game2 pauseGame() metódusát
+                }
             }
         });
+
         btnPlay.addListener(new ClickListener() {
-            @Override public void clicked(InputEvent event, float x, float y) {
-                System.out.println("PLAY clicked");
-            }
-        });
-        btnDoubleSpeed.addListener(new ClickListener() {
-            @Override public void clicked(InputEvent event, float x, float y) {
-                System.out.println("Double speed clicked");
+            @Override 
+            public void clicked(InputEvent event, float x, float y) {
+                if (onResumeRequested != null) {
+                    System.out.println("PLAY clicked");
+                    onResumeRequested.run(); // Ez hívja meg a Game2 resumeGame() metódusát
+                }
             }
         });
         btnQuadSpeed.addListener(new ClickListener() {
@@ -234,10 +253,26 @@ public class Hud {
             }
         });
 
-        // Kattintáskezelők szöveges gombokhoz
+        // Hud.java (a gomb listenerje)
         btnSave.addListener(new ClickListener() {
-            @Override public void clicked(InputEvent event, float x, float y) {
-                showDevelopmentModal("MENTÉS");
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                // 1. Meghívjuk a Game2-től kapott mentési funkciót
+                System.out.println("SAVE clicked");
+                onSaveRequested.run(); 
+
+                // 2. Csak a vizuális visszajelzés marad itt
+                final Label saveLabel = new Label("Jatek mentve!", getSkin());
+                saveLabel.setPosition(Gdx.graphics.getWidth() / 2f - saveLabel.getWidth() / 2f, 100);
+                getStage().addActor(saveLabel);
+
+                saveLabel.addAction(Actions.sequence(
+                    Actions.alpha(0),
+                    Actions.fadeIn(0.5f),
+                    Actions.delay(1.5f),
+                    Actions.fadeOut(0.5f),
+                    Actions.removeActor()
+                ));
             }
         });
         btnSettings.addListener(new ClickListener() {
@@ -342,15 +377,24 @@ public class Hud {
 
     public void act(float delta) {
         moneyLabel.setText("Töke: " + player.getMoney() + " HUF");
-        dateLabel.setText("Dátum: " + getCurrentDateString());
 
-        // ESC lenyomásra nyitjuk a szünet menüt, vagy bezárjuk az aktuális modalt.
+        // Időmúlás kezelése: Csak akkor telik az idő, ha nincs modal (szünet/fejlesztés) nyitva
+        if (!modalVisible) {
+            timeAccumulator += delta;
+            if (timeAccumulator >= DAY_INTERVAL) {
+                gameDate = gameDate.plusDays(1); // Ugrik egy napot
+                timeAccumulator -= DAY_INTERVAL; // Visszaállítjuk a számlálót
+            }
+        }
+
+        // A frissített játékbeli dátumot írjuk ki
+        dateLabel.setText("Dátum: " + gameDate.format(DATE_FORMATTER));
+
+        // ESC billentyű figyelése
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
             if (modalVisible) {
                 hideActiveModal(true);
-            }
-            // szünet menü csak akkor, ha nincs placement aktív - ezt kívülről jelezzük
-            else if (!placementActive) {
+            } else if (!placementActive) {
                 showPauseMenuModal();
             }
         }

@@ -1,0 +1,255 @@
+{
+"money": 9250,
+"tiles": [
+	{
+		"x": 3,
+		"y": 7,
+		"type": "Stop"
+	},
+	{
+		"x": 4,
+		"y": 4,
+		"type": "Road"
+	},
+	{
+		"x": 4,
+		"y": 5,
+		"type": "Road"
+	},
+	{
+		"x": 4,
+		"y": 6,
+		"type": "Road"
+	},
+	{
+		"x": 4,
+		"y": 7,
+		"type": "Road"
+	},
+	{
+		"x": 4,
+		"y": 8,
+		"type": "Road"
+	},
+	{
+		"x": 4,
+		"y": 9,
+		"type": "Road"
+	},
+	{
+		"x": 4,
+		"y": 10,
+		"type": "Road"
+	},
+	{
+		"x": 4,
+		"y": 11,
+		"type": "Road"
+	},
+	{
+		"x": 5,
+		"y": 4,
+		"type": "Road"
+	},
+	{
+		"x": 5,
+		"y": 5,
+		"type": "Water"
+	},
+	{
+		"x": 6,
+		"y": 5,
+		"type": "Water"
+	},
+	{
+		"x": 7,
+		"y": 5,
+		"type": "Forest"
+	},
+	{
+		"x": 8,
+		"y": 5,
+		"type": "Forest"
+	},
+	{
+		"x": 9,
+		"y": 5,
+		"type": "Forest"
+	},
+	{
+		"x": 5,
+		"y": 11,
+		"type": "Road"
+	},
+	{
+		"x": 6,
+		"y": 4,
+		"type": "Road"
+	},
+	{
+		"x": 5,
+		"y": 6,
+		"type": "Water"
+	},
+	{
+		"x": 6,
+		"y": 6,
+		"type": "Forest"
+	},
+	{
+		"x": 7,
+		"y": 6,
+		"type": "Forest"
+	},
+	{
+		"x": 8,
+		"y": 6,
+		"type": "Forest"
+	},
+	{
+		"x": 9,
+		"y": 6,
+		"type": "Forest"
+	},
+	{
+		"x": 6,
+		"y": 11,
+		"type": "Road"
+	},
+	{
+		"x": 7,
+		"y": 3,
+		"type": "Stop"
+	},
+	{
+		"x": 7,
+		"y": 4,
+		"type": "Road"
+	},
+	{
+		"x": 5,
+		"y": 7,
+		"type": "Forest"
+	},
+	{
+		"x": 6,
+		"y": 7,
+		"type": "Forest"
+	},
+	{
+		"x": 7,
+		"y": 7,
+		"type": "Forest"
+	},
+	{
+		"x": 8,
+		"y": 7,
+		"type": "Forest"
+	},
+	{
+		"x": 7,
+		"y": 11,
+		"type": "Road"
+	},
+	{
+		"x": 8,
+		"y": 4,
+		"type": "Road"
+	},
+	{
+		"x": 5,
+		"y": 8,
+		"type": "Forest"
+	},
+	{
+		"x": 6,
+		"y": 8,
+		"type": "Forest"
+	},
+	{
+		"x": 7,
+		"y": 8,
+		"type": "Forest"
+	},
+	{
+		"x": 8,
+		"y": 8,
+		"type": "Forest"
+	},
+	{
+		"x": 8,
+		"y": 11,
+		"type": "Road"
+	},
+	{
+		"x": 9,
+		"y": 4,
+		"type": "Road"
+	},
+	{
+		"x": 9,
+		"y": 5,
+		"type": "Road"
+	},
+	{
+		"x": 9,
+		"y": 6,
+		"type": "Road"
+	},
+	{
+		"x": 9,
+		"y": 7,
+		"type": "Road"
+	},
+	{
+		"x": 9,
+		"y": 8,
+		"type": "Road"
+	},
+	{
+		"x": 9,
+		"y": 9,
+		"type": "Road"
+	},
+	{
+		"x": 9,
+		"y": 10,
+		"type": "Road"
+	},
+	{
+		"x": 9,
+		"y": 11,
+		"type": "Road"
+	},
+	{
+		"x": 10,
+		"y": 4,
+		"type": "Road"
+	},
+	{
+		"x": 8,
+		"y": 10,
+		"type": "Road"
+	},
+	{
+		"x": 10,
+		"y": 10,
+		"type": "Stop"
+	},
+	{
+		"x": 11,
+		"y": 4,
+		"type": "Garage"
+	},
+	{
+		"x": 8,
+		"y": 11,
+		"type": "Road"
+	},
+	{
+		"x": 8,
+		"y": 12,
+		"type": "Road"
+	}
+]
+}

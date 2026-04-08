@@ -29,4 +29,9 @@ public class Stop extends Tile{
     public int getCost() {
         return this.cost;
     }
+
+    @Override
+    public String getTypeName() {
+        return "Stop";
+    }
 }

@@ -22,11 +22,24 @@ public class Map {
     public static final int ROWS = 25;
     public static final int COLS = 25;
     public static final int TILE_SIZE = 50;
+    private GameState gameState;
 
     public Map() {
         tiles = new Tile[ROWS][COLS];
         generateRandomMap();
+        this.gameState = GameState.RUNNING;
     }
+
+    public void StopMap(){
+        this.gameState = GameState.PAUSED;
+        System.out.println("A map le lett allitva");
+    }
+
+    public void resumeMap(){
+        this.gameState = GameState.RUNNING;
+        System.out.println("A map el lett inditva");
+    }
+
 
     public Tile getTile(int col, int row){
         return this.tiles[col][row];
@@ -146,7 +159,7 @@ public class Map {
     public void render(SpriteBatch batch, ShapeRenderer shapeRenderer, OrthographicCamera camera, float tileSize) {
         // Logika frissítése (Erdő terjedés időzítése)
         forestTimer += Gdx.graphics.getDeltaTime();
-        if (forestTimer >= FOREST_TICK_TIME) {
+        if (forestTimer >= FOREST_TICK_TIME && this.gameState == GameState.RUNNING) {
             growForest();
             ForestSpread();
             forestTimer = 0;
@@ -349,5 +362,9 @@ public class Map {
                 }
             }
         }
+    }
+
+    public Tile[][] getAllTiles(){
+        return this.tiles;
     }
 }
