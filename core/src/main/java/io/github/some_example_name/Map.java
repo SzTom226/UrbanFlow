@@ -40,6 +40,17 @@ public class Map {
         System.out.println("A map el lett inditva");
     }
 
+    // Frissítés a játék logikájához (idő-függő erdőterjedés)
+    // delta paraméter: módosított delta, amely már tartalmazza a sebességszorzót
+    public void update(float delta) {
+        forestTimer += delta;
+        if (forestTimer >= FOREST_TICK_TIME && this.gameState == GameState.RUNNING) {
+            growForest();
+            ForestSpread();
+            forestTimer = 0;
+        }
+    }
+
 
     public Tile getTile(int col, int row){
         return this.tiles[col][row];
@@ -157,14 +168,6 @@ public class Map {
     }
 
     public void render(SpriteBatch batch, ShapeRenderer shapeRenderer, OrthographicCamera camera, float tileSize) {
-        // Logika frissítése (Erdő terjedés időzítése)
-        forestTimer += Gdx.graphics.getDeltaTime();
-        if (forestTimer >= FOREST_TICK_TIME && this.gameState == GameState.RUNNING) {
-            growForest();
-            ForestSpread();
-            forestTimer = 0;
-        }
-
         clampCamera(camera);
         
         batch.setProjectionMatrix(camera.combined);

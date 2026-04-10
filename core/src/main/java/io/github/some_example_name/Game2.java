@@ -181,9 +181,11 @@ public class Game2 {
     
     public void act(float delta) {
         if (gameState == GameState.RUNNING) {
+            float gameSpeed = hud.getGameSpeed();
             placementManager.handleInput(0, 0, Map.TILE_SIZE); 
-            hud.act(delta);
+            map.update(delta * gameSpeed); // Erdőterjedés a módosított delta-val
         }
+        hud.act(delta); // A HUD mindig frissüljön, még szünetben is
     }
 
     public void dispose() {
