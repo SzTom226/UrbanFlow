@@ -54,6 +54,7 @@ public class Hud {
     private boolean modalVisible;
     private ActiveModel activeModel;
     private boolean paused;
+    private boolean wasPausedBeforeModal = false;
 
     private final Runnable onPencilClick;
     private boolean placementActive = false;
@@ -332,7 +333,8 @@ public class Hud {
         modalOverlay.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
-                hideActiveModal(true);
+                boolean shouldResume = activeModel == ActiveModel.PAUSE && !wasPausedBeforeModal;
+                hideActiveModal(shouldResume);
             }
         });
 
@@ -425,7 +427,8 @@ public class Hud {
         // ESC billentyű figyelése
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
             if (modalVisible) {
-                hideActiveModal(true);
+                boolean shouldResume = activeModel == ActiveModel.PAUSE && !wasPausedBeforeModal;
+                hideActiveModal(shouldResume);
             } else if (!placementActive) {
                 showPauseMenuModal();
             }
@@ -455,6 +458,7 @@ public class Hud {
         if (modalVisible) {
             return;
         }
+        wasPausedBeforeModal = paused;
         // Megnyitáskor beállítjuk az adott ablak típusát és szüneteltetjük a játékmenetet.
         activeModel = type;
         modalTitleLabel.setText(title);
