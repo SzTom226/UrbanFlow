@@ -5,6 +5,7 @@ import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import java.util.ArrayList;
 
 public class PlacementManager {
     // A lerakható típusok sorrendje E/Q váltáshoz
@@ -27,6 +28,9 @@ public class PlacementManager {
     private Texture ghostBridge3;
     private Direction direction = Direction.NORTH;
     private final Player player;
+    private final ArrayList<PlacementAction> undoStack = new ArrayList<>();
+    private final ArrayList<PlacementAction> redoStack = new ArrayList<>();
+    private static final int MAX_HISTORY = 3;
 
     public PlacementManager(Map map, Player player) {
         this.map = map;
@@ -185,6 +189,7 @@ public class PlacementManager {
 
         if (!map.canPlaceTile(col, row, mode)) return;
 
+        Tile currentTile = map.getTile(col, row);
         Tile newTile = null;
         if (mode == PlacementMode.ROAD) {
             newTile = new Road(col, row, true, direction);
@@ -211,6 +216,70 @@ public class PlacementManager {
 
         player.getWallet().spendMoney(totalCost);
         map.placeTile(col, row, newTile);
+        pushAction(new PlacementAction(col, row, currentTile, newTile, totalCost));
+    }
+
+    public void undo() {
+        if (undoStack.isEmpty()) return;
+        PlacementAction action = undoStack.remove(undoStack.size() - 1);
+        map.placeTile(action.col, action.row, action.previousTile);
+        if (action.cost > 0) {
+            player.getWallet().addIncome(action.cost);
+        }
+        addRedoAction(action);
+    }
+
+    public void redo() {
+        if (redoStack.isEmpty()) return;
+        PlacementAction action = redoStack.get(redoStack.size() - 1);
+        if (player.getMoney() < action.cost) return;
+        redoStack.remove(redoStack.size() - 1);
+        player.getWallet().spendMoney(action.cost);
+        map.placeTile(action.col, action.row, action.newTile);
+        addUndoAction(action);
+    }
+
+    private void pushAction(PlacementAction action) {
+        addUndoAction(action);
+        redoStack.clear();
+    }
+
+    private void addUndoAction(PlacementAction action) {
+        if (undoStack.size() >= MAX_HISTORY) {
+            undoStack.remove(0);
+        }
+        undoStack.add(action);
+    }
+
+    private void addRedoAction(PlacementAction action) {
+        if (redoStack.size() >= MAX_HISTORY) {
+            redoStack.remove(0);
+        }
+        redoStack.add(action);
+    }
+
+    public boolean canUndo() {
+        return !undoStack.isEmpty();
+    }
+
+    public boolean canRedo() {
+        return !redoStack.isEmpty();
+    }
+
+    private static class PlacementAction {
+        final int col;
+        final int row;
+        final Tile previousTile;
+        final Tile newTile;
+        final int cost;
+
+        PlacementAction(int col, int row, Tile previousTile, Tile newTile, int cost) {
+            this.col = col;
+            this.row = row;
+            this.previousTile = previousTile;
+            this.newTile = newTile;
+            this.cost = cost;
+        }
     }
 
     private int[] getMouseTilePos(int offsetX, int offsetY, float tileSize) {

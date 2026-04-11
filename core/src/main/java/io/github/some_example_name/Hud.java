@@ -43,6 +43,8 @@ public class Hud {
     private final Runnable onMainMenuClick;
     private final Runnable onPauseRequested;
     private final Runnable onResumeRequested;
+    private final Runnable onUndoRequested;
+    private final Runnable onRedoRequested;
     private final Label moneyLabel;
     private final Label dateLabel;
     private final Label speedLabel;
@@ -72,6 +74,8 @@ public class Hud {
         Runnable onMainMenuClick,
         Runnable onPauseRequested,
         Runnable onResumeRequested,
+        Runnable onUndoRequested,
+        Runnable onRedoRequested,
         Runnable onPencilClick,
         Runnable onSaveRequested
     ) {
@@ -79,6 +83,8 @@ public class Hud {
         this.onMainMenuClick = onMainMenuClick;
         this.onPauseRequested = onPauseRequested;
         this.onResumeRequested = onResumeRequested;
+        this.onUndoRequested = onUndoRequested;
+        this.onRedoRequested = onRedoRequested;
         this.onPencilClick = onPencilClick;
         this.gameDate = LocalDate.now();
         stage = new Stage(new StretchViewport(width, height));
@@ -203,11 +209,17 @@ public class Hud {
         btnUndo.addListener(new ClickListener() {
             @Override public void clicked(InputEvent event, float x, float y) {
                 System.out.println("UNDO clicked");
+                if (onUndoRequested != null) {
+                    onUndoRequested.run();
+                }
             }
         });
         btnRedo.addListener(new ClickListener() {
             @Override public void clicked(InputEvent event, float x, float y) {
                 System.out.println("REDO clicked");
+                if (onRedoRequested != null) {
+                    onRedoRequested.run();
+                }
             }
         });
         btnGarbage.addListener(new ClickListener() {

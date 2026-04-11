@@ -61,8 +61,10 @@ public class Game2 {
             this::requestMainMenu, 
             this::pauseGame, 
             this::resumeGame, 
-            () -> placementManager.setMode(PlacementMode.ROAD), // 7. hely: Ez lesz az onPencilClick
-            this::saveGame                                     // 8. hely: Ez lesz az onSaveRequested
+            placementManager::undo,
+            placementManager::redo,
+            () -> placementManager.setMode(PlacementMode.ROAD), // 9. hely: Ez lesz az onPencilClick
+            this::saveGame                                     // 10. hely: Ez lesz az onSaveRequested
         );
 
 
