@@ -560,4 +560,20 @@ public class Hud {
     public float getGameSpeed() {
         return gameSpeedMultiplier;
     }
+
+    public int getGameYear() {
+    return gameDate.getYear();
+    }
+
+    public int getGameMonth() {
+        return gameDate.getMonthValue();
+    }
+
+    public int getGameDay() {
+        return gameDate.getDayOfMonth();
+    }
+
+    public void setGameDate(int year, int month, int day) {
+        this.gameDate = java.time.LocalDate.of(year, month, day);
+    }
 }

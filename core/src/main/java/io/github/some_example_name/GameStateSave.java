@@ -16,6 +16,7 @@ public class GameStateSave {
         public int y;
         public String type;
         public int treeCount;
+        public String direction; // Az irány szöveges tárolásához
 
         public TileSave() {} // Üres konstruktor ide is
     }
