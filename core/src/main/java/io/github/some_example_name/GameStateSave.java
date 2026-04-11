@@ -3,6 +3,7 @@ package io.github.some_example_name;
 import java.util.ArrayList;
 
 public class GameStateSave {
+    public String playerName;
     public int money;
     public int currentYear;
     public int currentMonth;

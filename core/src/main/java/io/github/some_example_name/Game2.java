@@ -232,6 +232,7 @@ public class Game2 {
         GameStateSave save = new GameStateSave();
         
         // 1. Pénz és Dátum mentése a HUD-ból
+        save.playerName = player.name;
         save.money = player.getMoney();
         save.currentYear = hud.getGameYear();
         save.currentMonth = hud.getGameMonth();
@@ -278,7 +279,11 @@ public class Game2 {
         this.player.getWallet().addIncome(save.money - this.player.getMoney());
 
         // 2. Dátum visszaállítása a HUD-on
-        this.hud.setGameDate(save.currentYear, save.currentMonth, 1);
+        if (save.currentYear > 0 && save.currentMonth > 0) {
+            this.hud.setGameDate(save.currentYear, save.currentMonth, 1);
+        } else {
+            this.hud.setGameDate(2026, 1, 1); // Alapértelmezett kezdődátum
+        }
 
         // 3. Térkép alaphelyzetbe állítása (Minden mező legyen fű, mielőtt rátöltjük a mentést)
         // Ez biztosítja, hogy a régi épületek ne maradjanak ott

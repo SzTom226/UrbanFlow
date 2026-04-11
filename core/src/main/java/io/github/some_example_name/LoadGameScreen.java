@@ -73,10 +73,12 @@ public class LoadGameScreen extends ScreenAdapter {
         // 3. ALSÓ GOMBOK
         Table footerTable = new Table();
         TextButton btnLoad = new TextButton("JÁTÉKÁLLÁS BETÖLTÉSE", skin);
+        TextButton btnDelete = new TextButton("MENTÉS TÖRLÉSE", skin); // ÚJ GOMB
         TextButton btnBack = new TextButton("KILÉPÉS A MENÜBE", skin);
         
-        footerTable.add(btnLoad).width(400).height(60).padRight(50);
-        footerTable.add(btnBack).width(400).height(60);
+        footerTable.add(btnLoad).width(350).height(60).padRight(20);
+        footerTable.add(btnDelete).width(350).height(60).padRight(20); // Törlés hozzáadva
+        footerTable.add(btnBack).width(350).height(60);
 
         // ÖSSZEÁLLÍTÁS
         Table root = new Table();
@@ -93,6 +95,19 @@ public class LoadGameScreen extends ScreenAdapter {
             public void clicked(InputEvent event, float x, float y) {
                 if (selectedFileName != null) {
                     loadSelectedGame(selectedFileName);
+                }
+            }
+        });
+
+        // Törlés gomb logikája
+        btnDelete.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                if (selectedFileName != null) {
+                    Gdx.files.local(selectedFileName).delete();
+                    selectedFileName = null;
+                    selectedSlotUI = null;
+                    refreshSaveSlots();
                 }
             }
         });
@@ -114,22 +129,41 @@ public class LoadGameScreen extends ScreenAdapter {
         slotsTable.clear();
         FileHandle[] files = Gdx.files.local(".").list(".json");
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy.MM.dd, HH:mm");
+        Json json = new Json();
         boolean hasSaves = false;
 
         for (final FileHandle file : files) {
             if (file.name().startsWith("save_")) {
                 hasSaves = true;
-                String timestamp = sdf.format(new Date(file.lastModified()));
-                final Table slot = createSaveSlot(file.name().toUpperCase().replace(".JSON", ""), timestamp);
+                GameStateSave tempSave = json.fromJson(GameStateSave.class, file.readString());
+                String gameName = tempSave.playerName != null ? tempSave.playerName : "Ismeretlen";
+                int currentMoney = tempSave.money;
                 
-                // Kijelölési logika
+                String dateStr = sdf.format(new Date(file.lastModified()));
+                
+                // Átadjuk az adatokat a slot létrehozónak
+                final Table slot = createSaveSlot(
+                    file.name().toUpperCase().replace(".JSON", ""), 
+                    dateStr, 
+                    gameName, 
+                    currentMoney
+                );
+                
+                //Kijelölési logika rákattintáskor
                 slot.addListener(new ClickListener() {
                     @Override
                     public void clicked(InputEvent event, float x, float y) {
-                        if (selectedSlotUI != null) selectedSlotUI.setBackground(skin.newDrawable("black_pixel"));
+                        // Előző kijelölés alaphelyzetbe állítása
+                        if (selectedSlotUI != null) {
+                            selectedSlotUI.setBackground(skin.newDrawable("black_pixel"));
+                        }
+                        
+                        // Új kijelölés rögzítése
                         selectedFileName = file.name();
                         selectedSlotUI = slot;
-                        slot.setBackground(skin.newDrawable("black_pixel", Color.YELLOW)); // Sárga keret jelzi a kijelölést
+                        
+                        // Vizuális visszajelzés: Sárga keret
+                        slot.setBackground(skin.newDrawable("white_pixel", Color.YELLOW));
                     }
                 });
                 slotsTable.add(slot).pad(15);
@@ -144,25 +178,36 @@ public class LoadGameScreen extends ScreenAdapter {
         }
     }
 
-    private Table createSaveSlot(String title, String date) {
+    private Table createSaveSlot(String fileName, String date, String gameName, int money) {
         Table slot = new Table();
-        slot.setBackground(skin.newDrawable("black_pixel")); // Külső keret
+        slot.setBackground(skin.newDrawable("black_pixel")); 
         slot.pad(2);
         
         Table inner = new Table();
         inner.setBackground(skin.newDrawable("white_pixel", Color.valueOf("#dddddd")));
         
-        Label lTitle = new Label(title, skin, "default");
-        inner.add(lTitle).pad(10).row();
+        // Felső rész: Fájlnév (pl. SAVE_1)
+        inner.add(new Label(fileName, skin, "default")).pad(10).row();
         
-        Table imgPlaceholder = new Table();
-        imgPlaceholder.setBackground(skin.newDrawable("white_pixel", Color.WHITE));
-        Label lImg = new Label("ÁLLAPOT-KÉP", skin, "default");
-        imgPlaceholder.add(lImg).size(200, 200);
+        // KÖZÉPSŐ RÉSZ: Adatok az "Állapot-kép" helyett
+        Table infoTable = new Table();
+        infoTable.setBackground(skin.newDrawable("white_pixel", Color.WHITE));
         
-        inner.add(imgPlaceholder).pad(10).row();
-        Label lDate = new Label("Mentés ideje: " + date, skin, "small");
-        inner.add(lDate).pad(5).row();
+        Label nameLabel = new Label(gameName, skin, "default");
+        nameLabel.setColor(Color.DARK_GRAY);
+        
+        Label moneyLabel = new Label(money + " HUF", skin, "default");
+        moneyLabel.setColor(Color.valueOf("#2d5a27")); // Zöldes szín a pénznek
+        
+        infoTable.add(new Label("NÉV:", skin, "small")).row();
+        infoTable.add(nameLabel).padBottom(15).row();
+        infoTable.add(new Label("TOKE:", skin, "small")).row();
+        infoTable.add(moneyLabel);
+        
+        inner.add(infoTable).size(200, 200).pad(10).row();
+        
+        // Alsó rész: Dátum
+        inner.add(new Label("Ideje: " + date, skin, "small")).pad(5).row();
         
         slot.add(inner);
         return slot;
@@ -175,8 +220,12 @@ public class LoadGameScreen extends ScreenAdapter {
                 Json json = new Json();
                 GameStateSave save = json.fromJson(GameStateSave.class, file.readString());
                 
+                String loadedName = (save.playerName != null && !save.playerName.isEmpty()) 
+                                ? save.playerName 
+                                : "Player";
+
                 // Fontos: a Game2-nek átadjuk a fájlnevet, hogy tudja, hova kell mentenie!
-                Game2 game2 = new Game2(game.batch, game.shapeRenderer, "Player", 0, fileName);
+                Game2 game2 = new Game2(game.batch, game.shapeRenderer, loadedName, save.money, fileName);
                 game2.loadFromSave(save);
                 
                 game.setScreen(new GameScreen(game, game2));

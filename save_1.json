@@ -1,8 +1,140 @@
 {
-"money": 20000,
+"playerName": "Haliho",
+"money": 18700,
 "currentYear": 2026,
 "currentMonth": 4,
 "tiles": [
+	{
+		"x": 7,
+		"y": 3,
+		"type": "Stop",
+		"direction": "EAST"
+	},
+	{
+		"x": 4,
+		"y": 4,
+		"type": "Road",
+		"direction": "NORTH"
+	},
+	{
+		"x": 5,
+		"y": 4,
+		"type": "Road",
+		"direction": "NORTH"
+	},
+	{
+		"x": 6,
+		"y": 4,
+		"type": "Road",
+		"direction": "NORTH"
+	},
+	{
+		"x": 7,
+		"y": 4,
+		"type": "Road",
+		"direction": "NORTH"
+	},
+	{
+		"x": 8,
+		"y": 4,
+		"type": "Road",
+		"direction": "NORTH"
+	},
+	{
+		"x": 9,
+		"y": 4,
+		"type": "Road",
+		"direction": "NORTH"
+	},
+	{
+		"x": 10,
+		"y": 4,
+		"type": "Road",
+		"direction": "NORTH"
+	},
+	{
+		"x": 11,
+		"y": 4,
+		"type": "Garage",
+		"direction": "NORTH"
+	},
+	{
+		"x": 4,
+		"y": 5,
+		"type": "Road",
+		"direction": "EAST"
+	},
+	{
+		"x": 5,
+		"y": 5,
+		"type": "Water",
+		"direction": "NORTH"
+	},
+	{
+		"x": 6,
+		"y": 5,
+		"type": "Water",
+		"direction": "NORTH"
+	},
+	{
+		"x": 7,
+		"y": 5,
+		"type": "Forest",
+		"treeCount": 4,
+		"direction": "NORTH"
+	},
+	{
+		"x": 8,
+		"y": 5,
+		"type": "Forest",
+		"treeCount": 4,
+		"direction": "EAST"
+	},
+	{
+		"x": 9,
+		"y": 5,
+		"type": "Road",
+		"direction": "EAST"
+	},
+	{
+		"x": 4,
+		"y": 6,
+		"type": "Road",
+		"direction": "EAST"
+	},
+	{
+		"x": 5,
+		"y": 6,
+		"type": "Water",
+		"direction": "NORTH"
+	},
+	{
+		"x": 6,
+		"y": 6,
+		"type": "Forest",
+		"treeCount": 4,
+		"direction": "NORTH"
+	},
+	{
+		"x": 7,
+		"y": 6,
+		"type": "Forest",
+		"treeCount": 4,
+		"direction": "NORTH"
+	},
+	{
+		"x": 8,
+		"y": 6,
+		"type": "Forest",
+		"treeCount": 4,
+		"direction": "EAST"
+	},
+	{
+		"x": 9,
+		"y": 6,
+		"type": "Road",
+		"direction": "EAST"
+	},
 	{
 		"x": 3,
 		"y": 7,
@@ -11,24 +143,40 @@
 	},
 	{
 		"x": 4,
-		"y": 4,
+		"y": 7,
 		"type": "Road",
+		"direction": "EAST"
+	},
+	{
+		"x": 5,
+		"y": 7,
+		"type": "Forest",
+		"treeCount": 4,
 		"direction": "NORTH"
 	},
 	{
-		"x": 4,
-		"y": 5,
-		"type": "Road",
+		"x": 6,
+		"y": 7,
+		"type": "Forest",
+		"treeCount": 4,
+		"direction": "NORTH"
+	},
+	{
+		"x": 7,
+		"y": 7,
+		"type": "Forest",
+		"treeCount": 4,
 		"direction": "EAST"
 	},
 	{
-		"x": 4,
-		"y": 6,
-		"type": "Road",
+		"x": 8,
+		"y": 7,
+		"type": "Forest",
+		"treeCount": 4,
 		"direction": "EAST"
 	},
 	{
-		"x": 4,
+		"x": 9,
 		"y": 7,
 		"type": "Road",
 		"direction": "EAST"
@@ -40,7 +188,75 @@
 		"direction": "EAST"
 	},
 	{
+		"x": 5,
+		"y": 8,
+		"type": "Forest",
+		"treeCount": 4,
+		"direction": "EAST"
+	},
+	{
+		"x": 6,
+		"y": 8,
+		"type": "Forest",
+		"treeCount": 4,
+		"direction": "EAST"
+	},
+	{
+		"x": 7,
+		"y": 8,
+		"type": "Forest",
+		"treeCount": 4,
+		"direction": "EAST"
+	},
+	{
+		"x": 8,
+		"y": 8,
+		"type": "Forest",
+		"treeCount": 4,
+		"direction": "EAST"
+	},
+	{
+		"x": 9,
+		"y": 8,
+		"type": "Road",
+		"direction": "EAST"
+	},
+	{
 		"x": 4,
+		"y": 9,
+		"type": "Road",
+		"direction": "EAST"
+	},
+	{
+		"x": 5,
+		"y": 9,
+		"type": "Forest",
+		"treeCount": 4,
+		"direction": "EAST"
+	},
+	{
+		"x": 6,
+		"y": 9,
+		"type": "Forest",
+		"treeCount": 3,
+		"direction": "EAST"
+	},
+	{
+		"x": 7,
+		"y": 9,
+		"type": "Forest",
+		"treeCount": 2,
+		"direction": "EAST"
+	},
+	{
+		"x": 8,
+		"y": 9,
+		"type": "Forest",
+		"treeCount": 3,
+		"direction": "EAST"
+	},
+	{
+		"x": 9,
 		"y": 9,
 		"type": "Road",
 		"direction": "EAST"
@@ -52,218 +268,34 @@
 		"direction": "EAST"
 	},
 	{
-		"x": 4,
-		"y": 11,
-		"type": "Road",
-		"direction": "NORTH"
-	},
-	{
 		"x": 5,
-		"y": 4,
-		"type": "Road",
-		"direction": "NORTH"
-	},
-	{
-		"x": 5,
-		"y": 5,
-		"type": "Water",
-		"direction": "NORTH"
-	},
-	{
-		"x": 6,
-		"y": 5,
-		"type": "Water",
-		"direction": "NORTH"
-	},
-	{
-		"x": 7,
-		"y": 5,
-		"type": "Forest",
-		"treeCount": 4,
-		"direction": "NORTH"
-	},
-	{
-		"x": 8,
-		"y": 5,
-		"type": "Forest",
-		"treeCount": 4,
-		"direction": "EAST"
-	},
-	{
-		"x": 9,
-		"y": 5,
+		"y": 10,
 		"type": "Forest",
 		"treeCount": 2,
 		"direction": "EAST"
 	},
 	{
-		"x": 5,
-		"y": 11,
-		"type": "Road",
-		"direction": "NORTH"
-	},
-	{
 		"x": 6,
-		"y": 4,
-		"type": "Road",
-		"direction": "NORTH"
-	},
-	{
-		"x": 5,
-		"y": 6,
-		"type": "Water",
-		"direction": "NORTH"
-	},
-	{
-		"x": 6,
-		"y": 6,
-		"type": "Forest",
-		"treeCount": 4,
-		"direction": "NORTH"
-	},
-	{
-		"x": 7,
-		"y": 6,
-		"type": "Forest",
-		"treeCount": 4,
-		"direction": "NORTH"
-	},
-	{
-		"x": 8,
-		"y": 6,
-		"type": "Forest",
-		"treeCount": 4,
-		"direction": "EAST"
-	},
-	{
-		"x": 6,
-		"y": 11,
-		"type": "Road",
-		"direction": "NORTH"
-	},
-	{
-		"x": 7,
-		"y": 3,
-		"type": "Stop",
-		"direction": "EAST"
-	},
-	{
-		"x": 7,
-		"y": 4,
-		"type": "Road",
-		"direction": "NORTH"
-	},
-	{
-		"x": 5,
-		"y": 7,
-		"type": "Forest",
-		"treeCount": 4,
-		"direction": "NORTH"
-	},
-	{
-		"x": 6,
-		"y": 7,
-		"type": "Forest",
-		"treeCount": 3,
-		"direction": "NORTH"
-	},
-	{
-		"x": 7,
-		"y": 7,
-		"type": "Forest",
-		"treeCount": 2,
-		"direction": "EAST"
-	},
-	{
-		"x": 8,
-		"y": 7,
+		"y": 10,
 		"type": "Forest",
 		"treeCount": 1,
 		"direction": "EAST"
 	},
 	{
 		"x": 7,
-		"y": 11,
+		"y": 10,
 		"type": "Road",
 		"direction": "NORTH"
 	},
 	{
 		"x": 8,
-		"y": 4,
+		"y": 10,
 		"type": "Road",
 		"direction": "NORTH"
-	},
-	{
-		"x": 6,
-		"y": 8,
-		"type": "Forest",
-		"treeCount": 4,
-		"direction": "EAST"
-	},
-	{
-		"x": 7,
-		"y": 8,
-		"type": "Forest",
-		"treeCount": 2,
-		"direction": "EAST"
-	},
-	{
-		"x": 8,
-		"y": 11,
-		"type": "Road",
-		"direction": "NORTH"
-	},
-	{
-		"x": 9,
-		"y": 4,
-		"type": "Road",
-		"direction": "NORTH"
-	},
-	{
-		"x": 9,
-		"y": 5,
-		"type": "Road",
-		"direction": "EAST"
-	},
-	{
-		"x": 9,
-		"y": 6,
-		"type": "Road",
-		"direction": "EAST"
-	},
-	{
-		"x": 9,
-		"y": 7,
-		"type": "Road",
-		"direction": "EAST"
-	},
-	{
-		"x": 9,
-		"y": 8,
-		"type": "Road",
-		"direction": "EAST"
-	},
-	{
-		"x": 9,
-		"y": 9,
-		"type": "Road",
-		"direction": "EAST"
 	},
 	{
 		"x": 9,
 		"y": 10,
-		"type": "Road",
-		"direction": "EAST"
-	},
-	{
-		"x": 9,
-		"y": 11,
-		"type": "Road",
-		"direction": "EAST"
-	},
-	{
-		"x": 10,
-		"y": 4,
 		"type": "Road",
 		"direction": "NORTH"
 	},
@@ -275,9 +307,45 @@
 	},
 	{
 		"x": 11,
-		"y": 4,
-		"type": "Garage",
+		"y": 10,
+		"type": "Road",
 		"direction": "NORTH"
+	},
+	{
+		"x": 4,
+		"y": 11,
+		"type": "Road",
+		"direction": "NORTH"
+	},
+	{
+		"x": 5,
+		"y": 11,
+		"type": "Road",
+		"direction": "NORTH"
+	},
+	{
+		"x": 6,
+		"y": 11,
+		"type": "Road",
+		"direction": "NORTH"
+	},
+	{
+		"x": 7,
+		"y": 11,
+		"type": "Road",
+		"direction": "NORTH"
+	},
+	{
+		"x": 8,
+		"y": 11,
+		"type": "Road",
+		"direction": "NORTH"
+	},
+	{
+		"x": 9,
+		"y": 11,
+		"type": "Road",
+		"direction": "EAST"
 	}
 ]
 }
