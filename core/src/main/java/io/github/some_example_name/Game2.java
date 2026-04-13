@@ -95,7 +95,6 @@ public class Game2 {
             @Override
             public boolean touchDown(int screenX, int screenY, int pointer, int button) {
                 System.out.println("Kattintas tortent: " + screenX + ", " + screenY);
-                if (gameState == GameState.PAUSED) return false;
 
                 if (minimap.isClicked(screenX, screenY)) {
                     Vector2 target = minimap.getMapPositionFromClick(screenX, screenY);
@@ -111,6 +110,7 @@ public class Game2 {
                 System.out.println("Kattintas tortent: " + col + ", " + row);
 
                 if (map.getTile(col, row) instanceof Garage) {
+                    if (gameState == GameState.PAUSED) return false; // Garage ne nyíljon meg pause alatt
                     pauseGame();
                     System.out.println("GARAGE PRESSED");
                     garageScreen.show();
@@ -124,7 +124,6 @@ public class Game2 {
 
             @Override
             public boolean touchDragged(int screenX, int screenY, int pointer) {
-                if (gameState == GameState.PAUSED) return false;
 
                 if (minimap.isClicked(screenX, screenY)) {
                     Vector2 target = minimap.getMapPositionFromClick(screenX, screenY);
@@ -147,7 +146,6 @@ public class Game2 {
 
             @Override
             public boolean scrolled(float amountX, float amountY) {
-                if (gameState == GameState.PAUSED) return false;
                 camera.zoom += amountY * ZOOM_STEP;
                 applyZoomConstraints();
                 return true;
@@ -183,10 +181,12 @@ public class Game2 {
     }
     
     public void act(float delta) {
+        placementManager.handleInput(0, 0, Map.TILE_SIZE); // Építkezés input mindig működjön
         if (gameState == GameState.RUNNING) {
-            placementManager.handleInput(0, 0, Map.TILE_SIZE); 
-            hud.act(delta);
+            float gameSpeed = hud.getGameSpeed();
+            map.update(delta * gameSpeed); // Erdőterjedés a módosított delta-val
         }
+        hud.act(delta); // A HUD mindig frissüljön, még szünetben is
     }
 
     public void dispose() {
