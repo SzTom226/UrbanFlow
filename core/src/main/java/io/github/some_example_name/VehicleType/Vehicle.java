@@ -1,12 +1,63 @@
 package io.github.some_example_name.VehicleType;
 
-public abstract class Vehicle {
-    protected int maxSpeed;
-    protected int liveSpeed;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.math.Vector2;
+import java.util.ArrayList;
 
-    public Vehicle(int maxSpeed) {
-        this.maxSpeed = maxSpeed;
-        this.liveSpeed = 0;
-    }
+public abstract class Vehicle {
+    protected Texture texture;
+    protected Vector2 position;
+    protected float speed;
+    protected ArrayList<Vector2> path;
+    protected int currentTargetIndex = 0;
+    protected float rotation = 0;
     
+    // Logikai mezők a garázshoz
+    protected String name;
+    protected int fulfillment = 100;
+    protected int buyPrice;
+    protected int repairCost;
+
+    public Vehicle(String name, ArrayList<Vector2> path, String texturePath, float speed, int buyPrice, int repairCost) {
+        this.name = name;
+        this.path = path;
+        this.speed = speed;
+        this.buyPrice = buyPrice;
+        this.repairCost = repairCost;
+        this.texture = new Texture(texturePath);
+        
+        if (path != null && !path.isEmpty()) {
+            this.position = new Vector2(path.get(0).x, path.get(0).y);
+        } else {
+            this.position = new Vector2(0, 0);
+        }
+    }
+
+    public abstract void update(float deltaTime);
+
+    public void render(SpriteBatch batch, float offsetX, float offsetY, float scale) {
+        float size = 25 * scale; 
+        float drawX = offsetX + (position.x * scale) - (size / 2);
+        float drawY = offsetY + (position.y * scale) - (size / 2);
+
+        batch.draw(texture, drawX, drawY, size/2, size/2, size, size, 1, 1, 
+                   rotation - 90, 0, 0, texture.getWidth(), texture.getHeight(), false, false);
+    }
+
+    public void lowerFulfillment() {
+        if (this.fulfillment > 0) this.fulfillment -= 5; // Példa: 5%-ot romlik körönként
+    }
+
+    public int getRepairPrice() {
+        return (int)((1.0f - (fulfillment / 100f)) * repairCost);
+    }
+
+    public void repair() { this.fulfillment = 100; }
+    
+    // Getterek a UI-hoz
+    public String getName() { return name; }
+    public int getBuyPrice() { return buyPrice; }
+    public int getFulfillment() { return fulfillment; }
+    public void dispose() { if (texture != null) texture.dispose(); }
 }

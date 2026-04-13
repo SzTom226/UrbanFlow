@@ -45,6 +45,18 @@ public class Map {
         return this.tiles[col][row];
     }
 
+    
+    // Frissítés a játék logikájához (idő-függő erdőterjedés)
+    // delta paraméter: módosított delta, amely már tartalmazza a sebességszorzót
+    public void update(float delta) {
+        forestTimer += delta;
+        if (forestTimer >= FOREST_TICK_TIME && this.gameState == GameState.RUNNING) {
+            growForest();
+            ForestSpread();
+            forestTimer = 0;
+        }
+    }
+
     public void clampCamera(OrthographicCamera camera) {
         float viewportWidth = camera.viewportWidth * camera.zoom;
         float viewportHeight = camera.viewportHeight * camera.zoom;

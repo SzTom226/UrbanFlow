@@ -43,8 +43,11 @@ public class Hud {
     private final Runnable onMainMenuClick;
     private final Runnable onPauseRequested;
     private final Runnable onResumeRequested;
+    private final Runnable onUndoRequested;
+    private final Runnable onRedoRequested;
     private final Label moneyLabel;
     private final Label dateLabel;
+    private final Label speedLabel;
     private final Label modalTitleLabel;
     private final Label modalContentLabel;
     private final Table modalActionTable;
@@ -52,6 +55,8 @@ public class Hud {
     private final Table modalRoot;
     private boolean modalVisible;
     private ActiveModel activeModel;
+    private boolean paused;
+    private boolean wasPausedBeforeModal = false;
 
     private final Runnable onPencilClick;
     private boolean placementActive = false;
@@ -60,6 +65,7 @@ public class Hud {
     private static final float DAY_INTERVAL = 10.0f; // 10 másodperc egy nap
     private LocalDate gameDate;
     private float timeAccumulator = 0;
+    private float gameSpeedMultiplier = 1.0f; // 1x = normál sebesség, 2x = dupla sebesség, 4x = négyszeres sebesség
 
     public Hud(
         float width,
@@ -68,6 +74,8 @@ public class Hud {
         Runnable onMainMenuClick,
         Runnable onPauseRequested,
         Runnable onResumeRequested,
+        Runnable onUndoRequested,
+        Runnable onRedoRequested,
         Runnable onPencilClick,
         Runnable onSaveRequested
     ) {
@@ -75,6 +83,8 @@ public class Hud {
         this.onMainMenuClick = onMainMenuClick;
         this.onPauseRequested = onPauseRequested;
         this.onResumeRequested = onResumeRequested;
+        this.onUndoRequested = onUndoRequested;
+        this.onRedoRequested = onRedoRequested;
         this.onPencilClick = onPencilClick;
         this.gameDate = LocalDate.now();
         stage = new Stage(new StretchViewport(width, height));
@@ -132,6 +142,7 @@ public class Hud {
 
         moneyLabel = new Label("Töke: " + player.getMoney() + " HUF", skin);
         dateLabel = new Label("Dátum: " + getCurrentDateString(), skin);
+        speedLabel = new Label("Sebesség: 1x", skin);
 
         // Ikon gombok létrehozása
         ImageButton btnUndo = createImageButton(loadIcon("undo.png"), "↶");
@@ -167,9 +178,10 @@ public class Hud {
         row1.add(btnSave).width(130).height(48).padRight(35);
         row1.add(btnSettings).width(130).height(48);
 
-        Table row2 = new Table(); // Dátum + 4 ikon + kilépések
+        Table row2 = new Table(); // Dátum + sebesség + 4 ikon + kilépések
         row2.left();
         row2.add(dateLabel).padRight(15);
+        row2.add(speedLabel).padRight(15);
 
         row2.add(btnPause).size(64,48).pad(0).padRight(2);
         row2.add(btnPlay).size(64,48).pad(0).padRight(2);
@@ -197,11 +209,17 @@ public class Hud {
         btnUndo.addListener(new ClickListener() {
             @Override public void clicked(InputEvent event, float x, float y) {
                 System.out.println("UNDO clicked");
+                if (onUndoRequested != null) {
+                    onUndoRequested.run();
+                }
             }
         });
         btnRedo.addListener(new ClickListener() {
             @Override public void clicked(InputEvent event, float x, float y) {
                 System.out.println("REDO clicked");
+                if (onRedoRequested != null) {
+                    onRedoRequested.run();
+                }
             }
         });
         btnGarbage.addListener(new ClickListener() {
@@ -233,6 +251,7 @@ public class Hud {
             public void clicked(InputEvent event, float x, float y) {
                 if (onPauseRequested != null) {
                     System.out.println("PAUSE clicked");
+                    setPaused(true);
                     onPauseRequested.run(); // Ez hívja meg a Game2 pauseGame() metódusát
                 }
             }
@@ -241,15 +260,40 @@ public class Hud {
         btnPlay.addListener(new ClickListener() {
             @Override 
             public void clicked(InputEvent event, float x, float y) {
+                setGameSpeed(1.0f);
+                setPaused(false);
                 if (onResumeRequested != null) {
                     System.out.println("PLAY clicked");
                     onResumeRequested.run(); // Ez hívja meg a Game2 resumeGame() metódusát
                 }
             }
         });
+
+        btnDoubleSpeed.addListener(new ClickListener() {
+            @Override 
+            public void clicked(InputEvent event, float x, float y) {
+                setGameSpeed(2.0f);
+                if (paused) {
+                    setPaused(false);
+                    if (onResumeRequested != null) {
+                        onResumeRequested.run();
+                    }
+                }
+                System.out.println("Double speed (2x) activated");
+            }
+        });
+
         btnQuadSpeed.addListener(new ClickListener() {
-            @Override public void clicked(InputEvent event, float x, float y) {
-                System.out.println("Quadruple speed clicked");
+            @Override 
+            public void clicked(InputEvent event, float x, float y) {
+                setGameSpeed(4.0f);
+                if (paused) {
+                    setPaused(false);
+                    if (onResumeRequested != null) {
+                        onResumeRequested.run();
+                    }
+                }
+                System.out.println("Quadruple speed (4x) activated");
             }
         });
 
@@ -301,7 +345,8 @@ public class Hud {
         modalOverlay.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
-                hideActiveModal(true);
+                boolean shouldResume = activeModel == ActiveModel.PAUSE && !wasPausedBeforeModal;
+                hideActiveModal(shouldResume);
             }
         });
 
@@ -380,20 +425,22 @@ public class Hud {
 
         // Időmúlás kezelése: Csak akkor telik az idő, ha nincs modal (szünet/fejlesztés) nyitva
         if (!modalVisible) {
-            timeAccumulator += delta;
+            timeAccumulator += delta * gameSpeedMultiplier; // A sebesség szorzóval számolunk
             if (timeAccumulator >= DAY_INTERVAL) {
                 gameDate = gameDate.plusDays(1); // Ugrik egy napot
                 timeAccumulator -= DAY_INTERVAL; // Visszaállítjuk a számlálót
             }
         }
 
-        // A frissített játékbeli dátumot írjuk ki
+        // A frissített játékbeli dátumot és sebességet írjuk ki
         dateLabel.setText("Dátum: " + gameDate.format(DATE_FORMATTER));
+        updateSpeedLabel();
 
         // ESC billentyű figyelése
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
             if (modalVisible) {
-                hideActiveModal(true);
+                boolean shouldResume = activeModel == ActiveModel.PAUSE && !wasPausedBeforeModal;
+                hideActiveModal(shouldResume);
             } else if (!placementActive) {
                 showPauseMenuModal();
             }
@@ -423,6 +470,7 @@ public class Hud {
         if (modalVisible) {
             return;
         }
+        wasPausedBeforeModal = paused;
         // Megnyitáskor beállítjuk az adott ablak típusát és szüneteltetjük a játékmenetet.
         activeModel = type;
         modalTitleLabel.setText(title);
@@ -430,6 +478,9 @@ public class Hud {
         modalVisible = true;
         modalOverlay.setVisible(true);
         modalRoot.setVisible(true);
+        if (type == ActiveModel.PAUSE) {
+            setPaused(true);
+        }
         if (onPauseRequested != null) {
             onPauseRequested.run();
         }
@@ -444,8 +495,11 @@ public class Hud {
         modalVisible = false;
         modalOverlay.setVisible(false);
         modalRoot.setVisible(false);
-        if (resumeGame && onResumeRequested != null) {
-            onResumeRequested.run();
+        if (resumeGame) {
+            setPaused(false);
+            if (onResumeRequested != null) {
+                onResumeRequested.run();
+            }
         }
     }
 
@@ -478,5 +532,32 @@ public class Hud {
             // Fallback: szöveges gomb
             return new ImageButton(skin, "default");
         }
+    }
+
+    // Játék sebességének beállítása (1.0f = normál, 2.0f = 2x, 4.0f = 4x, stb.)
+    public void setGameSpeed(float multiplier) {
+        if (multiplier > 0) {
+            gameSpeedMultiplier = multiplier;
+            updateSpeedLabel();
+        }
+    }
+
+    private void setPaused(boolean paused) {
+        this.paused = paused;
+        updateSpeedLabel();
+    }
+
+    // Segéd: frissíti a sebességcímkét, és szünet esetén 0x-t mutat
+    private void updateSpeedLabel() {
+        if (paused || (modalVisible && activeModel == ActiveModel.PAUSE)) {
+            speedLabel.setText("Sebesség: 0x");
+        } else {
+            speedLabel.setText("Sebesség: " + (int) gameSpeedMultiplier + "x");
+        }
+    }
+
+    // Játék jelenlegi sebességének lekérdezése
+    public float getGameSpeed() {
+        return gameSpeedMultiplier;
     }
 }

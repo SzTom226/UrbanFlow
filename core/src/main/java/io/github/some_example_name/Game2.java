@@ -61,15 +61,18 @@ public class Game2 {
             this::requestMainMenu, 
             this::pauseGame, 
             this::resumeGame, 
-            () -> placementManager.setMode(PlacementMode.ROAD), // 7. hely: Ez lesz az onPencilClick
-            this::saveGame                                     // 8. hely: Ez lesz az onSaveRequested
+            placementManager::undo,
+            placementManager::redo,
+            () -> placementManager.setMode(PlacementMode.ROAD), // 9. hely: Ez lesz az onPencilClick
+            this::saveGame                                     // 10. hely: Ez lesz az onSaveRequested
         );
 
 
-        this.garageScreen = new GarageScreen(hud.getSkin(), () -> {
-            this.resumeGame(); // Ha bezárjuk a garázst, folytatódik a játék
-            setupInput();      // És visszaadjuk az irányítást a térképnek
-        });
+        // Game2.java részlet
+    this.garageScreen = new GarageScreen(hud.getSkin(), this.player, () -> {
+        this.resumeGame(); // Ha bezárjuk a garázst, folytatódik a játék
+        setupInput();      // És visszaadjuk az irányítást a térképnek
+    });
 
         setupInput(); // Bemenet visszaadása a térképnek
     }

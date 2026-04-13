@@ -1,10 +1,14 @@
 package io.github.some_example_name;
 
+import java.util.ArrayList;
+
+import io.github.some_example_name.VehicleType.Vehicle;
+
 public class Player {
     public Wallet wallet;
     public String name;
-    //private vehicle Vehicle;
     private Game2 game;
+    public ArrayList<Vehicle> myVehicles = new ArrayList<>();
 
     public Player(int x, int y, String name, Game2 game, int initialMoney) {
         // A pénztárca kezdőértéke paraméterből jön.
@@ -19,5 +23,13 @@ public class Player {
 
     public int getMoney() {
         return wallet.getMoney();
+    }
+
+    public void addVehicle(Vehicle vehicle){
+        this.myVehicles.add(vehicle);
+    }
+
+    public ArrayList<Vehicle> getMyVehicles(){
+        return this.myVehicles;
     }
 }
