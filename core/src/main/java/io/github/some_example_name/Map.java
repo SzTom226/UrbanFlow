@@ -19,9 +19,9 @@ public class Map {
     private float forestTimer = 0;
     private final float FOREST_TICK_TIME = 2.0f; // 2 másodpercenként próbál terjedni
 
-    public static final int ROWS = 25;
-    public static final int COLS = 25;
-    public static final int TILE_SIZE = 50;
+    public static final int ROWS = 40;
+    public static final int COLS = 40;
+    public static final int TILE_SIZE = 30;
     private GameState gameState;
 
     public Map() {
@@ -56,17 +56,7 @@ public class Map {
         return this.tiles[col][row];
     }
 
-    
-    // Frissítés a játék logikájához (idő-függő erdőterjedés)
-    // delta paraméter: módosított delta, amely már tartalmazza a sebességszorzót
-    public void update(float delta) {
-        forestTimer += delta;
-        if (forestTimer >= FOREST_TICK_TIME && this.gameState == GameState.RUNNING) {
-            growForest();
-            ForestSpread();
-            forestTimer = 0;
-        }
-    }
+
 
     public void clampCamera(OrthographicCamera camera) {
         float viewportWidth = camera.viewportWidth * camera.zoom;
@@ -93,55 +83,90 @@ public class Map {
 
 
     private void generateRandomMap() {
-        Texture grass = new Texture("grass.png");
+        Texture grassTex = new Texture("grass.png");
+        Texture mineTex = new Texture("mine.png");
+        Texture factoryTex = new Texture("factory.png");
+        Texture farmTex = new Texture("farm.png");
+        // 1. Alapozás: Minden fű
         for (int row = 0; row < ROWS; row++) {
             for (int col = 0; col < COLS; col++) {
-                tiles[row][col] = new Grass(col, row, true, Direction.NORTH, grass);
+                tiles[row][col] = new Grass(col, row, true, Direction.NORTH, grassTex);
             }
         }
 
-        // Kezdő objektumok elhelyezése
-        tiles[5][5] = new Water(5, 5, false, Direction.NORTH);
-        tiles[5][6] = new Water(6, 5, false, Direction.NORTH);
-        tiles[5][7] = new Forest(7, 5, true, 4, Direction.NORTH);
-        tiles[6][5] = new Water(5, 6, false, Direction.NORTH);
-        tiles[6][6] = new Forest(6, 6, true, 3, Direction.NORTH);
-        tiles[6][7] = new Forest(7, 6, true, 2, Direction.NORTH);
-        tiles[7][5] = new Forest(5, 7, true, 1, Direction.NORTH);
-        tiles[7][6] = new Forest(6, 7, true, 1, Direction.NORTH);
-        tiles[10][10] = new Stop(10, 10, true, Direction.NORTH);
-        
-        // Utak generálása
-        tiles[4][4] = new Road(4, 4, true, Direction.NORTH);
-        tiles[5][4] = new Road(5, 4, true, Direction.NORTH);
-        tiles[6][4] = new Road(6, 4, true, Direction.NORTH);
-        tiles[7][4] = new Road(7, 4, true, Direction.NORTH);
-        tiles[8][4] = new Road(8, 4, true, Direction.NORTH);
-        tiles[9][4] = new Road(9, 4, true, Direction.NORTH);
-        tiles[9][5] = new Road(9, 5, true, Direction.EAST);
-        tiles[9][6] = new Road(9, 6, true, Direction.EAST);
-        tiles[9][7] = new Road(9, 7, true, Direction.EAST);
-        tiles[9][8] = new Road(9, 8, true, Direction.EAST);
-        tiles[9][9] = new Road(9, 9, true, Direction.EAST);
-        tiles[9][10] = new Road(9, 10, true, Direction.EAST);
-        tiles[9][11] = new Road(9, 11, true, Direction.EAST);
-        tiles[8][11] = new Road(8, 11, true, Direction.NORTH);
-        tiles[7][11] = new Road(7, 11, true, Direction.NORTH);
-        tiles[6][11] = new Road(6, 11, true, Direction.NORTH);
-        tiles[5][11] = new Road(5, 11, true, Direction.NORTH);
-        tiles[4][11] = new Road(4, 11, true, Direction.NORTH);
-        tiles[4][10] = new Road(4, 10, true, Direction.EAST);
-        tiles[4][9] = new Road(4, 9, true, Direction.EAST);
-        tiles[4][8] = new Road(4, 8, true, Direction.EAST);
-        tiles[4][7] = new Road(4, 7, true, Direction.EAST);
-        tiles[4][6] = new Road(4, 6, true, Direction.EAST);
-        tiles[4][5] = new Road(4, 5, true, Direction.EAST);
+        // 2. A DUNA (Északról délre, Budapestnél töréssel)
+        for (int r = 0; r < ROWS; r++) {
+            int c = (r < 15) ? 18 : 20; // Északon a 18. oszlop, délebbre a 20.
+            tiles[r][c] = new Water(c, r, false, Direction.NORTH);
+            tiles[r][c+1] = new Water(c+1, r, false, Direction.NORTH);
+        }
 
-        tiles[11][4] = new Garage(11, 4, false, Direction.NORTH);
-        tiles[10][4] = new Road(10, 4, true, Direction.NORTH);
-        tiles[7][3] = new Stop(7, 3, false, Direction.EAST);
-        tiles[3][7] = new Stop(3, 7, false, Direction.NORTH);
+        // 3. TISZA (Keleten kanyargó folyó)
+        for (int r = 0; r < ROWS; r++) {
+            int c = 30 + (int)(Math.sin(r * 0.3f) * 2); 
+            tiles[r][c] = new Water(c, r, false, Direction.NORTH);
+        }
+
+        // 4. BALATON (Nagyobb kiterjedésben)
+        for (int r = 22; r <= 26; r++) {
+            for (int c = 6; c <= 14; c++) {
+                tiles[r][c] = new Water(c, r, false, Direction.NORTH);
+            }
+        }
+
+        // 5. IPARI ZÓNÁK (Mine, Factory)
+        // Északi bányák (Miskolc környéke)
+        tiles[5][32] = new Mine(32, 5, true, Direction.NORTH, mineTex);
+        tiles[6][33] = new Mine(33, 6, true, Direction.NORTH, mineTex);
+        tiles[5][34] = new Factory(34, 5, true, Direction.NORTH, factoryTex); // Acélmű
+        
+        // Dunántúli ipar (Győr/Fehérvár)
+        tiles[12][8] = new Factory(8, 12, true, Direction.NORTH, factoryTex);
+        tiles[14][10] = new Factory(10, 14, true, Direction.NORTH, factoryTex);
+
+        // 6. MEZŐGAZDASÁG (Farm - Alföld)
+        for (int r = 20; r < 35; r += 4) {
+            for (int c = 22; c < 38; c += 5) {
+                tiles[r][c] = new Farm(c, r, true, Direction.NORTH, farmTex);
+            }
+        }
+
+        // 7. ERDŐK (Bükk, Bakony)
+        for (int i = 0; i < 15; i++) {
+            tiles[5 + rnd.nextInt(5)][25 + rnd.nextInt(8)] = new Forest(0, 0, true, 5, Direction.NORTH);
+            tiles[15 + rnd.nextInt(6)][5 + rnd.nextInt(6)] = new Forest(0, 0, true, 5, Direction.NORTH);
+        }
+
+        // 8. ÚTHÁLÓZAT ÉS HIDAK
+        // M0-ás körgyűrű szerű központ (Budapestnél)
+        int bpRow = 15;
+        int bpCol = 18;
+        for (int c = 12; c <= 26; c++) {
+            if (c == 18 || c == 19 || c == 20 || c == 21) {
+                tiles[bpRow][c] = new BridgeType1(c, bpRow, true, Direction.EAST); // HÍD a Dunán
+            } else {
+                tiles[bpRow][c] = new Road(c, bpRow, true, Direction.EAST);
+            }
+        }
+        
+        // Függőleges főút (M5/M6 vonal)
+        for (int r = 5; r < 35; r++) {
+            if (tiles[r][15] instanceof Grass) {
+                tiles[r][15] = new Road(15, r, true, Direction.NORTH);
+            }
+        }
+
+        // 9. GARÁZSOK ÉS MEGÁLLÓK
+        tiles[15][12] = new Garage(12, 15, false, Direction.EAST); // Nyugati garázs
+        tiles[15][26] = new Garage(26, 15, false, Direction.WEST); // Keleti garázs
+        
+        tiles[15][14] = new Stop(14, 15, true, Direction.NORTH);   // Budai megálló
+        tiles[15][23] = new Stop(23, 15, true, Direction.NORTH);   // Pesti megálló
+        
+        tiles[35][15] = new Stop(15, 35, true, Direction.NORTH);   // Déli megálló
+        tiles[5][15] = new Stop(15, 5, true, Direction.NORTH);     // Északi megálló
     }
+
 
     public ArrayList<Vector2> getCustomBusPath() {
         ArrayList<Vector2> path = new ArrayList<>();
