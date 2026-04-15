@@ -53,6 +53,7 @@ public class Hud {
     private final Table modalActionTable;
     private final Table modalOverlay;
     private final Table modalRoot;
+    private final Label fpsLabel;
     private boolean modalVisible;
     private ActiveModel activeModel;
     private boolean paused;
@@ -126,6 +127,22 @@ public class Hud {
         modalTitleStyle.font = modalTitleFont;
         modalTitleStyle.fontColor = Color.BLACK;
         skin.add("modal-title", modalTitleStyle);
+
+        // --- FPS Számláló (Fehér, megnövelt méret) ---
+        Label.LabelStyle fpsStyle = new Label.LabelStyle();
+        fpsStyle.font = skin.getFont("default");
+        fpsStyle.fontColor = Color.WHITE;
+
+        fpsLabel = new Label("FPS: 60", fpsStyle);
+        fpsLabel.setFontScale(1.5f); // Kicsivel nagyobb méret
+
+        // Készítünk egy felső táblázatot, ami a bal felső sarokba tapad
+        Table topHud = new Table();
+        topHud.setFillParent(true);
+        topHud.top().left();
+        topHud.add(fpsLabel).pad(15);
+
+        stage.addActor(topHud);
 
         // Alsó HUD tábla
         Table bottomHud = new Table();
@@ -421,6 +438,7 @@ public class Hud {
     }
 
     public void act(float delta) {
+        fpsLabel.setText("FPS: " + Gdx.graphics.getFramesPerSecond());
         moneyLabel.setText("Töke: " + player.getMoney() + " HUF");
 
         // Időmúlás kezelése: Csak akkor telik az idő, ha nincs modal (szünet/fejlesztés) nyitva
