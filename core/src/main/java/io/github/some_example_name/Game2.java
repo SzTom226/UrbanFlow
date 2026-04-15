@@ -289,6 +289,10 @@ public class Game2 {
         // 3. Térkép alaphelyzetbe állítása (Minden mező legyen fű, mielőtt rátöltjük a mentést)
         // Ez biztosítja, hogy a régi épületek ne maradjanak ott
         Texture grassTexture = new Texture("grass.png");
+        Texture factoryTex = new Texture("factory.png");
+        Texture farmTex = new Texture("farm.png");
+        Texture mineTex = new Texture("mine.png");
+
         for (int row = 0; row < Map.ROWS; row++) {
             for (int col = 0; col < Map.COLS; col++) {
                 this.map.placeTile(col, row, new Grass(col, row, true, Direction.NORTH, grassTexture));
@@ -335,6 +339,15 @@ public class Game2 {
             } 
             else if ("Water".equals(ts.type)) {
                 newTile = new Water(ts.x, ts.y, false, dir);
+            }
+            else if ("Factory".equals(ts.type)) {
+                newTile = new Factory(ts.x, ts.y, true, dir, factoryTex);
+            }
+            else if ("Farm".equals(ts.type)) {
+                newTile = new Farm(ts.x, ts.y, true, dir, farmTex);
+            }
+            else if ("Mine".equals(ts.type)) {
+                newTile = new Mine(ts.x, ts.y, true, dir, mineTex);
             }
 
             // Ha sikerült beazonosítani a típust, lehelyezzük a térképre
