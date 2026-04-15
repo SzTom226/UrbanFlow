@@ -5,6 +5,7 @@ import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.MathUtils;
@@ -27,15 +28,18 @@ public class Game2 {
 
     private OrthographicCamera camera;
 
+    private String currentSaveFileName; // Aktuális mentési fájl
+
     private static final float ZOOM_STEP = 0.1f;
     private static final float ABSOLUTE_MIN_ZOOM = 0.4f; 
 
     private int lastDragX;
     private int lastDragY;
 
-    public Game2(SpriteBatch batch, ShapeRenderer shapeRenderer, String playerName, int initialMoney) {
+    public Game2(SpriteBatch batch, ShapeRenderer shapeRenderer, String playerName, int initialMoney, String saveFileName) {
         this.batch = batch;
         this.shapeRenderer = shapeRenderer;
+        this.currentSaveFileName = saveFileName; // Fájlnév rögzítése
         
         camera = new OrthographicCamera(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         
@@ -155,7 +159,7 @@ public class Game2 {
     }
 
     public void render() {
-            // 1. VILÁG RAJZOLÁSA
+        // 1. VILÁG RAJZOLÁSA
         map.render(batch, shapeRenderer, camera, Map.TILE_SIZE);
 
         batch.setProjectionMatrix(camera.combined);
@@ -163,18 +167,18 @@ public class Game2 {
         placementManager.renderGhost(batch, 0, 0, Map.TILE_SIZE);
         batch.end();
 
-            // 2. MINIMAP RAJZOLÁSA
+        // 2. MINIMAP RAJZOLÁSA
         minimap.update(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         minimap.render(map, batch, shapeRenderer, camera);
 
-            // 3. HUD RAJZOLÁSA
+        // 3. HUD RAJZOLÁSA
         hud.getStage().getViewport().apply(); 
         hud.draw();
 
-            // 4. GARÁZS RAJZOLÁSA (Plusz kód)
-            // Csak akkor rajzolunk, ha létezik az objektum és láthatóvá tettük
+        // 4. GARÁZS RAJZOLÁSA (Plusz kód)
+        // Csak akkor rajzolunk, ha létezik az objektum és láthatóvá tettük
         if (garageScreen != null && garageScreen.isVisible()) {
-                // Fontos: a garageScreen saját stage-ét és viewportját használjuk
+            // Fontos: a garageScreen saját stage-ét és viewportját használjuk
             garageScreen.update(); // Frissíti a belső logikát (pl. ESC figyelés)
             garageScreen.render(); // Kirajzolja a garázs ablakot a HUD tetejére
         }
@@ -224,40 +228,120 @@ public class Game2 {
 
 
     public void saveGame() {
-        System.out.println("Mentes folyamatban...");
-        
-        // 1. Letrehozzuk a mentesi objektumot
+        System.out.println("Mentes folyamatban: " + currentSaveFileName);
+    
         GameStateSave save = new GameStateSave();
         
-        // 2. Adatok feltoltese a Player-bol
+        // 1. Pénz és Dátum mentése a HUD-ból
+        save.playerName = player.name;
         save.money = player.getMoney();
+        save.currentYear = hud.getGameYear();
+        save.currentMonth = hud.getGameMonth();
 
-        // 3. Mezők (tiles) bejarasa es mentese
-        // Feltetelezve, hogy van egy listad vagy tomböd a palyarol
-        for (Tile[] realTile : this.map.getAllTiles()) {
-            for(Tile t : realTile){
-                if (t.getTypeName() != "Grass"){
+        // 2. Mezők mentése
+        for (Tile[] row : this.map.getAllTiles()) {
+            for (Tile t : row) {
+                // Biztonságosabb String összehasonlítás
+                if (!"Grass".equals(t.getTypeName())) {
                     GameStateSave.TileSave ts = new GameStateSave.TileSave();
                     ts.x = t.getX();
                     ts.y = t.getY();
                     ts.type = t.getTypeName();
+                    ts.direction = t.getDirection().name(); // Az irány elmentése stringként (pl. "NORTH", "EAST")
+                    
+                    // Speciális adat: Erdő esetén a fák száma
+                    if (t instanceof Forest) {
+                        ts.treeCount = ((Forest) t).getNumberOfTrees();
+                    }
+                    
                     save.tiles.add(ts);
                 }
             }
         }
 
-        // 4. Mentes fajlba LibGDX Json segitsegevel
+        // 3. Írás JSON fájlba
         try {
             Json json = new Json();
             json.setOutputType(JsonWriter.OutputType.json);
             String jsonText = json.prettyPrint(save);
             
-            FileHandle file = Gdx.files.local("save.json");
+            FileHandle file = Gdx.files.local(currentSaveFileName);
             file.writeString(jsonText, false);
             
-            System.out.println("Sikeres mentes ide: " + file.path());
+            System.out.println("Sikeres mentes: " + file.path());
         } catch (Exception e) {
             System.err.println("Hiba a mentes soran: " + e.getMessage());
         }
+    }
+
+    public void loadFromSave(GameStateSave save) {
+        // 1. Pénz visszaállítása
+        // A wallet.spendMoney és addIncome metódusokat használjuk az aktuális egyenleg módosításához
+        this.player.getWallet().addIncome(save.money - this.player.getMoney());
+
+        // 2. Dátum visszaállítása a HUD-on
+        if (save.currentYear > 0 && save.currentMonth > 0) {
+            this.hud.setGameDate(save.currentYear, save.currentMonth, 1);
+        } else {
+            this.hud.setGameDate(2026, 1, 1); // Alapértelmezett kezdődátum
+        }
+
+        // 3. Térkép alaphelyzetbe állítása (Minden mező legyen fű, mielőtt rátöltjük a mentést)
+        // Ez biztosítja, hogy a régi épületek ne maradjanak ott
+        Texture grassTexture = new Texture("grass.png");
+        for (int row = 0; row < Map.ROWS; row++) {
+            for (int col = 0; col < Map.COLS; col++) {
+                this.map.placeTile(col, row, new Grass(col, row, true, Direction.NORTH, grassTexture));
+            }
+        }
+
+        // 4. Mentett mezők betöltése
+        for (GameStateSave.TileSave ts : save.tiles) {
+            Tile newTile = null;
+            
+            // A mentett string visszaalakítása Direction enummá
+            // Ha a mentés régi és nincs benne irány, alapértelmezettként NORTH-ot használunk
+            Direction dir = Direction.NORTH; 
+            if (ts.direction != null) {
+                try {
+                    dir = Direction.valueOf(ts.direction);
+                } catch (IllegalArgumentException e) {
+                    dir = Direction.NORTH;
+                }
+            }
+
+            // A típusnevek (getTypeName()) alapján hozzuk létre az objektumokat
+            if ("Road".equals(ts.type)) {
+                newTile = new Road(ts.x, ts.y, true, dir);
+            } 
+            else if ("Stop".equals(ts.type)) {
+                newTile = new Stop(ts.x, ts.y, true, dir);
+            } 
+            else if ("Garage".equals(ts.type)) {
+                newTile = new Garage(ts.x, ts.y, true, dir);
+            } 
+            else if ("Bridge1".equals(ts.type)) {
+                newTile = new BridgeType1(ts.x, ts.y, true, dir);
+            } 
+            else if ("Bridge2".equals(ts.type)) {
+                newTile = new BridgeType2(ts.x, ts.y, true, dir);
+            } 
+            else if ("Bridge3".equals(ts.type)) {
+                newTile = new BridgeType3(ts.x, ts.y, true, dir);
+            } 
+            else if ("Forest".equals(ts.type)) {
+                // Az erdőnél a mentett fák számát is átadjuk
+                newTile = new Forest(ts.x, ts.y, true, ts.treeCount, dir);
+            } 
+            else if ("Water".equals(ts.type)) {
+                newTile = new Water(ts.x, ts.y, false, dir);
+            }
+
+            // Ha sikerült beazonosítani a típust, lehelyezzük a térképre
+            if (newTile != null) {
+                this.map.placeTile(ts.x, ts.y, newTile);
+            }
+        }
+        System.out.println("Jatek sikeresen betoltve!");
     }
 }

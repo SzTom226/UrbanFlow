@@ -3,6 +3,7 @@ package io.github.some_example_name;
 import java.util.ArrayList;
 
 public class GameStateSave {
+    public String playerName;
     public int money;
     public int currentYear;
     public int currentMonth;
@@ -16,6 +17,7 @@ public class GameStateSave {
         public int y;
         public String type;
         public int treeCount;
+        public String direction; // Az irány szöveges tárolásához
 
         public TileSave() {} // Üres konstruktor ide is
     }
