@@ -32,6 +32,8 @@ public class SettingsScreen extends ScreenAdapter {
     private Preferences prefs;
 
     // UI Elemek
+    private Slider musicSlider;
+    private Label musicValueLabel;
     private CheckBox fullscreenCheckbox;
     private Slider fpsSlider;
     private Label fpsValueLabel;
@@ -66,6 +68,13 @@ public class SettingsScreen extends ScreenAdapter {
         dialogTable.add(titleLabel).colspan(3).center().padBottom(40).row();
 
         // --- BEÁLLÍTÁSOK TARTALMA ---
+
+        // Zene hangereje
+        dialogTable.add(new Label("Zene hangereje:", skin, "default")).left().padRight(20).padBottom(30);
+        musicSlider = new Slider(0, 100, 1, false, skin);
+        musicValueLabel = new Label("100%", skin, "default");
+        dialogTable.add(musicSlider).width(200).padBottom(30).padRight(15);
+        dialogTable.add(musicValueLabel).width(50).padBottom(30).row();
         
         // Teljes képernyő checkbox
         fullscreenCheckbox = new CheckBox(" Teljes kepernyos mod (Fullscreen)", skin);
@@ -95,6 +104,14 @@ public class SettingsScreen extends ScreenAdapter {
         stage.addActor(rootTable);
 
         // --- ESEMÉNYKEZELŐK ---
+
+        musicSlider.addListener(new ChangeListener() {
+            @Override public void changed(ChangeEvent event, Actor actor) {
+                musicValueLabel.setText((int)musicSlider.getValue() + "%");
+                // Valós idejű hangerő állítás a Main osztályon keresztül (0.0 és 1.0 közötti érték)
+                game.setMusicVolume(musicSlider.getValue() / 100f);
+            }
+        });
         
         fpsSlider.addListener(new ChangeListener() {
             @Override public void changed(ChangeEvent event, Actor actor) {
@@ -105,6 +122,7 @@ public class SettingsScreen extends ScreenAdapter {
         // 1. Gomb: Alapértelmezett visszaállítása
         btnDefault.addListener(new ClickListener() {
             @Override public void clicked(InputEvent event, float x, float y) {
+                musicSlider.setValue(100);
                 fullscreenCheckbox.setChecked(false);
                 fpsSlider.setValue(60);
             }
@@ -131,12 +149,16 @@ public class SettingsScreen extends ScreenAdapter {
     }
 
     private void loadSettings() {
+        musicSlider.setValue(prefs.getFloat("music_volume", 100f));
         fullscreenCheckbox.setChecked(prefs.getBoolean("fullscreen", false));
         fpsSlider.setValue(prefs.getFloat("max_fps", 60f));
+        
+        musicValueLabel.setText((int)musicSlider.getValue() + "%");
         fpsValueLabel.setText((int)fpsSlider.getValue() + "");
     }
 
     private void saveSettings() {
+        prefs.putFloat("music_volume", musicSlider.getValue());
         prefs.putBoolean("fullscreen", fullscreenCheckbox.isChecked());
         prefs.putFloat("max_fps", fpsSlider.getValue());
         prefs.flush(); 
