@@ -104,7 +104,7 @@ public class LoadGameScreen extends ScreenAdapter {
             @Override
             public void clicked(InputEvent event, float x, float y) {
                 if (selectedFileName != null) {
-                    Gdx.files.local(selectedFileName).delete();
+                    Gdx.files.local("saves/" + selectedFileName).delete();
                     selectedFileName = null;
                     selectedSlotUI = null;
                     refreshSaveSlots();
@@ -127,7 +127,11 @@ public class LoadGameScreen extends ScreenAdapter {
 
     private void refreshSaveSlots() {
         slotsTable.clear();
-        FileHandle[] files = Gdx.files.local(".").list(".json");
+        FileHandle saveFolder = Gdx.files.local("saves");
+        if (!saveFolder.exists()) {
+            saveFolder.mkdirs();
+        }
+        FileHandle[] files = saveFolder.list(".json");
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy.MM.dd, HH:mm");
         Json json = new Json();
         boolean hasSaves = false;
@@ -214,7 +218,7 @@ public class LoadGameScreen extends ScreenAdapter {
     }
 
     private void loadSelectedGame(String fileName) {
-        FileHandle file = Gdx.files.local(fileName);
+        FileHandle file = Gdx.files.local("saves/" + fileName);
         if (file.exists()) {
             try {
                 Json json = new Json();

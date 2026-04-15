@@ -265,7 +265,14 @@ public class Game2 {
             json.setOutputType(JsonWriter.OutputType.json);
             String jsonText = json.prettyPrint(save);
             
-            FileHandle file = Gdx.files.local(currentSaveFileName);
+            // ÚJ: Mappa létrehozása az assets-en belül, ha még nem létezik
+            FileHandle saveFolder = Gdx.files.local("saves");
+            if (!saveFolder.exists()) {
+                saveFolder.mkdirs();
+            }
+            
+            // Fájl mentése a saves mappába
+            FileHandle file = Gdx.files.local("saves/" + currentSaveFileName);
             file.writeString(jsonText, false);
             
             System.out.println("Sikeres mentes: " + file.path());
