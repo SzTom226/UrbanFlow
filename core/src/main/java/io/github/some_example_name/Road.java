@@ -7,9 +7,9 @@ public class Road extends RoadType {
     private Texture road;
     private final int cost = 250;
 
-    public Road(int x, int y, boolean editable, Direction dir) {
+    public Road(int x, int y, boolean editable, Direction dir, Texture road) {
         super(x, y, editable, dir);
-        road = new Texture("road.png");
+        this.road = road;
     }
 
     @Override

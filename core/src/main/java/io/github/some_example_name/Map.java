@@ -87,6 +87,7 @@ public class Map {
         Texture mineTex = new Texture("mine.png");
         Texture factoryTex = new Texture("factory.png");
         Texture farmTex = new Texture("farm.png");
+        Texture roadTex = new Texture("road.png");
         // 1. Alapozás: Minden fű
         for (int row = 0; row < ROWS; row++) {
             for (int col = 0; col < COLS; col++) {
@@ -132,11 +133,7 @@ public class Map {
         }
 
         // 7. ERDŐK (Bükk, Bakony)
-        for (int i = 0; i < 15; i++) {
-            tiles[5 + rnd.nextInt(5)][25 + rnd.nextInt(8)] = new Forest(0, 0, true, 5, Direction.NORTH);
-            tiles[15 + rnd.nextInt(6)][5 + rnd.nextInt(6)] = new Forest(0, 0, true, 5, Direction.NORTH);
-        }
-
+        
         // 8. ÚTHÁLÓZAT ÉS HIDAK
         // M0-ás körgyűrű szerű központ (Budapestnél)
         int bpRow = 15;
@@ -145,14 +142,14 @@ public class Map {
             if (c == 18 || c == 19 || c == 20 || c == 21) {
                 tiles[bpRow][c] = new BridgeType1(c, bpRow, true, Direction.EAST); // HÍD a Dunán
             } else {
-                tiles[bpRow][c] = new Road(c, bpRow, true, Direction.EAST);
+                tiles[bpRow][c] = new Road(c, bpRow, true, Direction.EAST, roadTex);
             }
         }
         
         // Függőleges főút (M5/M6 vonal)
         for (int r = 5; r < 35; r++) {
             if (tiles[r][15] instanceof Grass) {
-                tiles[r][15] = new Road(15, r, true, Direction.NORTH);
+                tiles[r][15] = new Road(15, r, true, Direction.NORTH, roadTex);
             }
         }
 
@@ -165,6 +162,11 @@ public class Map {
         
         tiles[35][15] = new Stop(15, 35, true, Direction.NORTH);   // Déli megálló
         tiles[5][15] = new Stop(15, 5, true, Direction.NORTH);     // Északi megálló
+
+        tiles[1][10] = new Forest(1 , 10, true, 2, Direction.NORTH);
+        tiles[2][10] = new Forest(2 , 10, true, 2, Direction.NORTH);
+        tiles[20][10] = new Forest(20 , 10, true, 2, Direction.NORTH);
+        tiles[39][39] = new Forest( 39, 39, true, 2, Direction.NORTH);
     }
 
 

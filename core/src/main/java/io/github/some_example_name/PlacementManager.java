@@ -191,8 +191,9 @@ public class PlacementManager {
 
         Tile currentTile = map.getTile(col, row);
         Tile newTile = null;
+        Texture roadTex = new Texture("road.png");
         if (mode == PlacementMode.ROAD) {
-            newTile = new Road(col, row, true, direction);
+            newTile = new Road(col, row, true, direction, roadTex);
         } else if (mode == PlacementMode.STOP) {
             newTile = new Stop(col, row, true, direction);
         } else if (mode == PlacementMode.GARAGE) {
