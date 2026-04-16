@@ -133,8 +133,13 @@ public class Map {
 
         // 7. ERDŐK (Bükk, Bakony)
         for (int i = 0; i < 15; i++) {
-            tiles[5 + rnd.nextInt(5)][25 + rnd.nextInt(8)] = new Forest(0, 0, true, 5, Direction.NORTH);
-            tiles[15 + rnd.nextInt(6)][5 + rnd.nextInt(6)] = new Forest(0, 0, true, 5, Direction.NORTH);
+            int bakony_Y = 5 + rnd.nextInt(5);
+            int bakony_X = 25 + rnd.nextInt(8);
+            int bukk_Y = 15 + rnd.nextInt(6);
+            int bukk_X = 5 + rnd.nextInt(6);
+            
+            tiles[bakony_Y][bakony_X] = new Forest(bakony_X, bakony_Y, true, 5, Direction.NORTH);
+            tiles[bukk_Y][bukk_X] = new Forest(bukk_X, bukk_Y, true, 5, Direction.NORTH);
         }
 
         // 8. ÚTHÁLÓZAT ÉS HIDAK
