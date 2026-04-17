@@ -34,10 +34,11 @@ import java.time.format.DateTimeFormatter;
 public class Hud {
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy.MM.dd");
 
-    private enum ActiveModel {
+    public enum ActiveModel {
         NONE,
         DEVELOPMENT,
         PAUSE,
+        PAUSE_CLICKED,
         SETTINGS,
         CONFIRM_EXIT
     }
@@ -387,6 +388,7 @@ public class Hud {
             @Override public void clicked(InputEvent event, float x, float y) {
                 if (onPauseRequested != null) {
                     setPaused(true);
+                    activeModel = ActiveModel.PAUSE_CLICKED;
                     onPauseRequested.run();
                 }
             }
@@ -395,6 +397,7 @@ public class Hud {
         btnPlay.addListener(new ClickListener() {
             @Override public void clicked(InputEvent event, float x, float y) {
                 setGameSpeed(1.0f); setPaused(false);
+                activeModel = ActiveModel.NONE;
                 if (onResumeRequested != null) onResumeRequested.run();
             }
         });
@@ -402,6 +405,7 @@ public class Hud {
         btnDoubleSpeed.addListener(new ClickListener() {
             @Override public void clicked(InputEvent event, float x, float y) {
                 setGameSpeed(2.0f);
+                activeModel = ActiveModel.NONE;
                 if (paused) { setPaused(false); if (onResumeRequested != null) onResumeRequested.run(); }
             }
         });
@@ -409,6 +413,7 @@ public class Hud {
         btnQuadSpeed.addListener(new ClickListener() {
             @Override public void clicked(InputEvent event, float x, float y) {
                 setGameSpeed(4.0f);
+                activeModel = ActiveModel.NONE;
                 if (paused) { setPaused(false); if (onResumeRequested != null) onResumeRequested.run(); }
             }
         });
@@ -567,7 +572,7 @@ public class Hud {
         fpsLabel.setText("FPS: " + Gdx.graphics.getFramesPerSecond());
         moneyLabel.setText("Töke: " + player.getMoney() + " HUF");
 
-        if (!modalVisible) {
+        if (!modalVisible && !paused) {
             timeAccumulator += delta * gameSpeedMultiplier; 
             if (timeAccumulator >= DAY_INTERVAL) {
                 gameDate = gameDate.plusDays(1); 
@@ -649,14 +654,16 @@ public class Hud {
 
     private void hideActiveModal(boolean resumeGame) {
         if (!modalVisible) return;
-        activeModel = ActiveModel.NONE;
         modalVisible = false;
         modalOverlay.setVisible(false);
         modalRoot.setVisible(false);
         bottomHud.setTouchable(Touchable.enabled);
         if (resumeGame) {
             setPaused(false);
+            activeModel = ActiveModel.NONE;
             if (onResumeRequested != null) onResumeRequested.run();
+        } else {
+            activeModel = paused ? ActiveModel.PAUSE_CLICKED : ActiveModel.NONE;
         }
     }
 
@@ -706,5 +713,6 @@ public class Hud {
     public int getGameYear() { return gameDate.getYear(); }
     public int getGameMonth() { return gameDate.getMonthValue(); }
     public int getGameDay() { return gameDate.getDayOfMonth(); }
+    public ActiveModel getActiveModel() { return activeModel; }
     public void setGameDate(int year, int month, int day) { this.gameDate = java.time.LocalDate.of(year, month, day); }
 }

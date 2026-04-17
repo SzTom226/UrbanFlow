@@ -98,7 +98,7 @@ public class Game2 {
         inputMux.addProcessor(new InputAdapter() {
             @Override
             public boolean touchDown(int screenX, int screenY, int pointer, int button) {
-                if (gameState == GameState.PAUSED) return false;
+                if (gameState == GameState.PAUSED && hud.getActiveModel() != Hud.ActiveModel.PAUSE_CLICKED) return false;
                 
                 System.out.println("Kattintas tortent: " + screenX + ", " + screenY);
 
@@ -130,7 +130,7 @@ public class Game2 {
 
             @Override
             public boolean touchDragged(int screenX, int screenY, int pointer) {
-                if (gameState == GameState.PAUSED) return false;
+                if (gameState == GameState.PAUSED && hud.getActiveModel() != Hud.ActiveModel.PAUSE_CLICKED) return false;
 
                 if (minimap.isClicked(screenX, screenY)) {
                     Vector2 target = minimap.getMapPositionFromClick(screenX, screenY);
@@ -153,7 +153,7 @@ public class Game2 {
 
             @Override
             public boolean scrolled(float amountX, float amountY) {
-                if (gameState == GameState.PAUSED) return false;
+                if (gameState == GameState.PAUSED && hud.getActiveModel() != Hud.ActiveModel.PAUSE_CLICKED) return false;
 
                 camera.zoom += amountY * ZOOM_STEP;
                 applyZoomConstraints();
@@ -169,7 +169,7 @@ public class Game2 {
 
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
-        if (gameState == GameState.RUNNING) {
+        if (gameState == GameState.RUNNING || hud.getActiveModel() == Hud.ActiveModel.PAUSE_CLICKED) {
             placementManager.renderGhost(batch, 0, 0, Map.TILE_SIZE);
         }
         batch.end();
@@ -192,8 +192,11 @@ public class Game2 {
     }
     
     public void act(float delta) {
+        if (gameState == GameState.RUNNING || hud.getActiveModel() == Hud.ActiveModel.PAUSE_CLICKED) {
+            placementManager.handleInput(0, 0, Map.TILE_SIZE); 
+        }
+        
         if (gameState == GameState.RUNNING) {
-            placementManager.handleInput(0, 0, Map.TILE_SIZE);
             float gameSpeed = hud.getGameSpeed();
             map.update(delta * gameSpeed); // Erdőterjedés a módosított delta-val
         }
