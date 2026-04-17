@@ -38,7 +38,8 @@ public class Hud {
         NONE,
         DEVELOPMENT,
         PAUSE,
-        SETTINGS // ÚJ állapot a beállításoknak
+        SETTINGS,
+        CONFIRM_EXIT
     }
 
     private final Stage stage;
@@ -62,6 +63,12 @@ public class Hud {
     private final Table devActionTable;
     private final Table settingsTable;
     private final Table settingsActionTable;
+
+    // Táblázat és változók a megerősítő ablakhoz
+    private final Table confirmTable;
+    private final Label confirmMessageLabel;
+    private Runnable pendingExitAction; // Eltárolja a futtatandó parancsot (pl. kilépés)
+    private ActiveModel previousModel = ActiveModel.NONE; // Visszalépéshez
 
     // Címkék a szünet menü adataihoz
     private final Label pauseNameLabel;
@@ -350,6 +357,19 @@ public class Hud {
         settingsActionTable.add(btnSettingsSave).width(160).height(48).padRight(10);
         settingsActionTable.add(btnSettingsClose).width(160).height(48);
 
+        // --- MEGERŐSÍTŐ ABLAK (CONFIRM EXIT) TARTALMA ---
+        confirmTable = new Table();
+        confirmMessageLabel = new Label("", skin, "modal-text");
+        
+        TextButton btnConfirmSaveExit = new TextButton("MENTÉS ÉS KILÉPÉS", skin);
+        TextButton btnConfirmExit = new TextButton("KILÉPÉS MENTÉS NÉLKÜL", skin);
+        TextButton btnConfirmCancel = new TextButton("MÉGSE", skin);
+
+        confirmTable.add(confirmMessageLabel).colspan(3).center().padBottom(30).row();
+        confirmTable.add(btnConfirmSaveExit).width(240).height(48).padRight(10);
+        confirmTable.add(btnConfirmExit).width(260).height(48).padRight(10);
+        confirmTable.add(btnConfirmCancel).width(150).height(48).row();
+
         borderTable.add(dialogTable);
         modalRoot.add(borderTable).center();
 
@@ -411,19 +431,28 @@ public class Hud {
 
         btnMainMenu.addListener(new ClickListener() {
             @Override public void clicked(InputEvent event, float x, float y) {
-                if (onMainMenuClick != null) onMainMenuClick.run();
+                showExitConfirmation("Biztosan kilépsz a fömenübe?", () -> {
+                    hideActiveModal(false);
+                    if (onMainMenuClick != null) onMainMenuClick.run();
+                });
             }
         });
         
         btnExit.addListener(new ClickListener() {
-            @Override public void clicked(InputEvent event, float x, float y) { Gdx.app.exit(); }
+            @Override public void clicked(InputEvent event, float x, float y) {
+                showExitConfirmation("Biztosan teljesen kilépsz a játékból?", () -> {
+                    Gdx.app.exit();
+                });
+            }
         });
 
         // --- MODAL GOMB ESEMÉNYEK ---
         btnPauseMainMenu.addListener(new ClickListener() {
             @Override public void clicked(InputEvent event, float x, float y) {
-                hideActiveModal(false);
-                if (onMainMenuClick != null) onMainMenuClick.run();
+                showExitConfirmation("Biztosan kilépsz a fömenübe?", () -> {
+                    hideActiveModal(false);
+                    if (onMainMenuClick != null) onMainMenuClick.run();
+                });
             }
         });
 
@@ -433,6 +462,33 @@ public class Hud {
         
         btnDevBack.addListener(new ClickListener() {
             @Override public void clicked(InputEvent event, float x, float y) { hideActiveModal(true); }
+        });
+
+        // --- MEGERŐSÍTŐ ABLAK GOMBJAI ---
+        btnConfirmSaveExit.addListener(new ClickListener() {
+            @Override public void clicked(InputEvent event, float x, float y) {
+                if (onSaveRequested != null) onSaveRequested.run();
+                if (pendingExitAction != null) pendingExitAction.run();
+            }
+        });
+
+        btnConfirmExit.addListener(new ClickListener() {
+            @Override public void clicked(InputEvent event, float x, float y) {
+                if (pendingExitAction != null) pendingExitAction.run();
+            }
+        });
+
+        btnConfirmCancel.addListener(new ClickListener() {
+            @Override public void clicked(InputEvent event, float x, float y) {
+                // Visszaállítjuk azt az ablakot, amiből megnyitották a kilépést
+                if (previousModel == ActiveModel.PAUSE) {
+                    showPauseMenuModal();
+                } else if (previousModel == ActiveModel.SETTINGS) {
+                    showModal("BEÁLLÍTÁSOK", ActiveModel.SETTINGS);
+                } else {
+                    hideActiveModal(true); // Ha csak simán játék közben nyomták meg
+                }
+            }
         });
 
         // --- BEÁLLÍTÁSOK ESEMÉNYEK ---
@@ -538,11 +594,22 @@ public class Hud {
     private void showDevelopmentModal(String title) { showModal(title, ActiveModel.DEVELOPMENT); }
     private void showPauseMenuModal() { showModal("SZÜNET", ActiveModel.PAUSE); }
 
+    // --- Metódus a megerősítő ablak hívásához bárhonnan ---
+    private void showExitConfirmation(String message, Runnable exitAction) {
+        this.pendingExitAction = exitAction;
+        this.previousModel = this.activeModel; // Eltároljuk, honnan kattintottak rá
+        
+        confirmMessageLabel.setText(message);
+        showModal("KILÉPÉS", ActiveModel.CONFIRM_EXIT);
+    }
+
     // --- DINAMIKUS ABLAK FELÉPÍTÉS ---
     private void showModal(String title, ActiveModel type) {
-        if (modalVisible) return;
+        if (modalVisible && activeModel == type) return; 
         
-        wasPausedBeforeModal = paused;
+        if (!modalVisible) {
+            wasPausedBeforeModal = paused;
+        }
         activeModel = type;
         modalTitleLabel.setText(title);
         
@@ -564,6 +631,8 @@ public class Hud {
             loadSettings(); // Mindig a friss értéket húzzuk be
             dialogTable.add(settingsTable).center().padBottom(30).row();
             dialogTable.add(settingsActionTable).center();
+        } else if (type == ActiveModel.CONFIRM_EXIT) {
+            dialogTable.add(confirmTable).center();
         }
 
         modalVisible = true;
