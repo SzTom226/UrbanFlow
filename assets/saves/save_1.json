@@ -3,7 +3,7 @@
 "money": 29000,
 "currentYear": 2026,
 "currentMonth": 4,
-"currentDay": 22,
+"currentDay": 25,
 "tiles": [
 	{
 		"x": 18,
@@ -94,10 +94,17 @@
 		"direction": "EAST"
 	},
 	{
+		"x": 28,
+		"y": 4,
+		"type": "Forest",
+		"treeCount": 2,
+		"direction": "EAST"
+	},
+	{
 		"x": 30,
 		"y": 4,
 		"type": "Forest",
-		"treeCount": 1,
+		"treeCount": 3,
 		"direction": "EAST"
 	},
 	{
@@ -142,7 +149,7 @@
 		"x": 26,
 		"y": 5,
 		"type": "Forest",
-		"treeCount": 1,
+		"treeCount": 4,
 		"direction": "EAST"
 	},
 	{
@@ -157,6 +164,13 @@
 		"y": 5,
 		"type": "Forest",
 		"treeCount": 4,
+		"direction": "EAST"
+	},
+	{
+		"x": 29,
+		"y": 5,
+		"type": "Forest",
+		"treeCount": 2,
 		"direction": "EAST"
 	},
 	{
@@ -207,7 +221,7 @@
 		"x": 24,
 		"y": 6,
 		"type": "Forest",
-		"treeCount": 1,
+		"treeCount": 4,
 		"direction": "EAST"
 	},
 	{
@@ -226,6 +240,13 @@
 	},
 	{
 		"x": 28,
+		"y": 6,
+		"type": "Forest",
+		"treeCount": 4,
+		"direction": "EAST"
+	},
+	{
+		"x": 29,
 		"y": 6,
 		"type": "Forest",
 		"treeCount": 4,
@@ -277,10 +298,24 @@
 		"direction": "NORTH"
 	},
 	{
+		"x": 25,
+		"y": 7,
+		"type": "Forest",
+		"treeCount": 4,
+		"direction": "EAST"
+	},
+	{
 		"x": 26,
 		"y": 7,
 		"type": "Forest",
 		"treeCount": 4,
+		"direction": "EAST"
+	},
+	{
+		"x": 27,
+		"y": 7,
+		"type": "Forest",
+		"treeCount": 2,
 		"direction": "EAST"
 	},
 	{
@@ -294,7 +329,7 @@
 		"x": 29,
 		"y": 7,
 		"type": "Forest",
-		"treeCount": 2,
+		"treeCount": 4,
 		"direction": "EAST"
 	},
 	{
@@ -370,6 +405,13 @@
 		"direction": "NORTH"
 	},
 	{
+		"x": 34,
+		"y": 8,
+		"type": "Forest",
+		"treeCount": 4,
+		"direction": "EAST"
+	},
+	{
 		"x": 15,
 		"y": 9,
 		"type": "Road",
@@ -391,7 +433,7 @@
 		"x": 27,
 		"y": 9,
 		"type": "Forest",
-		"treeCount": 3,
+		"treeCount": 4,
 		"direction": "EAST"
 	},
 	{
@@ -538,6 +580,13 @@
 		"direction": "EAST"
 	},
 	{
+		"x": 7,
+		"y": 14,
+		"type": "Forest",
+		"treeCount": 4,
+		"direction": "EAST"
+	},
+	{
 		"x": 10,
 		"y": 14,
 		"type": "Factory",
@@ -587,6 +636,13 @@
 		"type": "Forest",
 		"treeCount": 5,
 		"direction": "NORTH"
+	},
+	{
+		"x": 10,
+		"y": 15,
+		"type": "Forest",
+		"treeCount": 4,
+		"direction": "EAST"
 	},
 	{
 		"x": 12,
@@ -683,6 +739,13 @@
 		"y": 15,
 		"type": "Water",
 		"direction": "NORTH"
+	},
+	{
+		"x": 8,
+		"y": 16,
+		"type": "Forest",
+		"treeCount": 4,
+		"direction": "EAST"
 	},
 	{
 		"x": 9,
@@ -841,6 +904,13 @@
 		"y": 19,
 		"type": "Forest",
 		"treeCount": 4,
+		"direction": "EAST"
+	},
+	{
+		"x": 10,
+		"y": 19,
+		"type": "Forest",
+		"treeCount": 1,
 		"direction": "EAST"
 	},
 	{
@@ -941,6 +1011,13 @@
 		"y": 21,
 		"type": "Forest",
 		"treeCount": 4,
+		"direction": "EAST"
+	},
+	{
+		"x": 9,
+		"y": 21,
+		"type": "Forest",
+		"treeCount": 1,
 		"direction": "EAST"
 	},
 	{

@@ -73,10 +73,10 @@ public class Game2 {
 
 
         // Game2.java részlet
-    this.garageScreen = new GarageScreen(hud.getSkin(), this.player, () -> {
-        this.resumeGame(); // Ha bezárjuk a garázst, folytatódik a játék
-        setupInput();      // És visszaadjuk az irányítást a térképnek
-    });
+        this.garageScreen = new GarageScreen(hud.getSkin(), this.player, () -> {
+            this.resumeGame(); // Ha bezárjuk a garázst, folytatódik a játék
+            setupInput();      // És visszaadjuk az irányítást a térképnek
+        });
 
         setupInput(); // Bemenet visszaadása a térképnek
     }

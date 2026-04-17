@@ -143,14 +143,21 @@ public class LoadGameScreen extends ScreenAdapter {
                 String gameName = tempSave.playerName != null ? tempSave.playerName : "Ismeretlen";
                 int currentMoney = tempSave.money;
                 
-                String dateStr = sdf.format(new Date(file.lastModified()));
+                String gameDateStr = "Ismeretlen";
+                if (tempSave.currentYear > 0) {
+                    // Két számjegyes formátum a hónapnak és napnak (pl. 2026.04.01)
+                    gameDateStr = String.format("%04d.%02d.%02d", tempSave.currentYear, tempSave.currentMonth, tempSave.currentDay);
+                }
+
+                String fileDateStr = sdf.format(new Date(file.lastModified()));
                 
                 // Átadjuk az adatokat a slot létrehozónak
                 final Table slot = createSaveSlot(
                     file.name().toUpperCase().replace(".JSON", ""), 
-                    dateStr, 
+                    fileDateStr, 
                     gameName, 
-                    currentMoney
+                    currentMoney,
+                    gameDateStr
                 );
                 
                 //Kijelölési logika rákattintáskor
@@ -182,7 +189,7 @@ public class LoadGameScreen extends ScreenAdapter {
         }
     }
 
-    private Table createSaveSlot(String fileName, String date, String gameName, int money) {
+    private Table createSaveSlot(String fileName, String date, String gameName, int money, String gameDate) {
         Table slot = new Table();
         slot.setBackground(skin.newDrawable("black_pixel")); 
         slot.pad(2);
@@ -202,13 +209,18 @@ public class LoadGameScreen extends ScreenAdapter {
         
         Label moneyLabel = new Label(money + " HUF", skin, "default");
         moneyLabel.setColor(Color.valueOf("#2d5a27")); // Zöldes szín a pénznek
+
+        Label dateLabel = new Label(gameDate, skin, "default");
+        dateLabel.setColor(Color.valueOf("#004c8c")); // Kékes szín a dátumnak
         
         infoTable.add(new Label("NÉV:", skin, "small")).row();
         infoTable.add(nameLabel).padBottom(15).row();
         infoTable.add(new Label("TOKE:", skin, "small")).row();
-        infoTable.add(moneyLabel);
+        infoTable.add(moneyLabel).padBottom(10).row();
+        infoTable.add(new Label("JÁTÉK DÁTUM:", skin, "small")).row();
+        infoTable.add(dateLabel);
         
-        inner.add(infoTable).size(200, 200).pad(10).row();
+        inner.add(infoTable).size(200, 230).pad(10).row();
         
         // Alsó rész: Dátum
         inner.add(new Label("Ideje: " + date, skin, "small")).pad(5).row();
