@@ -58,9 +58,15 @@ public class Hud {
     // Táblázatok a felugró ablak dinamikus tartalmához
     private final Table dialogTable;
     private final Table pauseActionTable;
+    private final Table pauseInfoTable;
     private final Table devActionTable;
     private final Table settingsTable;
     private final Table settingsActionTable;
+
+    // Címkék a szünet menü adataihoz
+    private final Label pauseNameLabel;
+    private final Label pauseMoneyLabel;
+    private final Label pauseDateLabel;
     
     private final Table modalOverlay;
     private final Table modalRoot;
@@ -292,6 +298,19 @@ public class Hud {
         
         modalTitleLabel = new Label("", skin, "modal-title");
         modalContentLabel = new Label("FEJLESZTÉS ALATT!", skin, "modal-warning");
+
+        // --- SZÜNET MENÜ INFORMÁCIÓK ---
+        pauseInfoTable = new Table();
+        pauseNameLabel = new Label("", skin, "modal-text");
+        pauseMoneyLabel = new Label("", skin, "modal-text");
+        pauseDateLabel = new Label("", skin, "modal-text");
+
+        pauseInfoTable.add(new Label("Játékállás neve:", skin, "modal-text")).left().padRight(20).padBottom(15);
+        pauseInfoTable.add(pauseNameLabel).left().padBottom(15).row();
+        pauseInfoTable.add(new Label("Jelenlegi töke:", skin, "modal-text")).left().padRight(20).padBottom(15);
+        pauseInfoTable.add(pauseMoneyLabel).left().padBottom(15).row();
+        pauseInfoTable.add(new Label("Jelenlegi dátum:", skin, "modal-text")).left().padRight(20).padBottom(25);
+        pauseInfoTable.add(pauseDateLabel).left().padBottom(25).row();
         
         // Gombok a Szünet menühöz
         pauseActionTable = new Table();
@@ -383,7 +402,7 @@ public class Hud {
             }
         });
 
-        // --- ÚJ: A HUD BEÁLLÍTÁSOK GOMBJA ---
+        // --- A HUD BEÁLLÍTÁSOK GOMBJA ---
         btnSettings.addListener(new ClickListener() {
             @Override public void clicked(InputEvent event, float x, float y) {
                 showModal("BEÁLLÍTÁSOK", ActiveModel.SETTINGS);
@@ -519,7 +538,7 @@ public class Hud {
     private void showDevelopmentModal(String title) { showModal(title, ActiveModel.DEVELOPMENT); }
     private void showPauseMenuModal() { showModal("SZÜNET", ActiveModel.PAUSE); }
 
-    // --- ÚJ: DINAMIKUS ABLAK FELÉPÍTÉS ---
+    // --- DINAMIKUS ABLAK FELÉPÍTÉS ---
     private void showModal(String title, ActiveModel type) {
         if (modalVisible) return;
         
@@ -532,6 +551,11 @@ public class Hud {
         dialogTable.add(modalTitleLabel).center().padBottom(30).row();
         
         if (type == ActiveModel.PAUSE) {
+            // Adatok frissítése minden megnyitáskor
+            pauseNameLabel.setText(player.name != null ? player.name : "Ismeretlen");
+            pauseMoneyLabel.setText(player.getMoney() + " HUF");
+            pauseDateLabel.setText(gameDate.format(DATE_FORMATTER));
+            dialogTable.add(pauseInfoTable).center().padBottom(20).row();
             dialogTable.add(pauseActionTable).center();
         } else if (type == ActiveModel.DEVELOPMENT) {
             dialogTable.add(modalContentLabel).center().padBottom(30).row();
