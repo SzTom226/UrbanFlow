@@ -77,6 +77,7 @@ public class Hud {
     
     private final Table modalOverlay;
     private final Table modalRoot;
+    private final Table bottomHud;
     private final Label fpsLabel;
     private boolean modalVisible;
     private ActiveModel activeModel;
@@ -216,7 +217,7 @@ public class Hud {
         stage.addActor(topHud);
 
         // --- Alsó HUD tábla ---
-        Table bottomHud = new Table();
+        bottomHud = new Table();
         bottomHud.setPosition(0, 0);
         bottomHud.setWidth(width);
         bottomHud.setHeight(175); 
@@ -638,6 +639,8 @@ public class Hud {
         modalVisible = true;
         modalOverlay.setVisible(true);
         modalRoot.setVisible(true);
+
+        bottomHud.setTouchable(Touchable.disabled);
         
         // Minden felugró ablaknál szüneteltetjük a játékot
         setPaused(true);
@@ -650,6 +653,7 @@ public class Hud {
         modalVisible = false;
         modalOverlay.setVisible(false);
         modalRoot.setVisible(false);
+        bottomHud.setTouchable(Touchable.enabled);
         if (resumeGame) {
             setPaused(false);
             if (onResumeRequested != null) onResumeRequested.run();

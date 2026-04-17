@@ -46,6 +46,12 @@
 		"direction": "EAST"
 	},
 	{
+		"x": 7,
+		"type": "Forest",
+		"treeCount": 2,
+		"direction": "EAST"
+	},
+	{
 		"x": 18,
 		"type": "Water",
 		"direction": "NORTH"
@@ -109,6 +115,13 @@
 		"direction": "EAST"
 	},
 	{
+		"x": 7,
+		"y": 1,
+		"type": "Forest",
+		"treeCount": 2,
+		"direction": "EAST"
+	},
+	{
 		"x": 18,
 		"y": 1,
 		"type": "Water",
@@ -418,7 +431,7 @@
 		"x": 8,
 		"y": 5,
 		"type": "Forest",
-		"treeCount": 3,
+		"treeCount": 4,
 		"direction": "EAST"
 	},
 	{
@@ -489,21 +502,21 @@
 		"x": 5,
 		"y": 6,
 		"type": "Forest",
-		"treeCount": 1,
+		"treeCount": 3,
 		"direction": "EAST"
 	},
 	{
 		"x": 6,
 		"y": 6,
 		"type": "Forest",
-		"treeCount": 3,
+		"treeCount": 4,
 		"direction": "EAST"
 	},
 	{
 		"x": 7,
 		"y": 6,
 		"type": "Forest",
-		"treeCount": 2,
+		"treeCount": 4,
 		"direction": "EAST"
 	},
 	{
@@ -571,6 +584,20 @@
 		"direction": "EAST"
 	},
 	{
+		"x": 5,
+		"y": 7,
+		"type": "Forest",
+		"treeCount": 2,
+		"direction": "EAST"
+	},
+	{
+		"x": 8,
+		"y": 7,
+		"type": "Forest",
+		"treeCount": 1,
+		"direction": "EAST"
+	},
+	{
 		"x": 15,
 		"y": 7,
 		"type": "Road",
@@ -604,7 +631,7 @@
 		"x": 1,
 		"y": 8,
 		"type": "Forest",
-		"treeCount": 3,
+		"treeCount": 4,
 		"direction": "EAST"
 	},
 	{
@@ -618,7 +645,7 @@
 		"x": 3,
 		"y": 8,
 		"type": "Forest",
-		"treeCount": 2,
+		"treeCount": 3,
 		"direction": "EAST"
 	},
 	{
@@ -655,7 +682,7 @@
 	{
 		"y": 9,
 		"type": "Forest",
-		"treeCount": 1,
+		"treeCount": 3,
 		"direction": "EAST"
 	},
 	{
