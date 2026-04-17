@@ -247,6 +247,7 @@ public class Game2 {
         save.money = player.getMoney();
         save.currentYear = hud.getGameYear();
         save.currentMonth = hud.getGameMonth();
+        save.currentDay = hud.getGameDay();
 
         // 2. Mezők mentése
         for (Tile[] row : this.map.getAllTiles()) {
@@ -297,10 +298,10 @@ public class Game2 {
         this.player.getWallet().addIncome(save.money - this.player.getMoney());
 
         // 2. Dátum visszaállítása a HUD-on
-        if (save.currentYear > 0 && save.currentMonth > 0) {
-            this.hud.setGameDate(save.currentYear, save.currentMonth, 1);
+        if (save.currentYear > 0 && save.currentMonth > 0 && save.currentDay > 0) {
+            this.hud.setGameDate(save.currentYear, save.currentMonth, save.currentDay);
         } else {
-            this.hud.setGameDate(2026, 1, 1); // Alapértelmezett kezdődátum
+            this.hud.setGameDate(2026, 4, 1); // Alapértelmezett kezdődátum régi mentés esetén
         }
 
         // 3. Térkép alaphelyzetbe állítása (Minden mező legyen fű, mielőtt rátöltjük a mentést)

@@ -7,6 +7,7 @@ public class GameStateSave {
     public int money;
     public int currentYear;
     public int currentMonth;
+    public int currentDay;
     public ArrayList<TileSave> tiles = new ArrayList<>();
 
     // Üres konstruktor a JSON betöltéshez
