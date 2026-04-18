@@ -29,6 +29,13 @@ public class Player {
         this.myVehicles.add(vehicle);
     }
 
+    public void removeVehicle(Vehicle vehicle) {
+        this.myVehicles.remove(vehicle);
+        if (vehicle != null) {
+            vehicle.dispose();
+        }
+    }
+
     public ArrayList<Vehicle> getMyVehicles(){
         return this.myVehicles;
     }

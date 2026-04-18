@@ -20,5 +20,43 @@ public class Offer {
         this.lastCompleted = 0;
     }
 
+    public CargoType getCargoType() {
+        return cargoType;
+    }
 
+    public Tile getFrom() {
+        return from;
+    }
+
+    public Tile getTo() {
+        return to;
+    }
+
+    public void setTo(Tile to) {
+        this.to = to;
+    }
+
+    public OfferState getState() {
+        return state;
+    }
+
+    public void setState(OfferState state) {
+        this.state = state;
+    }
+
+    public int getReward() {
+        return cargoType.getPrice();
+    }
+
+    public int getFrequency() {
+        return frequency;
+    }
+
+    public int getLastCompleted() {
+        return lastCompleted;
+    }
+
+    public void setLastCompleted(int lastCompleted) {
+        this.lastCompleted = lastCompleted;
+    }
 }
