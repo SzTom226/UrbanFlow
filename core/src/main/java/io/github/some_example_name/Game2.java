@@ -13,6 +13,9 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Json;
 import com.badlogic.gdx.utils.JsonWriter;
+import io.github.some_example_name.Farm;
+import io.github.some_example_name.Stop;
+import io.github.some_example_name.StopScreen;
 
 public class Game2 {
     private Map map;
@@ -25,6 +28,8 @@ public class Game2 {
     private PlacementManager placementManager;
     private boolean mainMenuRequested;
     private GarageScreen garageScreen;
+    private MineScreen mineScreen;
+    private StopScreen stopScreen;
 
     private OrthographicCamera camera;
 
@@ -123,6 +128,45 @@ public class Game2 {
                     return true;
                 }
 
+                if (map.getTile(col, row) instanceof Stop) {
+                    if (gameState == GameState.PAUSED) return false;
+                    Stop clickedStop = (Stop) map.getTile(col, row);
+                    pauseGame();
+                    System.out.println("STOP PRESSED");
+                    stopScreen = new StopScreen(hud.getSkin(), player, clickedStop, map, () -> {
+                        resumeGame();
+                        setupInput();
+                    });
+                    stopScreen.show();
+                    return true;
+                }
+
+                if (map.getTile(col, row) instanceof Farm) {
+                    if (gameState == GameState.PAUSED) return false;
+                    Farm clickedFarm = (Farm) map.getTile(col, row);
+                    pauseGame();
+                    System.out.println("FARM PRESSED");
+                    mineScreen = new MineScreen(hud.getSkin(), player, clickedFarm.getAvailableOffers(), map, () -> {
+                        resumeGame();
+                        setupInput();
+                    }, "Farm - Szállítási ajánlatok");
+                    mineScreen.show();
+                    return true;
+                }
+
+                if (map.getTile(col, row) instanceof Mine) {
+                    if (gameState == GameState.PAUSED) return false; // Mine ne nyíljon meg pause alatt
+                    Mine clickedMine = (Mine) map.getTile(col,row);
+                    pauseGame();
+                    System.out.println("MINE PRESSED");
+                    mineScreen = new MineScreen(hud.getSkin(), player, clickedMine.getAvailableOffers(), map, () -> {
+                            resumeGame();
+                            setupInput();
+                        }, "Bánya - Szállítási ajánlatok");
+                    mineScreen.show();
+                    return true;
+                }
+
                 lastDragX = screenX;
                 lastDragY = screenY;
                 return true;
@@ -174,7 +218,14 @@ public class Game2 {
         }
         batch.end();
 
-        // 2. MINIMAP RAJZOLÁSA
+        // 2. JÁRMŰVEK RAJZOLÁSA
+        batch.begin();
+        for (io.github.some_example_name.VehicleType.Vehicle v : player.getMyVehicles()) {
+            v.render(batch, 0, 0, 1f);
+        }
+        batch.end();
+
+        // 3. MINIMAP RAJZOLÁSA
         minimap.update(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         minimap.render(map, batch, shapeRenderer, camera);
 
@@ -189,6 +240,17 @@ public class Game2 {
             garageScreen.update(); // Frissíti a belső logikát (pl. ESC figyelés)
             garageScreen.render(); // Kirajzolja a garázs ablakot a HUD tetejére
         }
+
+        if (mineScreen != null && mineScreen.isVisible()) {
+            mineScreen.update();
+            mineScreen.render();
+        }
+
+        if (stopScreen != null && stopScreen.isVisible()) {
+            stopScreen.update();
+            stopScreen.render();
+        }
+
     }
     
     public void act(float delta) {
@@ -199,6 +261,10 @@ public class Game2 {
         if (gameState == GameState.RUNNING) {
             float gameSpeed = hud.getGameSpeed();
             map.update(delta * gameSpeed); // Erdőterjedés a módosított delta-val
+
+            for (io.github.some_example_name.VehicleType.Vehicle v : player.getMyVehicles()) {
+                v.update(delta * gameSpeed);
+            }
         }
         hud.act(delta); // A HUD mindig frissüljön, még szünetben is
     }

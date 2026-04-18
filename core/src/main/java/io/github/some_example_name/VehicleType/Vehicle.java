@@ -3,6 +3,8 @@ package io.github.some_example_name.VehicleType;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Vector2;
+import io.github.some_example_name.Offer.Offer;
+import io.github.some_example_name.OfferState;
 import java.util.ArrayList;
 
 public abstract class Vehicle {
@@ -12,6 +14,8 @@ public abstract class Vehicle {
     protected ArrayList<Vector2> path;
     protected int currentTargetIndex = 0;
     protected float rotation = 0;
+    protected Offer assignedOffer;
+    protected boolean completed = false;
     
     // Logikai mezők a garázshoz
     protected String name;
@@ -49,15 +53,56 @@ public abstract class Vehicle {
         if (this.fulfillment > 0) this.fulfillment -= 5; // Példa: 5%-ot romlik körönként
     }
 
+    public void lowerFulfillment(float amount) {
+        if (amount <= 0) return;
+        this.fulfillment = Math.max(0, this.fulfillment - Math.round(amount));
+    }
+
     public int getRepairPrice() {
         return (int)((1.0f - (fulfillment / 100f)) * repairCost);
     }
 
     public void repair() { this.fulfillment = 100; }
-    
+
+    public void assignOffer(Offer offer, ArrayList<Vector2> path) {
+        this.assignedOffer = offer;
+        this.path = path;
+        this.currentTargetIndex = 0;
+        this.completed = false;
+        if (path != null && !path.isEmpty()) {
+            this.position = new Vector2(path.get(0).x, path.get(0).y);
+        }
+        if (offer != null) {
+            offer.setState(OfferState.IN_PROGRESS);
+        }
+    }
+
+    public void setPath(ArrayList<Vector2> newPath) {
+        this.path = newPath;
+        this.currentTargetIndex = 0;
+        if (newPath != null && !newPath.isEmpty()) {
+            this.position = new Vector2(newPath.get(0).x, newPath.get(0).y);
+        }
+    }
+
+    public boolean isCompleted() {
+        return completed;
+    }
+
+    public Offer getAssignedOffer() {
+        return assignedOffer;
+    }
+
+    public boolean hasAssignment() {
+        return assignedOffer != null && assignedOffer.getState() == OfferState.IN_PROGRESS;
+    }
+
     // Getterek a UI-hoz
     public String getName() { return name; }
     public int getBuyPrice() { return buyPrice; }
     public int getFulfillment() { return fulfillment; }
     public void dispose() { if (texture != null) texture.dispose(); }
+
+    public abstract VehicleCategory getCategory();
+
 }

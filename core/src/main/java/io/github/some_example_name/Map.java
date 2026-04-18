@@ -10,6 +10,8 @@ import com.badlogic.gdx.math.Vector2;
 
 import java.util.Random;
 import java.util.ArrayList;
+import java.util.LinkedList;
+import java.util.Queue;
 
 public class Map {
     private Tile[][] tiles;
@@ -23,6 +25,17 @@ public class Map {
     public static final int COLS = 40;
     public static final int TILE_SIZE = 30;
     private GameState gameState;
+
+    private static class Node {
+        int x;
+        int y;
+        Node parent;
+        Node(int x, int y, Node parent) {
+            this.x = x;
+            this.y = y;
+            this.parent = parent;
+        }
+    }
 
     public Map() {
         tiles = new Tile[ROWS][COLS];
@@ -57,7 +70,92 @@ public class Map {
         return this.tiles[col][row];
     }
 
+    public Tile getRandomFactory() {
+        ArrayList<Tile> factories = new ArrayList<>();
+        for (int row = 0; row < ROWS; row++) {
+            for (int col = 0; col < COLS; col++) {
+                if (tiles[row][col] instanceof Factory) {
+                    factories.add(tiles[row][col]);
+                }
+            }
+        }
+        if (factories.isEmpty()) return null;
+        return factories.get(rnd.nextInt(factories.size()));
+    }
 
+    public ArrayList<Vector2> buildPathBetween(Tile from, Tile to) {
+        ArrayList<Vector2> route = new ArrayList<>();
+        if (from == null || to == null) return route;
+
+        boolean[][] visited = new boolean[ROWS][COLS];
+        Queue<Node> queue = new LinkedList<>();
+        visited[from.getY()][from.getX()] = true;
+        queue.add(new Node(from.getX(), from.getY(), null));
+
+        Node found = null;
+        int[][] deltas = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        while (!queue.isEmpty()) {
+            Node node = queue.poll();
+            if (node.x == to.getX() && node.y == to.getY()) {
+                found = node;
+                break;
+            }
+
+            for (int[] delta : deltas) {
+                int nx = node.x + delta[0];
+                int ny = node.y + delta[1];
+                if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue;
+                if (visited[ny][nx]) continue;
+                Tile tile = tiles[ny][nx];
+                if (!(tile instanceof Road || tile instanceof Bridge || tile == to)) continue;
+                visited[ny][nx] = true;
+                queue.add(new Node(nx, ny, node));
+            }
+        }
+
+        if (found == null) {
+            return route;
+        }
+
+        LinkedList<Vector2> tempPath = new LinkedList<>();
+        Node current = found;
+        while (current != null) {
+            float centerX = current.x * TILE_SIZE + TILE_SIZE / 2f;
+            float centerY = current.y * TILE_SIZE + TILE_SIZE / 2f;
+            tempPath.addFirst(new Vector2(centerX, centerY));
+            current = current.parent;
+        }
+
+        route.addAll(tempPath);
+        return route;
+    }
+
+    public ArrayList<Tile> getStops() {
+        ArrayList<Tile> stops = new ArrayList<>();
+        for (int row = 0; row < ROWS; row++) {
+            for (int col = 0; col < COLS; col++) {
+                if (tiles[row][col] instanceof Stop) {
+                    stops.add(tiles[row][col]);
+                }
+            }
+        }
+        return stops;
+    }
+
+    public ArrayList<Vector2> buildRouteThroughStops(Tile... stops) {
+        ArrayList<Vector2> route = new ArrayList<>();
+        if (stops == null || stops.length < 2) return route;
+
+        for (int i = 0; i < stops.length - 1; i++) {
+            ArrayList<Vector2> segment = buildPathBetween(stops[i], stops[i + 1]);
+            if (segment.isEmpty()) return new ArrayList<>();
+            if (!route.isEmpty() && !segment.isEmpty()) {
+                segment.remove(0);
+            }
+            route.addAll(segment);
+        }
+        return route;
+    }
 
     public void clampCamera(OrthographicCamera camera) {
         float viewportWidth = camera.viewportWidth * camera.zoom;
@@ -89,6 +187,7 @@ public class Map {
         Texture factoryTex = new Texture("factory.png");
         Texture farmTex = new Texture("farm.png");
         Texture roadTex = new Texture("road.png");
+
         // 1. Alapozás: Minden fű
         for (int row = 0; row < ROWS; row++) {
             for (int col = 0; col < COLS; col++) {
@@ -96,118 +195,85 @@ public class Map {
             }
         }
 
-        // 2. A DUNA (Északról délre, Budapestnél töréssel)
-        for (int r = 0; r < ROWS; r++) {
-            int c = (r < 15) ? 18 : 20; // Északon a 18. oszlop, délebbre a 20.
-            tiles[r][c] = new Water(c, r, false, Direction.NORTH);
-            tiles[r][c+1] = new Water(c+1, r, false, Direction.NORTH);
-        }
-
-        // 3. TISZA (Keleten kanyargó folyó)
-        for (int r = 0; r < ROWS; r++) {
-            int c = 30 + (int)(Math.sin(r * 0.3f) * 2); 
-            tiles[r][c] = new Water(c, r, false, Direction.NORTH);
-        }
-
-        // 4. BALATON (Nagyobb kiterjedésben)
-        for (int r = 22; r <= 26; r++) {
-            for (int c = 6; c <= 14; c++) {
-                tiles[r][c] = new Water(c, r, false, Direction.NORTH);
-            }
-        }
-
-        // 5. IPARI ZÓNÁK (Mine, Factory)
-        // Északi bányák (Miskolc környéke)
-        tiles[5][32] = new Mine(32, 5, true, Direction.NORTH, mineTex);
-        tiles[6][33] = new Mine(33, 6, true, Direction.NORTH, mineTex);
-        tiles[5][34] = new Factory(34, 5, true, Direction.NORTH, factoryTex); // Acélmű
-        
-        // Dunántúli ipar (Győr/Fehérvár)
-        tiles[12][8] = new Factory(8, 12, true, Direction.NORTH, factoryTex);
-        tiles[14][10] = new Factory(10, 14, true, Direction.NORTH, factoryTex);
-
-        // 6. MEZŐGAZDASÁG (Farm - Alföld)
-        for (int r = 20; r < 35; r += 4) {
-            for (int c = 22; c < 38; c += 5) {
-                tiles[r][c] = new Farm(c, r, true, Direction.NORTH, farmTex);
-            }
-        }
-
-        // 7. ERDŐK (Bükk, Bakony)
-        for (int i = 0; i < 15; i++) {
-            int bakony_Y = 5 + rnd.nextInt(5);
-            int bakony_X = 25 + rnd.nextInt(8);
-            int bukk_Y = 15 + rnd.nextInt(6);
-            int bukk_X = 5 + rnd.nextInt(6);
-            
-            tiles[bakony_Y][bakony_X] = new Forest(bakony_X, bakony_Y, true, 5, Direction.NORTH);
-            tiles[bukk_Y][bukk_X] = new Forest(bukk_X, bukk_Y, true, 5, Direction.NORTH);
-        }
-
-        // 8. ÚTHÁLÓZAT ÉS HIDAK
-        // M0-ás körgyűrű szerű központ (Budapestnél)
-        int bpRow = 15;
-        int bpCol = 18;
-        for (int c = 12; c <= 26; c++) {
-            if (c == 18 || c == 19 || c == 20 || c == 21) {
-                tiles[bpRow][c] = new BridgeType3(c, bpRow, true, Direction.NORTH); // HÍD a Dunán
+        // 2. FŐÚTVONALAK LÉTREHOZÁSA (Előbb az út kell, hogy mellé építsünk)
+        // Vízszintes főút (M0-ás tengely a 15. sorban)
+        for (int c = 0; c < COLS; c++) {
+            if (c >= 18 && c <= 21) {
+                tiles[15][c] = new BridgeType1(c, 15, true, Direction.EAST); // Duna-híd
             } else {
-                tiles[bpRow][c] = new Road(c, bpRow, true, Direction.EAST, roadTex);
+                tiles[15][c] = new Road(c, 15, true, Direction.EAST, roadTex);
             }
         }
-        
-        // Függőleges főút (M5/M6 vonal)
-        for (int r = 5; r < 35; r++) {
-            if (tiles[r][15] instanceof Grass) {
+
+        // Függőleges főút (M5/M6 tengely a 15. oszlopban)
+        for (int r = 0; r < ROWS; r++) {
+            if (r != 15) { // Ne írjuk felül a kereszteződést
                 tiles[r][15] = new Road(15, r, true, Direction.NORTH, roadTex);
             }
         }
 
-        // 9. GARÁZSOK ÉS MEGÁLLÓK
-        tiles[15][12] = new Garage(12, 15, false, Direction.EAST); // Nyugati garázs
-        tiles[15][26] = new Garage(26, 15, false, Direction.WEST); // Keleti garázs
+        // 3. IPARI ZÓNÁK ÚT MELLÉ HELYEZÉSE
+        // Északi ipar: a függőleges út (15-ös oszlop) mellé a 14. és 16. oszlopba
+        tiles[5][14] = new Mine(14, 5, true, Direction.EAST, mineTex);
+        tiles[6][14] = new Mine(14, 6, true, Direction.EAST, mineTex);
+        tiles[5][16] = new Factory(16, 5, true, Direction.WEST, factoryTex);
         
-        tiles[15][14] = new Stop(14, 15, true, Direction.NORTH);   // Budai megálló
-        tiles[15][23] = new Stop(23, 15, true, Direction.NORTH);   // Pesti megálló
+        // Dunántúli ipar: a vízszintes út (15-ös sor) mellé a 14. és 16. sorba
+        tiles[14][8] = new Factory(8, 14, true, Direction.SOUTH, factoryTex);
+        tiles[16][10] = new Factory(10, 16, true, Direction.NORTH, factoryTex);
+
+        // 4. MEZŐGAZDASÁG (Farmok az Alföldön, az út mentén)
+        // A függőleges út (15. oszlop) keleti oldalára sorakoztatva
+        for (int r = 20; r < 35; r += 3) {
+            tiles[r][16] = new Farm(16, r, true, Direction.WEST, farmTex);
+        }
+
+        // 5. VÍZRAJZ (Duna, Tisza, Balaton - Vigyázva, hogy ne töröljük az utat)
+        // DUNA
+        for (int r = 0; r < ROWS; r++) {
+            int c = (r < 15) ? 18 : 20;
+            if (!(tiles[r][c] instanceof Road || tiles[r][c] instanceof BridgeType1)) {
+                tiles[r][c] = new Water(c, r, false, Direction.NORTH);
+                tiles[r][c+1] = new Water(c+1, r, false, Direction.NORTH);
+            }
+        }
+
+        // TISZA
+        for (int r = 0; r < ROWS; r++) {
+            int c = 32 + (int)(Math.sin(r * 0.3f) * 2); 
+            if (!(tiles[r][c] instanceof Road)) {
+                tiles[r][c] = new Water(c, r, false, Direction.NORTH);
+            }
+        }
+
+        // BALATON
+        for (int r = 22; r <= 26; r++) {
+            for (int c = 6; c <= 13; c++) {
+                if (!(tiles[r][c] instanceof Road)) {
+                    tiles[r][c] = new Water(c, r, false, Direction.NORTH);
+                }
+            }
+        }
+
+        // 6. ERDŐK (Dekoráció a szabad helyekre)
+        for (int i = 0; i < 15; i++) {
+            int bakony_Y = 5 + rnd.nextInt(5);
+            int bakony_X = 25 + rnd.nextInt(5);
+            if (tiles[bakony_Y][bakony_X] instanceof Grass) {
+                tiles[bakony_Y][bakony_X] = new Forest(bakony_X, bakony_Y, true, 5, Direction.NORTH);
+            }
+        }
+
+        // 7. GARÁZSOK ÉS MEGÁLLÓK (Az út mellett)
+        tiles[16][12] = new Garage(12, 16, false, Direction.EAST); 
+        tiles[16][26] = new Garage(26, 16, false, Direction.WEST); 
         
-        tiles[35][15] = new Stop(15, 35, true, Direction.NORTH);   // Déli megálló
-        tiles[5][15] = new Stop(15, 5, true, Direction.NORTH);     // Északi megálló
-    }
-
-    public ArrayList<Vector2> getCustomBusPath() {
-        ArrayList<Vector2> path = new ArrayList<>();
-        addPathPoint(path, 4, 9);
-        addPathPoint(path, 4, 8);
-        addPathPoint(path, 4, 7);
-        addPathPoint(path, 4, 6);
-        addPathPoint(path, 4, 5);
-        addPathPoint(path, 4, 4);
-        addPathPoint(path, 5, 4);
-        addPathPoint(path, 6, 4);
-        addPathPoint(path, 7, 4);
-        addPathPoint(path, 8, 4);
-        addPathPoint(path, 9, 4);
-        addPathPoint(path, 10, 4);
-        addPathPoint(path, 11, 4);
-        addPathPoint(path, 11, 5);
-        addPathPoint(path, 11, 6);
-        addPathPoint(path, 11, 7);
-        addPathPoint(path, 11, 8);
-        addPathPoint(path, 11, 9);
-        addPathPoint(path, 10, 9);
-        addPathPoint(path, 9, 9);
-        addPathPoint(path, 8, 9);
-        addPathPoint(path, 7, 9);
-        addPathPoint(path, 6, 9);
-        addPathPoint(path, 5, 9);
-        addPathPoint(path, 4, 9);
-        return path;
-    }
-
-    private void addPathPoint(ArrayList<Vector2> path, int col, int row) {
-        float centerX = col * TILE_SIZE + TILE_SIZE/4f;
-        float centerY = row * TILE_SIZE + TILE_SIZE/4f;
-        path.add(new Vector2(centerX, centerY));
+        // 5 megálló az út mellett
+        tiles[14][8] = new Stop(8, 14, true, Direction.NORTH);     // vízszintes út felett, 8-as X
+        tiles[17][14] = new Stop(14, 17, true, Direction.NORTH);   // függőleges út alatt, 15-ös Y
+        tiles[14][25] = new Stop(25, 14, true, Direction.NORTH);   // vízszintes út felett, 25-ös X
+        tiles[14][32] = new Stop(32, 14, true, Direction.NORTH);   // vízszintes út felett, 32-es X
+        tiles[16][35] = new Stop(35, 16, true, Direction.NORTH);   // függőleges út alatt, 35-ös X
     }
 
     public void render(SpriteBatch batch, ShapeRenderer shapeRenderer, OrthographicCamera camera, float tileSize) {
