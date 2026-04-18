@@ -38,9 +38,9 @@ public class PlacementManager {
         ghostRoad = new Texture("road.png");
         ghostStop = new Texture("stop.png");
         ghostGarage = new Texture("garage.png");
-        ghostBridge1 = new Texture("bridge1.png");
-        ghostBridge2 = new Texture("bridge.png");
-        ghostBridge3 = new Texture("bridge.png");
+        ghostBridge1 = new Texture("bridge1-placeholder.png");
+        ghostBridge2 = new Texture("bridge2-placeholder.png");
+        ghostBridge3 = new Texture("bridge3-placeholder.png");
     }
 
     public void setMode(PlacementMode mode) {

@@ -149,7 +149,7 @@ public class Map {
         int bpCol = 18;
         for (int c = 12; c <= 26; c++) {
             if (c == 18 || c == 19 || c == 20 || c == 21) {
-                tiles[bpRow][c] = new BridgeType1(c, bpRow, true, Direction.EAST); // HÍD a Dunán
+                tiles[bpRow][c] = new BridgeType3(c, bpRow, true, Direction.NORTH); // HÍD a Dunán
             } else {
                 tiles[bpRow][c] = new Road(c, bpRow, true, Direction.EAST, roadTex);
             }

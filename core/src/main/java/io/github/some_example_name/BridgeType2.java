@@ -12,7 +12,7 @@ public class BridgeType2 extends Bridge {
 
     public BridgeType2(int x, int y, boolean editable, Direction dir) {
         super(x, y, editable, dir);
-        bridge = new Texture("bridge.png");
+        bridge = new Texture("bridge2-placeholder.png");
     }
 
     @Override
