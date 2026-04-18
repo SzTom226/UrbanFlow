@@ -41,6 +41,7 @@ public class Map {
         tiles = new Tile[ROWS][COLS];
         Road.loadTextures();
         generateRandomMap();
+        updateAllRoadVariants();
         this.gameState = GameState.RUNNING;
     }
 
@@ -199,7 +200,7 @@ public class Map {
         // Vízszintes főút (M0-ás tengely a 15. sorban)
         for (int c = 0; c < COLS; c++) {
             if (c >= 18 && c <= 21) {
-                tiles[15][c] = new BridgeType1(c, 15, true, Direction.EAST); // Duna-híd
+                tiles[15][c] = new BridgeType3(c, 15, true, Direction.NORTH); // Duna-híd
             } else {
                 tiles[15][c] = new Road(c, 15, true, Direction.EAST, roadTex);
             }
@@ -232,7 +233,7 @@ public class Map {
         // DUNA
         for (int r = 0; r < ROWS; r++) {
             int c = (r < 15) ? 18 : 20;
-            if (!(tiles[r][c] instanceof Road || tiles[r][c] instanceof BridgeType1)) {
+            if (!(tiles[r][c] instanceof Road || tiles[r][c] instanceof Bridge)) {
                 tiles[r][c] = new Water(c, r, false, Direction.NORTH);
                 tiles[r][c+1] = new Water(c+1, r, false, Direction.NORTH);
             }
@@ -359,6 +360,14 @@ public class Map {
                 return countConnectedBridges(col, row, mode) < maxDist;
             default:
                 return false;
+        }
+    }
+
+    private void updateAllRoadVariants() {
+        for (int row = 0; row < ROWS; row++) {
+            for (int col = 0; col < COLS; col++) {
+                updateRoadVariant(col, row);
+            }
         }
     }
 
