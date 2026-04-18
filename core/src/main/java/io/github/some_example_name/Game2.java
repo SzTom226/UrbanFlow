@@ -51,7 +51,7 @@ public class Game2 {
         map = new Map(); 
         player = new Player(0, 0, playerName, this, initialMoney);
         gameState = GameState.RUNNING;
-        placementManager = new PlacementManager(map, player);
+        placementManager = new PlacementManager(map, player, camera);
         minimap = new Minimap();
         
         float initialVisibleTiles = 15f; 

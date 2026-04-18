@@ -3,8 +3,11 @@ package io.github.some_example_name;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.math.Vector3;
+
 import java.util.ArrayList;
 
 public class PlacementManager {
@@ -31,16 +34,18 @@ public class PlacementManager {
     private final ArrayList<PlacementAction> undoStack = new ArrayList<>();
     private final ArrayList<PlacementAction> redoStack = new ArrayList<>();
     private static final int MAX_HISTORY = 3;
+    private OrthographicCamera camera;
 
-    public PlacementManager(Map map, Player player) {
+    public PlacementManager(Map map, Player player, OrthographicCamera camera) {
         this.map = map;
         this.player = player;
+        this.camera = camera;
         ghostRoad = new Texture("road.png");
         ghostStop = new Texture("stop.png");
         ghostGarage = new Texture("garage.png");
-        ghostBridge1 = new Texture("bridge1.png");
-        ghostBridge2 = new Texture("bridge.png");
-        ghostBridge3 = new Texture("bridge.png");
+        ghostBridge1 = new Texture("bridge1-placeholder.png");
+        ghostBridge2 = new Texture("bridge2-placeholder.png");
+        ghostBridge3 = new Texture("bridge3-placeholder.png");
     }
 
     public void setMode(PlacementMode mode) {
@@ -105,8 +110,8 @@ public class PlacementManager {
 
         if (col < 0 || col >= Map.COLS || row < 0 || row >= Map.ROWS) return;
 
-        float screenX = offsetX + col * tileSize;
-        float screenY = offsetY + row * tileSize;
+        float screenX = col * tileSize;
+        float screenY = row * tileSize;
 
         batch.setColor(1, 1, 1, 0.5f);
 
@@ -284,10 +289,9 @@ public class PlacementManager {
     }
 
     private int[] getMouseTilePos(int offsetX, int offsetY, float tileSize) {
-        int mouseX = Gdx.input.getX();
-        int mouseY = Gdx.graphics.getHeight() - Gdx.input.getY();
-        int col = (int) ((mouseX - offsetX) / tileSize);
-        int row = (int) ((mouseY - offsetY) / tileSize);
+        Vector3 worldPos = camera.unproject(new Vector3(Gdx.input.getX(), Gdx.input.getY(), 0));
+        int col = (int) (worldPos.x / tileSize);
+        int row = (int) (worldPos.y / tileSize);
         return new int[]{col, row};
     }
 

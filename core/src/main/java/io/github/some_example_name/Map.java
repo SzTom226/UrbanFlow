@@ -269,51 +269,10 @@ public class Map {
         
         // 5 megálló az út mellett
         tiles[14][8] = new Stop(8, 14, true, Direction.NORTH);     // vízszintes út felett, 8-as X
-        tiles[17][16] = new Stop(16, 17, true, Direction.NORTH);   // függőleges út alatt, 15-ös X
+        tiles[17][14] = new Stop(14, 17, true, Direction.NORTH);   // függőleges út alatt, 15-ös Y
         tiles[14][25] = new Stop(25, 14, true, Direction.NORTH);   // vízszintes út felett, 25-ös X
         tiles[14][32] = new Stop(32, 14, true, Direction.NORTH);   // vízszintes út felett, 32-es X
-        tiles[16][35] = new Stop(35, 16, true, Direction.NORTH);   // függőleges út alatt, 35-ös Y
-    }
-
-    public ArrayList<Vector2> getCustomBusPath() {
-        ArrayList<Tile> stops = getStops();
-        if (stops.size() >= 3) {
-            return buildRouteThroughStops(stops.get(0), stops.get(1), stops.get(2), stops.get(0));
-        }
-
-        ArrayList<Vector2> path = new ArrayList<>();
-        addPathPoint(path, 4, 9);
-        addPathPoint(path, 4, 8);
-        addPathPoint(path, 4, 7);
-        addPathPoint(path, 4, 6);
-        addPathPoint(path, 4, 5);
-        addPathPoint(path, 4, 4);
-        addPathPoint(path, 5, 4);
-        addPathPoint(path, 6, 4);
-        addPathPoint(path, 7, 4);
-        addPathPoint(path, 8, 4);
-        addPathPoint(path, 9, 4);
-        addPathPoint(path, 10, 4);
-        addPathPoint(path, 11, 4);
-        addPathPoint(path, 11, 5);
-        addPathPoint(path, 11, 6);
-        addPathPoint(path, 11, 7);
-        addPathPoint(path, 11, 8);
-        addPathPoint(path, 11, 9);
-        addPathPoint(path, 10, 9);
-        addPathPoint(path, 9, 9);
-        addPathPoint(path, 8, 9);
-        addPathPoint(path, 7, 9);
-        addPathPoint(path, 6, 9);
-        addPathPoint(path, 5, 9);
-        addPathPoint(path, 4, 9);
-        return path;
-    }
-
-    private void addPathPoint(ArrayList<Vector2> path, int col, int row) {
-        float centerX = col * TILE_SIZE + TILE_SIZE/4f;
-        float centerY = row * TILE_SIZE + TILE_SIZE/4f;
-        path.add(new Vector2(centerX, centerY));
+        tiles[16][35] = new Stop(35, 16, true, Direction.NORTH);   // függőleges út alatt, 35-ös X
     }
 
     public void render(SpriteBatch batch, ShapeRenderer shapeRenderer, OrthographicCamera camera, float tileSize) {
@@ -377,14 +336,65 @@ public class Map {
             case GARAGE:
                 if (!(current instanceof Grass || current instanceof Forest)) return false;
                 return hasRoadNeighbour(col, row);
-            case BRIDGE1:
+           case BRIDGE1:
             case BRIDGE2:
             case BRIDGE3:
                 if (!(current instanceof Water)) return false;
-                return hasBridgeNeighbour(col, row) || hasRoadNeighbour(col, row);
+                if (!hasBridgeNeighbour(col, row) && !hasRoadNeighbour(col, row)) return false;
+
+                // Ha van szomszédos híd, de nem ugyanolyan típusú, tiltjuk
+                if (hasBridgeNeighbour(col, row) && !hasSameBridgeTypeNeighbour(col, row, mode)) return false;
+
+                // Maximális hossz ellenőrzése
+                int maxDist = (mode == PlacementMode.BRIDGE1) ? 3
+                            : (mode == PlacementMode.BRIDGE2) ? 7
+                            : 15;
+                return countConnectedBridges(col, row, mode) < maxDist;
             default:
                 return false;
         }
+    }
+
+    public int countConnectedBridges(int col, int row, PlacementMode mode) {
+        // Meghatározzuk a lerakandó híd típusát
+        Class<? extends Bridge> bridgeClass;
+        if (mode == PlacementMode.BRIDGE1) bridgeClass = BridgeType1.class;
+        else if (mode == PlacementMode.BRIDGE2) bridgeClass = BridgeType2.class;
+        else bridgeClass = BridgeType3.class;
+
+        int count = 0;
+        int[][] directions = {{0, 1}, {0, -1}, {1, 0}, {-1, 0}};
+        for (int[] dir : directions) {
+            int c = col + dir[0];
+            int r = row + dir[1];
+            while (c >= 0 && c < COLS && r >= 0 && r < ROWS) {
+                Tile t = tiles[r][c];
+                if (bridgeClass.isInstance(t)) {
+                    // Csak az azonos típusú hidakat számoljuk
+                    count++;
+                    c += dir[0];
+                    r += dir[1];
+                } else {
+                    break;
+                }
+            }
+        }
+        return count;
+    }
+
+    public boolean hasSameBridgeTypeNeighbour(int col, int row, PlacementMode mode) {
+        Class<? extends Bridge> bridgeClass;
+        if (mode == PlacementMode.BRIDGE1) bridgeClass = BridgeType1.class;
+        else if (mode == PlacementMode.BRIDGE2) bridgeClass = BridgeType2.class;
+        else bridgeClass = BridgeType3.class;
+
+        int[][] neighbours = {{col, row + 1}, {col, row - 1}, {col - 1, row}, {col + 1, row}};
+        for (int[] n : neighbours) {
+            int nCol = n[0]; int nRow = n[1];
+            if (nCol < 0 || nCol >= COLS || nRow < 0 || nRow >= ROWS) continue;
+            if (bridgeClass.isInstance(tiles[nRow][nCol])) return true;
+        }
+        return false;
     }
 
     public boolean hasRoadNeighbour(int col, int row) {
