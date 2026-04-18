@@ -73,10 +73,10 @@ public class Game2 {
 
 
         // Game2.java részlet
-    this.garageScreen = new GarageScreen(hud.getSkin(), this.player, () -> {
-        this.resumeGame(); // Ha bezárjuk a garázst, folytatódik a játék
-        setupInput();      // És visszaadjuk az irányítást a térképnek
-    });
+        this.garageScreen = new GarageScreen(hud.getSkin(), this.player, () -> {
+            this.resumeGame(); // Ha bezárjuk a garázst, folytatódik a játék
+            setupInput();      // És visszaadjuk az irányítást a térképnek
+        });
 
         setupInput(); // Bemenet visszaadása a térképnek
     }
@@ -98,6 +98,8 @@ public class Game2 {
         inputMux.addProcessor(new InputAdapter() {
             @Override
             public boolean touchDown(int screenX, int screenY, int pointer, int button) {
+                if (gameState == GameState.PAUSED && hud.getActiveModel() != Hud.ActiveModel.PAUSE_CLICKED) return false;
+                
                 System.out.println("Kattintas tortent: " + screenX + ", " + screenY);
 
                 if (minimap.isClicked(screenX, screenY)) {
@@ -128,6 +130,7 @@ public class Game2 {
 
             @Override
             public boolean touchDragged(int screenX, int screenY, int pointer) {
+                if (gameState == GameState.PAUSED && hud.getActiveModel() != Hud.ActiveModel.PAUSE_CLICKED) return false;
 
                 if (minimap.isClicked(screenX, screenY)) {
                     Vector2 target = minimap.getMapPositionFromClick(screenX, screenY);
@@ -150,6 +153,8 @@ public class Game2 {
 
             @Override
             public boolean scrolled(float amountX, float amountY) {
+                if (gameState == GameState.PAUSED && hud.getActiveModel() != Hud.ActiveModel.PAUSE_CLICKED) return false;
+
                 camera.zoom += amountY * ZOOM_STEP;
                 applyZoomConstraints();
                 return true;
@@ -164,7 +169,9 @@ public class Game2 {
 
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
-        placementManager.renderGhost(batch, 0, 0, Map.TILE_SIZE);
+        if (gameState == GameState.RUNNING || hud.getActiveModel() == Hud.ActiveModel.PAUSE_CLICKED) {
+            placementManager.renderGhost(batch, 0, 0, Map.TILE_SIZE);
+        }
         batch.end();
 
         // 2. MINIMAP RAJZOLÁSA
@@ -185,7 +192,10 @@ public class Game2 {
     }
     
     public void act(float delta) {
-        placementManager.handleInput(0, 0, Map.TILE_SIZE); // Építkezés input mindig működjön
+        if (gameState == GameState.RUNNING || hud.getActiveModel() == Hud.ActiveModel.PAUSE_CLICKED) {
+            placementManager.handleInput(0, 0, Map.TILE_SIZE); 
+        }
+        
         if (gameState == GameState.RUNNING) {
             float gameSpeed = hud.getGameSpeed();
             map.update(delta * gameSpeed); // Erdőterjedés a módosított delta-val
@@ -237,6 +247,7 @@ public class Game2 {
         save.money = player.getMoney();
         save.currentYear = hud.getGameYear();
         save.currentMonth = hud.getGameMonth();
+        save.currentDay = hud.getGameDay();
 
         // 2. Mezők mentése
         for (Tile[] row : this.map.getAllTiles()) {
@@ -287,10 +298,10 @@ public class Game2 {
         this.player.getWallet().addIncome(save.money - this.player.getMoney());
 
         // 2. Dátum visszaállítása a HUD-on
-        if (save.currentYear > 0 && save.currentMonth > 0) {
-            this.hud.setGameDate(save.currentYear, save.currentMonth, 1);
+        if (save.currentYear > 0 && save.currentMonth > 0 && save.currentDay > 0) {
+            this.hud.setGameDate(save.currentYear, save.currentMonth, save.currentDay);
         } else {
-            this.hud.setGameDate(2026, 1, 1); // Alapértelmezett kezdődátum
+            this.hud.setGameDate(2026, 4, 1); // Alapértelmezett kezdődátum régi mentés esetén
         }
 
         // 3. Térkép alaphelyzetbe állítása (Minden mező legyen fű, mielőtt rátöltjük a mentést)

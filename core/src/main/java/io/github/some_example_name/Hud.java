@@ -34,11 +34,13 @@ import java.time.format.DateTimeFormatter;
 public class Hud {
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy.MM.dd");
 
-    private enum ActiveModel {
+    public enum ActiveModel {
         NONE,
         DEVELOPMENT,
         PAUSE,
-        SETTINGS // ÚJ állapot a beállításoknak
+        PAUSE_CLICKED,
+        SETTINGS,
+        CONFIRM_EXIT
     }
 
     private final Stage stage;
@@ -58,12 +60,25 @@ public class Hud {
     // Táblázatok a felugró ablak dinamikus tartalmához
     private final Table dialogTable;
     private final Table pauseActionTable;
+    private final Table pauseInfoTable;
     private final Table devActionTable;
     private final Table settingsTable;
     private final Table settingsActionTable;
+
+    // Táblázat és változók a megerősítő ablakhoz
+    private final Table confirmTable;
+    private final Label confirmMessageLabel;
+    private Runnable pendingExitAction; // Eltárolja a futtatandó parancsot (pl. kilépés)
+    private ActiveModel previousModel = ActiveModel.NONE; // Visszalépéshez
+
+    // Címkék a szünet menü adataihoz
+    private final Label pauseNameLabel;
+    private final Label pauseMoneyLabel;
+    private final Label pauseDateLabel;
     
     private final Table modalOverlay;
     private final Table modalRoot;
+    private final Table bottomHud;
     private final Label fpsLabel;
     private boolean modalVisible;
     private ActiveModel activeModel;
@@ -203,7 +218,7 @@ public class Hud {
         stage.addActor(topHud);
 
         // --- Alsó HUD tábla ---
-        Table bottomHud = new Table();
+        bottomHud = new Table();
         bottomHud.setPosition(0, 0);
         bottomHud.setWidth(width);
         bottomHud.setHeight(175); 
@@ -292,6 +307,19 @@ public class Hud {
         
         modalTitleLabel = new Label("", skin, "modal-title");
         modalContentLabel = new Label("FEJLESZTÉS ALATT!", skin, "modal-warning");
+
+        // --- SZÜNET MENÜ INFORMÁCIÓK ---
+        pauseInfoTable = new Table();
+        pauseNameLabel = new Label("", skin, "modal-text");
+        pauseMoneyLabel = new Label("", skin, "modal-text");
+        pauseDateLabel = new Label("", skin, "modal-text");
+
+        pauseInfoTable.add(new Label("Játékállás neve:", skin, "modal-text")).left().padRight(20).padBottom(15);
+        pauseInfoTable.add(pauseNameLabel).left().padBottom(15).row();
+        pauseInfoTable.add(new Label("Jelenlegi töke:", skin, "modal-text")).left().padRight(20).padBottom(15);
+        pauseInfoTable.add(pauseMoneyLabel).left().padBottom(15).row();
+        pauseInfoTable.add(new Label("Jelenlegi dátum:", skin, "modal-text")).left().padRight(20).padBottom(25);
+        pauseInfoTable.add(pauseDateLabel).left().padBottom(25).row();
         
         // Gombok a Szünet menühöz
         pauseActionTable = new Table();
@@ -331,6 +359,19 @@ public class Hud {
         settingsActionTable.add(btnSettingsSave).width(160).height(48).padRight(10);
         settingsActionTable.add(btnSettingsClose).width(160).height(48);
 
+        // --- MEGERŐSÍTŐ ABLAK (CONFIRM EXIT) TARTALMA ---
+        confirmTable = new Table();
+        confirmMessageLabel = new Label("", skin, "modal-text");
+        
+        TextButton btnConfirmSaveExit = new TextButton("MENTÉS ÉS KILÉPÉS", skin);
+        TextButton btnConfirmExit = new TextButton("KILÉPÉS MENTÉS NÉLKÜL", skin);
+        TextButton btnConfirmCancel = new TextButton("MÉGSE", skin);
+
+        confirmTable.add(confirmMessageLabel).colspan(3).center().padBottom(30).row();
+        confirmTable.add(btnConfirmSaveExit).width(240).height(48).padRight(10);
+        confirmTable.add(btnConfirmExit).width(260).height(48).padRight(10);
+        confirmTable.add(btnConfirmCancel).width(150).height(48).row();
+
         borderTable.add(dialogTable);
         modalRoot.add(borderTable).center();
 
@@ -347,6 +388,7 @@ public class Hud {
             @Override public void clicked(InputEvent event, float x, float y) {
                 if (onPauseRequested != null) {
                     setPaused(true);
+                    activeModel = ActiveModel.PAUSE_CLICKED;
                     onPauseRequested.run();
                 }
             }
@@ -355,6 +397,7 @@ public class Hud {
         btnPlay.addListener(new ClickListener() {
             @Override public void clicked(InputEvent event, float x, float y) {
                 setGameSpeed(1.0f); setPaused(false);
+                activeModel = ActiveModel.NONE;
                 if (onResumeRequested != null) onResumeRequested.run();
             }
         });
@@ -362,6 +405,7 @@ public class Hud {
         btnDoubleSpeed.addListener(new ClickListener() {
             @Override public void clicked(InputEvent event, float x, float y) {
                 setGameSpeed(2.0f);
+                activeModel = ActiveModel.NONE;
                 if (paused) { setPaused(false); if (onResumeRequested != null) onResumeRequested.run(); }
             }
         });
@@ -369,6 +413,7 @@ public class Hud {
         btnQuadSpeed.addListener(new ClickListener() {
             @Override public void clicked(InputEvent event, float x, float y) {
                 setGameSpeed(4.0f);
+                activeModel = ActiveModel.NONE;
                 if (paused) { setPaused(false); if (onResumeRequested != null) onResumeRequested.run(); }
             }
         });
@@ -383,7 +428,7 @@ public class Hud {
             }
         });
 
-        // --- ÚJ: A HUD BEÁLLÍTÁSOK GOMBJA ---
+        // --- A HUD BEÁLLÍTÁSOK GOMBJA ---
         btnSettings.addListener(new ClickListener() {
             @Override public void clicked(InputEvent event, float x, float y) {
                 showModal("BEÁLLÍTÁSOK", ActiveModel.SETTINGS);
@@ -392,19 +437,28 @@ public class Hud {
 
         btnMainMenu.addListener(new ClickListener() {
             @Override public void clicked(InputEvent event, float x, float y) {
-                if (onMainMenuClick != null) onMainMenuClick.run();
+                showExitConfirmation("Biztosan kilépsz a fömenübe?", () -> {
+                    hideActiveModal(false);
+                    if (onMainMenuClick != null) onMainMenuClick.run();
+                });
             }
         });
         
         btnExit.addListener(new ClickListener() {
-            @Override public void clicked(InputEvent event, float x, float y) { Gdx.app.exit(); }
+            @Override public void clicked(InputEvent event, float x, float y) {
+                showExitConfirmation("Biztosan teljesen kilépsz a játékból?", () -> {
+                    Gdx.app.exit();
+                });
+            }
         });
 
         // --- MODAL GOMB ESEMÉNYEK ---
         btnPauseMainMenu.addListener(new ClickListener() {
             @Override public void clicked(InputEvent event, float x, float y) {
-                hideActiveModal(false);
-                if (onMainMenuClick != null) onMainMenuClick.run();
+                showExitConfirmation("Biztosan kilépsz a fömenübe?", () -> {
+                    hideActiveModal(false);
+                    if (onMainMenuClick != null) onMainMenuClick.run();
+                });
             }
         });
 
@@ -414,6 +468,33 @@ public class Hud {
         
         btnDevBack.addListener(new ClickListener() {
             @Override public void clicked(InputEvent event, float x, float y) { hideActiveModal(true); }
+        });
+
+        // --- MEGERŐSÍTŐ ABLAK GOMBJAI ---
+        btnConfirmSaveExit.addListener(new ClickListener() {
+            @Override public void clicked(InputEvent event, float x, float y) {
+                if (onSaveRequested != null) onSaveRequested.run();
+                if (pendingExitAction != null) pendingExitAction.run();
+            }
+        });
+
+        btnConfirmExit.addListener(new ClickListener() {
+            @Override public void clicked(InputEvent event, float x, float y) {
+                if (pendingExitAction != null) pendingExitAction.run();
+            }
+        });
+
+        btnConfirmCancel.addListener(new ClickListener() {
+            @Override public void clicked(InputEvent event, float x, float y) {
+                // Visszaállítjuk azt az ablakot, amiből megnyitották a kilépést
+                if (previousModel == ActiveModel.PAUSE) {
+                    showPauseMenuModal();
+                } else if (previousModel == ActiveModel.SETTINGS) {
+                    showModal("BEÁLLÍTÁSOK", ActiveModel.SETTINGS);
+                } else {
+                    hideActiveModal(true); // Ha csak simán játék közben nyomták meg
+                }
+            }
         });
 
         // --- BEÁLLÍTÁSOK ESEMÉNYEK ---
@@ -491,7 +572,7 @@ public class Hud {
         fpsLabel.setText("FPS: " + Gdx.graphics.getFramesPerSecond());
         moneyLabel.setText("Töke: " + player.getMoney() + " HUF");
 
-        if (!modalVisible) {
+        if (!modalVisible && !paused) {
             timeAccumulator += delta * gameSpeedMultiplier; 
             if (timeAccumulator >= DAY_INTERVAL) {
                 gameDate = gameDate.plusDays(1); 
@@ -519,11 +600,22 @@ public class Hud {
     private void showDevelopmentModal(String title) { showModal(title, ActiveModel.DEVELOPMENT); }
     private void showPauseMenuModal() { showModal("SZÜNET", ActiveModel.PAUSE); }
 
-    // --- ÚJ: DINAMIKUS ABLAK FELÉPÍTÉS ---
-    private void showModal(String title, ActiveModel type) {
-        if (modalVisible) return;
+    // --- Metódus a megerősítő ablak hívásához bárhonnan ---
+    private void showExitConfirmation(String message, Runnable exitAction) {
+        this.pendingExitAction = exitAction;
+        this.previousModel = this.activeModel; // Eltároljuk, honnan kattintottak rá
         
-        wasPausedBeforeModal = paused;
+        confirmMessageLabel.setText(message);
+        showModal("KILÉPÉS", ActiveModel.CONFIRM_EXIT);
+    }
+
+    // --- DINAMIKUS ABLAK FELÉPÍTÉS ---
+    private void showModal(String title, ActiveModel type) {
+        if (modalVisible && activeModel == type) return; 
+        
+        if (!modalVisible) {
+            wasPausedBeforeModal = paused;
+        }
         activeModel = type;
         modalTitleLabel.setText(title);
         
@@ -532,6 +624,11 @@ public class Hud {
         dialogTable.add(modalTitleLabel).center().padBottom(30).row();
         
         if (type == ActiveModel.PAUSE) {
+            // Adatok frissítése minden megnyitáskor
+            pauseNameLabel.setText(player.name != null ? player.name : "Ismeretlen");
+            pauseMoneyLabel.setText(player.getMoney() + " HUF");
+            pauseDateLabel.setText(gameDate.format(DATE_FORMATTER));
+            dialogTable.add(pauseInfoTable).center().padBottom(20).row();
             dialogTable.add(pauseActionTable).center();
         } else if (type == ActiveModel.DEVELOPMENT) {
             dialogTable.add(modalContentLabel).center().padBottom(30).row();
@@ -540,11 +637,15 @@ public class Hud {
             loadSettings(); // Mindig a friss értéket húzzuk be
             dialogTable.add(settingsTable).center().padBottom(30).row();
             dialogTable.add(settingsActionTable).center();
+        } else if (type == ActiveModel.CONFIRM_EXIT) {
+            dialogTable.add(confirmTable).center();
         }
 
         modalVisible = true;
         modalOverlay.setVisible(true);
         modalRoot.setVisible(true);
+
+        bottomHud.setTouchable(Touchable.disabled);
         
         // Minden felugró ablaknál szüneteltetjük a játékot
         setPaused(true);
@@ -553,13 +654,16 @@ public class Hud {
 
     private void hideActiveModal(boolean resumeGame) {
         if (!modalVisible) return;
-        activeModel = ActiveModel.NONE;
         modalVisible = false;
         modalOverlay.setVisible(false);
         modalRoot.setVisible(false);
+        bottomHud.setTouchable(Touchable.enabled);
         if (resumeGame) {
             setPaused(false);
+            activeModel = ActiveModel.NONE;
             if (onResumeRequested != null) onResumeRequested.run();
+        } else {
+            activeModel = paused ? ActiveModel.PAUSE_CLICKED : ActiveModel.NONE;
         }
     }
 
@@ -609,5 +713,6 @@ public class Hud {
     public int getGameYear() { return gameDate.getYear(); }
     public int getGameMonth() { return gameDate.getMonthValue(); }
     public int getGameDay() { return gameDate.getDayOfMonth(); }
+    public ActiveModel getActiveModel() { return activeModel; }
     public void setGameDate(int year, int month, int day) { this.gameDate = java.time.LocalDate.of(year, month, day); }
 }
