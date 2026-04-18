@@ -67,11 +67,11 @@ public class PlacementManager {
         }
 
         if (Gdx.input.isKeyJustPressed(Input.Keys.D)) {
-            direction = direction.rotateClockwise();
+            direction = direction.rotateClockwise().rotateClockwise().rotateClockwise();
         }
 
         if (Gdx.input.isKeyJustPressed(Input.Keys.A)) {
-            direction = direction.rotateClockwise().rotateClockwise().rotateClockwise();
+            direction = direction.rotateClockwise();
         }
 
         // Q / E – váltás a lerakható típusok között

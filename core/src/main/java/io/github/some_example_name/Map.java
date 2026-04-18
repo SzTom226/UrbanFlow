@@ -26,6 +26,7 @@ public class Map {
 
     public Map() {
         tiles = new Tile[ROWS][COLS];
+        Road.loadTextures();
         generateRandomMap();
         this.gameState = GameState.RUNNING;
     }
@@ -257,8 +258,14 @@ public class Map {
 
     public void placeTile(int col, int row, Tile tile) {
         if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return;
-        //tiles[row][col].dispose();
         tiles[row][col] = tile;
+
+        // Az újonnan lerakott tile és 4 szomszédja frissül
+        updateRoadVariant(col, row);
+        updateRoadVariant(col, row + 1);
+        updateRoadVariant(col, row - 1);
+        updateRoadVariant(col + 1, row);
+        updateRoadVariant(col - 1, row);
     }
 
     public boolean canPlaceTile(int col, int row, PlacementMode mode) {
@@ -287,6 +294,75 @@ public class Map {
             default:
                 return false;
         }
+    }
+
+    private void updateRoadVariant(int col, int row) {
+        if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return;
+        if (!(tiles[row][col] instanceof Road)) return;
+
+        Road road = (Road) tiles[row][col];
+
+        boolean north = isRoadOrBridge(col, row + 1);
+        boolean south = isRoadOrBridge(col, row - 1);
+        boolean east  = isRoadOrBridge(col + 1, row);
+        boolean west  = isRoadOrBridge(col - 1, row);
+
+        int connections = (north ? 1 : 0) + (south ? 1 : 0)
+                        + (east  ? 1 : 0) + (west  ? 1 : 0);
+
+        RoadVariant variant;
+        Direction dir;
+
+        switch (connections) {
+            case 4:
+                variant = RoadVariant.CROSS;
+                dir = Direction.NORTH;
+                break;
+
+            case 3:
+                variant = RoadVariant.T_JUNCTION;
+                if      (!north) dir = Direction.NORTH;
+                else if (!east)  dir = Direction.WEST;
+                else if (!south) dir = Direction.SOUTH;
+                else             dir = Direction.EAST;
+                break;
+
+            case 2:
+                if (north && south) {
+                    variant = RoadVariant.STRAIGHT; dir = Direction.NORTH;
+                } else if (east && west) {
+                    variant = RoadVariant.STRAIGHT; dir = Direction.EAST;
+                } else if (north && east) {
+                    variant = RoadVariant.TURN; dir = Direction.EAST;
+                } else if (east && south) {
+                    variant = RoadVariant.TURN; dir = Direction.NORTH;
+                } else if (south && west) {
+                    variant = RoadVariant.TURN; dir = Direction.WEST;
+                } else if (west && north) {
+                    variant = RoadVariant.TURN; dir = Direction.SOUTH;
+                } else if (north && west) {
+                    variant = RoadVariant.TURN; dir = Direction.EAST;
+                } else if (west && south) {
+                    variant = RoadVariant.TURN; dir = Direction.EAST;
+                } else if (south && east) {
+                    variant = RoadVariant.TURN; dir = Direction.NORTH;
+                } else {
+                    variant = RoadVariant.TURN; dir = Direction.WEST;
+                }
+                break;
+
+            default:
+                variant = RoadVariant.STRAIGHT;
+                dir = road.getDirection();
+                break;
+        }
+
+        road.updateVariant(variant, dir);
+    }
+
+    private boolean isRoadOrBridge(int col, int row) {
+        if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return false;
+        return tiles[row][col] instanceof RoadType;
     }
 
     public int countConnectedBridges(int col, int row, PlacementMode mode) {
@@ -410,11 +486,10 @@ public class Map {
     }
 
     public void dispose() {
-        for (int row = 0; row < ROWS; row++) {
-            for (int col = 0; col < COLS; col++) {
+        Road.disposeTextures();
+        for (int row = 0; row < ROWS; row++)
+            for (int col = 0; col < COLS; col++)
                 tiles[row][col].dispose();
-            }
-        }
     }
 
     public void renderMinimap(SpriteBatch batch, float tileSize, float offsetX, float offsetY) {
