@@ -270,13 +270,19 @@ public class Map {
             case GARAGE:
                 if (!(current instanceof Grass || current instanceof Forest)) return false;
                 return hasRoadNeighbour(col, row);
-            case BRIDGE1:
+           case BRIDGE1:
             case BRIDGE2:
             case BRIDGE3:
                 if (!(current instanceof Water)) return false;
                 if (!hasBridgeNeighbour(col, row) && !hasRoadNeighbour(col, row)) return false;
 
-                int maxDist = (mode == PlacementMode.BRIDGE1) ? 3 : (mode == PlacementMode.BRIDGE2) ? 7 : 15;
+                // Ha van szomszédos híd, de nem ugyanolyan típusú, tiltjuk
+                if (hasBridgeNeighbour(col, row) && !hasSameBridgeTypeNeighbour(col, row, mode)) return false;
+
+                // Maximális hossz ellenőrzése
+                int maxDist = (mode == PlacementMode.BRIDGE1) ? 3
+                            : (mode == PlacementMode.BRIDGE2) ? 7
+                            : 15;
                 return countConnectedBridges(col, row, mode) < maxDist;
             default:
                 return false;
@@ -284,25 +290,45 @@ public class Map {
     }
 
     public int countConnectedBridges(int col, int row, PlacementMode mode) {
-        int count = 0;
+        // Meghatározzuk a lerakandó híd típusát
+        Class<? extends Bridge> bridgeClass;
+        if (mode == PlacementMode.BRIDGE1) bridgeClass = BridgeType1.class;
+        else if (mode == PlacementMode.BRIDGE2) bridgeClass = BridgeType2.class;
+        else bridgeClass = BridgeType3.class;
 
+        int count = 0;
         int[][] directions = {{0, 1}, {0, -1}, {1, 0}, {-1, 0}};
         for (int[] dir : directions) {
             int c = col + dir[0];
             int r = row + dir[1];
             while (c >= 0 && c < COLS && r >= 0 && r < ROWS) {
                 Tile t = tiles[r][c];
-                if (t instanceof Bridge) {
+                if (bridgeClass.isInstance(t)) {
+                    // Csak az azonos típusú hidakat számoljuk
                     count++;
                     c += dir[0];
                     r += dir[1];
-                }
-                else {
+                } else {
                     break;
                 }
             }
         }
         return count;
+    }
+
+    public boolean hasSameBridgeTypeNeighbour(int col, int row, PlacementMode mode) {
+        Class<? extends Bridge> bridgeClass;
+        if (mode == PlacementMode.BRIDGE1) bridgeClass = BridgeType1.class;
+        else if (mode == PlacementMode.BRIDGE2) bridgeClass = BridgeType2.class;
+        else bridgeClass = BridgeType3.class;
+
+        int[][] neighbours = {{col, row + 1}, {col, row - 1}, {col - 1, row}, {col + 1, row}};
+        for (int[] n : neighbours) {
+            int nCol = n[0]; int nRow = n[1];
+            if (nCol < 0 || nCol >= COLS || nRow < 0 || nRow >= ROWS) continue;
+            if (bridgeClass.isInstance(tiles[nRow][nCol])) return true;
+        }
+        return false;
     }
 
     public boolean hasRoadNeighbour(int col, int row) {
