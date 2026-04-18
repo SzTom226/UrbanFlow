@@ -20,7 +20,6 @@ public class Road extends RoadType {
 
     @Override
     public void dispose() {
-        road.dispose();
     }
 
     @Override

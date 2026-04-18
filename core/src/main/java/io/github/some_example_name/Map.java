@@ -133,7 +133,16 @@ public class Map {
         }
 
         // 7. ERDŐK (Bükk, Bakony)
-        
+        for (int i = 0; i < 15; i++) {
+            int bakony_Y = 5 + rnd.nextInt(5);
+            int bakony_X = 25 + rnd.nextInt(8);
+            int bukk_Y = 15 + rnd.nextInt(6);
+            int bukk_X = 5 + rnd.nextInt(6);
+            
+            tiles[bakony_Y][bakony_X] = new Forest(bakony_X, bakony_Y, true, 5, Direction.NORTH);
+            tiles[bukk_Y][bukk_X] = new Forest(bukk_X, bukk_Y, true, 5, Direction.NORTH);
+        }
+
         // 8. ÚTHÁLÓZAT ÉS HIDAK
         // M0-ás körgyűrű szerű központ (Budapestnél)
         int bpRow = 15;
@@ -162,13 +171,7 @@ public class Map {
         
         tiles[35][15] = new Stop(15, 35, true, Direction.NORTH);   // Déli megálló
         tiles[5][15] = new Stop(15, 5, true, Direction.NORTH);     // Északi megálló
-
-        tiles[1][10] = new Forest(1 , 10, true, 2, Direction.NORTH);
-        tiles[2][10] = new Forest(2 , 10, true, 2, Direction.NORTH);
-        tiles[20][10] = new Forest(20 , 10, true, 2, Direction.NORTH);
-        tiles[39][39] = new Forest( 39, 39, true, 2, Direction.NORTH);
     }
-
 
     public ArrayList<Vector2> getCustomBusPath() {
         ArrayList<Vector2> path = new ArrayList<>();

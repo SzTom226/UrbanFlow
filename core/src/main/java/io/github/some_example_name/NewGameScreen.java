@@ -106,9 +106,16 @@ public class NewGameScreen extends ScreenAdapter {
                     initialMoney = 0;
                 }
 
-                SpriteBatch batch = new SpriteBatch();
-                ShapeRenderer shapeRenderer = new ShapeRenderer();
-                Game2 game2 = new Game2(batch, shapeRenderer, playerName, initialMoney);
+                // Egyedi mentési fájlnév generálása
+                int i = 1;
+                while (Gdx.files.local("save_" + i + ".json").exists()) {
+                    i++;
+                }
+                String saveName = "save_" + i + ".json";
+
+                //Játék indítása a Main-ben már létező batch és shapeRenderer használatával
+                Game2 game2 = new Game2(game.batch, game.shapeRenderer, playerName, initialMoney, saveName);
+                game2.saveGame(); //Azonnali mentés az induláskor
                 game.setScreen(new GameScreen(game, game2)); // Tényleges játék indítása
             }
         });
