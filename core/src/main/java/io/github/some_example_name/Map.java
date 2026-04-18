@@ -274,10 +274,35 @@ public class Map {
             case BRIDGE2:
             case BRIDGE3:
                 if (!(current instanceof Water)) return false;
-                return hasBridgeNeighbour(col, row) || hasRoadNeighbour(col, row);
+                if (!hasBridgeNeighbour(col, row) && !hasRoadNeighbour(col, row)) return false;
+
+                int maxDist = (mode == PlacementMode.BRIDGE1) ? 3 : (mode == PlacementMode.BRIDGE2) ? 7 : 15;
+                return countConnectedBridges(col, row, mode) < maxDist;
             default:
                 return false;
         }
+    }
+
+    public int countConnectedBridges(int col, int row, PlacementMode mode) {
+        int count = 0;
+
+        int[][] directions = {{0, 1}, {0, -1}, {1, 0}, {-1, 0}};
+        for (int[] dir : directions) {
+            int c = col + dir[0];
+            int r = row + dir[1];
+            while (c >= 0 && c < COLS && r >= 0 && r < ROWS) {
+                Tile t = tiles[r][c];
+                if (t instanceof Bridge) {
+                    count++;
+                    c += dir[0];
+                    r += dir[1];
+                }
+                else {
+                    break;
+                }
+            }
+        }
+        return count;
     }
 
     public boolean hasRoadNeighbour(int col, int row) {

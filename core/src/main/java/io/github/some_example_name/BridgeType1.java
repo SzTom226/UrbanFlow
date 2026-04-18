@@ -36,4 +36,9 @@ public class BridgeType1 extends Bridge {
     public String getTypeName() {
         return "Bridge1";
     }
+
+    @Override
+    public int getMaxDistance() {
+        return this.maxDistance;
+    }
 }
