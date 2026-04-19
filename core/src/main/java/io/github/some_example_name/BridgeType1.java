@@ -41,4 +41,9 @@ public class BridgeType1 extends Bridge {
     public int getMaxDistance() {
         return this.maxDistance;
     }
+
+    @Override
+    public int getSpeedLimit() {
+        return this.speedLimit;
+    }
 }

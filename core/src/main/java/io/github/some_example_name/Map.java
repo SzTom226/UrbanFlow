@@ -200,7 +200,7 @@ public class Map {
         // Vízszintes főút (M0-ás tengely a 15. sorban)
         for (int c = 0; c < COLS; c++) {
             if (c >= 18 && c <= 21) {
-                tiles[15][c] = new BridgeType3(c, 15, true, Direction.NORTH); // Duna-híd
+                tiles[15][c] = new BridgeType2(c, 15, true, Direction.NORTH); // Duna-híd
             } else {
                 tiles[15][c] = new Road(c, 15, true, Direction.EAST, roadTex);
             }
@@ -361,6 +361,19 @@ public class Map {
             default:
                 return false;
         }
+    }
+
+    public int getSpeedLimitAt(float worldX, float worldY) {
+        int col = (int)(worldX / TILE_SIZE);
+        int row = (int)(worldY / TILE_SIZE);
+
+        if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return -1;
+
+        Tile tile = tiles[row][col];
+        if (tile instanceof Bridge) {
+            return ((Bridge) tile).getSpeedLimit();
+        }
+        return -1;
     }
 
     private void updateAllRoadVariants() {

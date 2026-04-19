@@ -43,6 +43,7 @@ public class Bus extends Vehicle {
 
     @Override
     public void update(float deltaTime) {
+        updateSpeedForCurrentTile();
         if (path == null || path.isEmpty() || fulfillment <= 0 || assignedRoute == null) return;
 
         // Várakozás a megálló-pontoknál

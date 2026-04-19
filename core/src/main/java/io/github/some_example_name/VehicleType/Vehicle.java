@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Vector2;
 import io.github.some_example_name.Offer.Offer;
 import io.github.some_example_name.OfferState;
+import io.github.some_example_name.Map;
 import java.util.ArrayList;
 
 public abstract class Vehicle {
@@ -16,6 +17,8 @@ public abstract class Vehicle {
     protected float rotation = 0;
     protected Offer assignedOffer;
     protected boolean completed = false;
+    protected float baseSpeed;
+    protected Map map;
     
     // Logikai mezők a garázshoz
     protected String name;
@@ -27,6 +30,7 @@ public abstract class Vehicle {
         this.name = name;
         this.path = path;
         this.speed = speed;
+        this.baseSpeed = speed;
         this.buyPrice = buyPrice;
         this.repairCost = repairCost;
         this.texture = new Texture(texturePath);
@@ -51,6 +55,10 @@ public abstract class Vehicle {
 
     public void lowerFulfillment() {
         if (this.fulfillment > 0) this.fulfillment -= 5; // Példa: 5%-ot romlik körönként
+    }
+
+    public void setMap(Map map) {
+        this.map = map;
     }
 
     public void lowerFulfillment(float amount) {
@@ -82,6 +90,17 @@ public abstract class Vehicle {
         this.currentTargetIndex = 0;
         if (newPath != null && !newPath.isEmpty()) {
             this.position = new Vector2(newPath.get(0).x, newPath.get(0).y);
+        }
+    }
+
+    protected void updateSpeedForCurrentTile() {
+        if (map == null) return;
+        int limit = map.getSpeedLimitAt(position.x, position.y);
+        if (limit >= 0) {
+            speed = baseSpeed * (limit / 90f);
+        }
+        else {
+            speed = baseSpeed;
         }
     }
 

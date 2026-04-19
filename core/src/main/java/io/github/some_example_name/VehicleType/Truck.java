@@ -16,6 +16,7 @@ public class Truck extends Vehicle {
 
     @Override
     public void update(float deltaTime) {
+        updateSpeedForCurrentTile();
         if (path == null || path.isEmpty() || fulfillment <= 0) return; // Ha tönkrement, megáll
 
         Vector2 target = path.get(currentTargetIndex);

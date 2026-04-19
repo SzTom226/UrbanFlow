@@ -16,6 +16,7 @@ import com.badlogic.gdx.utils.JsonWriter;
 import io.github.some_example_name.Farm;
 import io.github.some_example_name.Stop;
 import io.github.some_example_name.StopScreen;
+import io.github.some_example_name.VehicleType.Vehicle;
 
 public class Game2 {
     private Map map;
@@ -254,6 +255,10 @@ public class Game2 {
     }
     
     public void act(float delta) {
+        for (Vehicle v : player.getMyVehicles()) {
+            v.setMap(map);
+        }
+
         if (gameState == GameState.RUNNING || hud.getActiveModel() == Hud.ActiveModel.PAUSE_CLICKED) {
             placementManager.handleInput(0, 0, Map.TILE_SIZE); 
         }
