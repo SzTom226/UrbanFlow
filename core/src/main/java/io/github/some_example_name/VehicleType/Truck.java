@@ -3,13 +3,13 @@ package io.github.some_example_name.VehicleType;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.math.Vector2;
 import io.github.some_example_name.Offer.Offer;
+import io.github.some_example_name.OfferState;
 import java.util.ArrayList;
 
 public class Truck extends Vehicle {
     private io.github.some_example_name.Player player;
 
     public Truck(ArrayList<Vector2> path, io.github.some_example_name.Player player) {
-        // Név, Útvonal, Textúra, Sebesség, Ár, Javítási költség
         super("Ifa", path, "truck.jpg", 80f, 5000, 1500);
         this.player = player;
     }
@@ -17,7 +17,7 @@ public class Truck extends Vehicle {
     @Override
     public void update(float deltaTime) {
         updateSpeedForCurrentTile();
-        if (path == null || path.isEmpty() || fulfillment <= 0) return; // Ha tönkrement, megáll
+        if (path == null || path.isEmpty() || fulfillment <= 0) return;
 
         Vector2 target = path.get(currentTargetIndex);
         Vector2 direction = new Vector2(target.x - position.x, target.y - position.y);
@@ -29,19 +29,24 @@ public class Truck extends Vehicle {
             lowerFulfillment(deltaTime * 3f);
 
             if (currentTargetIndex == path.size() - 1) {
-                if (player != null) {
-                    if (assignedOffer != null) {
-                        Offer completedOffer = assignedOffer;
-                        player.wallet.addIncome(completedOffer.getReward());
-                        completedOffer.setState(io.github.some_example_name.OfferState.UNDELIVERED);
+                if (navigatingToStart) {
+                    // Megérkezett az indulóponthoz, most kezdi a tényleges útvonalat
+                    navigatingToStart = false;
+                    this.path = new ArrayList<>(deliveryPath);
+                    this.currentTargetIndex = 0;
+                } else {
+                    // Kiszállítás kész
+                    if (player != null && assignedOffer != null) {
+                        player.wallet.addIncome(assignedOffer.getReward());
+                        assignedOffer.setState(OfferState.UNDELIVERED);
+                        Gdx.app.log("Truck", "Kiszállítás kész, jutalom: " 
+                            + assignedOffer.getReward());
                         assignedOffer = null;
-                        Gdx.app.log("Truck", "Kiszállítás kész: " + completedOffer.getCargoType().getClass().getSimpleName() + ", jutalom: " + completedOffer.getReward());
-                    } else {
-                        player.wallet.addIncome(100);
                     }
+                    path = null;
+                    deliveryPath = null;
+                    currentTargetIndex = 0;
                 }
-                path = null;
-                currentTargetIndex = 0;
             } else {
                 currentTargetIndex++;
             }
@@ -57,5 +62,4 @@ public class Truck extends Vehicle {
     public VehicleCategory getCategory() {
         return VehicleCategory.TRUCK;
     }
-    
 }

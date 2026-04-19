@@ -13,12 +13,14 @@ public abstract class Vehicle {
     protected Vector2 position;
     protected float speed;
     protected ArrayList<Vector2> path;
+    protected boolean navigatingToStart = false;
     protected int currentTargetIndex = 0;
     protected float rotation = 0;
     protected Offer assignedOffer;
     protected boolean completed = false;
     protected float baseSpeed;
     protected Map map;
+    protected ArrayList<Vector2> deliveryPath = null;
     
     // Logikai mezők a garázshoz
     protected String name;
@@ -74,14 +76,31 @@ public abstract class Vehicle {
 
     public void assignOffer(Offer offer, ArrayList<Vector2> path) {
         this.assignedOffer = offer;
-        this.path = path;
+        this.deliveryPath = new ArrayList<>(path); // külön tároljuk!
         this.currentTargetIndex = 0;
         this.completed = false;
-        if (path != null && !path.isEmpty()) {
-            this.position = new Vector2(path.get(0).x, path.get(0).y);
-        }
         if (offer != null) {
             offer.setState(OfferState.IN_PROGRESS);
+        }
+        if (deliveryPath != null && !deliveryPath.isEmpty() && map != null) {
+            Vector2 startPoint = deliveryPath.get(0);
+            int startCol = (int)(startPoint.x / Map.TILE_SIZE);
+            int startRow = (int)(startPoint.y / Map.TILE_SIZE);
+            int currentCol = (int)(position.x / Map.TILE_SIZE);
+            int currentRow = (int)(position.y / Map.TILE_SIZE);
+
+            ArrayList<Vector2> toStart = map.buildPathBetweenCoords(
+                currentCol, currentRow, startCol, startRow
+            );
+
+            if (!toStart.isEmpty()) {
+                this.path = toStart;
+                this.navigatingToStart = true;
+            } else {
+                this.path = new ArrayList<>(deliveryPath);
+                this.navigatingToStart = false;
+            }
+            this.currentTargetIndex = 0;
         }
     }
 

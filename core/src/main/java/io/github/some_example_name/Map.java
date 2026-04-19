@@ -131,6 +131,60 @@ public class Map {
         return route;
     }
 
+    public ArrayList<Vector2> buildPathBetweenCoords(int fromCol, int fromRow, int toCol, int toRow) {
+        ArrayList<Vector2> route = new ArrayList<>();
+        if (fromCol == toCol && fromRow == toRow) return route;
+
+        // Ha az induló pozíció kívül esik a térképen, visszatérünk
+        if (fromCol < 0 || fromCol >= COLS || fromRow < 0 || fromRow >= ROWS) return route;
+
+        boolean[][] visited = new boolean[ROWS][COLS];
+        Queue<Node> queue = new LinkedList<>();
+        visited[fromRow][fromCol] = true;
+        queue.add(new Node(fromCol, fromRow, null));
+
+        Node found = null;
+        int[][] deltas = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+
+        while (!queue.isEmpty()) {
+            Node node = queue.poll();
+            if (node.x == toCol && node.y == toRow) {
+                found = node;
+                break;
+            }
+            for (int[] delta : deltas) {
+                int nx = node.x + delta[0];
+                int ny = node.y + delta[1];
+                if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue;
+                if (visited[ny][nx]) continue;
+
+                Tile tile = tiles[ny][nx];
+                boolean isCurrent = (node.x == fromCol && node.y == fromRow);
+                boolean isDestination = (nx == toCol && ny == toRow);
+
+                // Az induló tile szomszédait és a célpontot mindig engedjük
+                // Közbenső tile-oknál csak Road és Bridge mehet
+                if (isDestination || isCurrent || tile instanceof Road || tile instanceof Bridge) {
+                    visited[ny][nx] = true;
+                    queue.add(new Node(nx, ny, node));
+                }
+            }
+        }
+
+        if (found == null) return route;
+
+        LinkedList<Vector2> tempPath = new LinkedList<>();
+        Node current = found;
+        while (current != null) {
+            float centerX = current.x * TILE_SIZE + TILE_SIZE / 2f;
+            float centerY = current.y * TILE_SIZE + TILE_SIZE / 2f;
+            tempPath.addFirst(new Vector2(centerX, centerY));
+            current = current.parent;
+        }
+        route.addAll(tempPath);
+        return route;
+    }
+
     public ArrayList<Tile> getStops() {
         ArrayList<Tile> stops = new ArrayList<>();
         for (int row = 0; row < ROWS; row++) {
