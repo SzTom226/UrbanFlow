@@ -108,7 +108,7 @@ public class NewGameScreen extends ScreenAdapter {
 
                 // Egyedi mentési fájlnév generálása
                 int i = 1;
-                while (Gdx.files.local("save_" + i + ".json").exists()) {
+                while (Gdx.files.local("saves/save_" + i + ".json").exists()) {
                     i++;
                 }
                 String saveName = "save_" + i + ".json";
