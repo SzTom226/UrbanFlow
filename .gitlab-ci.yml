@@ -1,0 +1,39 @@
+image: eclipse-temurin:24-jdk
+
+variables:
+  GRADLE_OPTS: "-Dorg.gradle.daemon=false"
+
+cache:
+  paths:
+    - .gradle/wrapper
+    - .gradle/caches
+
+stages:
+  - build
+  - test
+
+# --- 1. SZAKASZ: FORDÍTÁS ---
+build_project:
+  stage: build
+  script:
+    # Futtatási jogot adunk a Gradle wrappernek (Linux/CI környezetben kötelező)
+    - chmod +x gradlew
+    # Lefordítjuk az egész projektet (de teszteket itt még nem futtatunk)
+    - ./gradlew assemble
+
+# --- 2. SZAKASZ: TESZTELÉS ---
+run_tests:
+  stage: test
+  script:
+    - chmod +x gradlew
+    # Lefuttatjuk a tiszta teszteket a core modulon
+    - ./gradlew cleanTest core:test
+  artifacts:
+    when: always # Akkor is mentse el az eredményeket, ha egy teszt elbukik!
+    expire_in: 1 week
+    paths:
+      # Kimenti azt a szép HTML riportot, amiről korábban beszéltünk
+      - core/build/reports/tests/test/
+    reports:
+      # Ez a varázslat: A GitLab felületén (Merge Requesteknél) natívan fogod látni a teszteredményeket!
+      junit: core/build/test-results/test/TEST-*.xml
