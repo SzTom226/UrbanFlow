@@ -60,29 +60,20 @@ public class PlacementManager {
     public void handleInput(int offsetX, int offsetY, float tileSize) {
         if (mode == PlacementMode.NONE) return;
 
-        // ESC – kilépés elhelyezési módból
-        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
-            mode = PlacementMode.NONE;
-            return;
-        }
+        // ESC-et már a Game2 kezeli, itt ne foglalkozzunk vele
 
         if (Gdx.input.isKeyJustPressed(Input.Keys.D)) {
             direction = direction.rotateClockwise().rotateClockwise().rotateClockwise();
         }
-
         if (Gdx.input.isKeyJustPressed(Input.Keys.A)) {
             direction = direction.rotateClockwise();
         }
-
-        // Q / E – váltás a lerakható típusok között
         if (Gdx.input.isKeyJustPressed(Input.Keys.Q)) {
             cycleMode(-1);
         }
         if (Gdx.input.isKeyJustPressed(Input.Keys.E)) {
             cycleMode(+1);
         }
-
-        // Bal klikk – lerakás
         if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
             placeAtMouse(offsetX, offsetY, tileSize);
         }
