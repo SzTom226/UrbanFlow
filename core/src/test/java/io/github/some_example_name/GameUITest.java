@@ -6,11 +6,13 @@ import com.badlogic.gdx.Preferences;
 import com.badlogic.gdx.backends.headless.HeadlessApplication;
 import com.badlogic.gdx.backends.headless.HeadlessApplicationConfiguration;
 import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.EventListener;
 import com.badlogic.gdx.scenes.scene2d.Group;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
+import com.badlogic.gdx.scenes.scene2d.ui.TextField;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 
 import org.junit.jupiter.api.BeforeAll;
@@ -22,6 +24,7 @@ import org.mockito.stubbing.Answer;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 import java.nio.IntBuffer;
@@ -31,6 +34,7 @@ import java.nio.IntBuffer;
  */
 public class GameUITest {
     
+    // region SETUP & KONFIGURÁCIÓ
     /**
      * Ez a metódus minden teszt előtt egyszer fut le.
      * Felépíti a "Láthatatlan Játékmotort" a memóriában, és elhiteti vele,
@@ -73,7 +77,9 @@ public class GameUITest {
         doAnswer(shaderAnswer).when(gl).glGetShaderiv(anyInt(), anyInt(), any(IntBuffer.class));
         doAnswer(shaderAnswer).when(gl).glGetProgramiv(anyInt(), anyInt(), any(IntBuffer.class));
     }
+    // endregion
 
+    // region MAIN MENU SCREEN TESZTEK
     @Test
     public void testMainMenuNavigation() {
         Main mockMainGame = mock(Main.class); // Csinálunk egy kamu Main osztályt
@@ -87,39 +93,6 @@ public class GameUITest {
         // Ellenőrizzük, hogy a gombnyomásra a játék meghívta-e a setScreen-t
         // egy NewGameScreen objektummal. (Így tudjuk, hogy sikeres volt a navigáció!)
         verify(mockMainGame, times(1)).setScreen(any(NewGameScreen.class));
-    }
-
-    @Test
-    public void testSettingsScreenPreferencesSaving() {
-        Main mockMainGame = mock(Main.class);
-        SettingsScreen settingsScreen = new SettingsScreen(mockMainGame);
-        Preferences prefs = Gdx.app.getPreferences("UrbanFlowSettings");
-
-        // Töröljük a korábbi beállításokat a tiszta tesztért
-        prefs.clear(); 
-        prefs.flush();
-
-        TextButton saveBtn = findButtonByText(settingsScreen, "MENTÉS");
-        assertNotNull(saveBtn, "Hiba: Nem található a 'MENTÉS' gomb!");
-        simulateClick(saveBtn);
-
-        // Megnézzük, hogy a beállítások bekerültek-e a mentésbe
-        assertTrue(prefs.contains("music_volume"), "Hiba: A hangerő nem mentődött el!");
-        assertTrue(prefs.contains("fullscreen"), "Hiba: A fullscreen beállítás nem mentődött el!");
-        assertTrue(prefs.contains("max_fps"), "Hiba: Az FPS limit nem mentődött el!");
-    }
-
-    @Test
-    public void testSettingsScreenBackButton() {
-        Main mockMainGame = mock(Main.class);
-        SettingsScreen settingsScreen = new SettingsScreen(mockMainGame);
-
-        TextButton backBtn = findButtonByText(settingsScreen, "KILÉPÉS");
-        assertNotNull(backBtn, "Hiba: Nem található a 'KILÉPÉS' gomb!");
-        simulateClick(backBtn);
-
-        // Visszadobott-e minket a MainMenuScreen-re?
-        verify(mockMainGame, times(1)).setScreen(any(MainMenuScreen.class));
     }
 
     @Test
@@ -169,6 +142,41 @@ public class GameUITest {
             Gdx.app = originalApp;
         }
     }
+    // endregion
+
+    // region SETTINGS SCREEN TESZTEK
+    @Test
+    public void testSettingsScreenPreferencesSaving() {
+        Main mockMainGame = mock(Main.class);
+        SettingsScreen settingsScreen = new SettingsScreen(mockMainGame);
+        Preferences prefs = Gdx.app.getPreferences("UrbanFlowSettings");
+
+        // Töröljük a korábbi beállításokat a tiszta tesztért
+        prefs.clear(); 
+        prefs.flush();
+
+        TextButton saveBtn = findButtonByText(settingsScreen, "MENTÉS");
+        assertNotNull(saveBtn, "Hiba: Nem található a 'MENTÉS' gomb!");
+        simulateClick(saveBtn);
+
+        // Megnézzük, hogy a beállítások bekerültek-e a mentésbe
+        assertTrue(prefs.contains("music_volume"), "Hiba: A hangerő nem mentődött el!");
+        assertTrue(prefs.contains("fullscreen"), "Hiba: A fullscreen beállítás nem mentődött el!");
+        assertTrue(prefs.contains("max_fps"), "Hiba: Az FPS limit nem mentődött el!");
+    }
+
+    @Test
+    public void testSettingsScreenBackButton() {
+        Main mockMainGame = mock(Main.class);
+        SettingsScreen settingsScreen = new SettingsScreen(mockMainGame);
+
+        TextButton backBtn = findButtonByText(settingsScreen, "KILÉPÉS");
+        assertNotNull(backBtn, "Hiba: Nem található a 'KILÉPÉS' gomb!");
+        simulateClick(backBtn);
+
+        // Visszadobott-e minket a MainMenuScreen-re?
+        verify(mockMainGame, times(1)).setScreen(any(MainMenuScreen.class));
+    }
 
     @Test
     public void testSettingsScreenDefaultButton() {
@@ -196,8 +204,89 @@ public class GameUITest {
         assertFalse(prefs.getBoolean("fullscreen"), "Hiba: A fullscreen nem állt vissza hamisra!");
         assertEquals(60f, prefs.getFloat("max_fps"), "Hiba: Az FPS nem állt vissza 60-ra!");
     }
+    // endregion
 
-    // ================= SEGÉDFÜGGVÉNYEK ================= //
+    // region NEW GAME SCREEN TESZTEK
+    @Test
+    public void testNewGameScreenBackButton() {
+        Main mockMainGame = mock(Main.class);
+        NewGameScreen newGameScreen = new NewGameScreen(mockMainGame);
+
+        TextButton backBtn = findButtonByText(newGameScreen, "KILÉPÉS A FÖMENÜBE");
+        assertNotNull(backBtn, "Hiba: Nem található a 'KILÉPÉS A FÖMENÜBE' gomb!");
+        simulateClick(backBtn);
+
+        verify(mockMainGame, times(1)).setScreen(any(MainMenuScreen.class));
+    }
+
+    @Test
+    public void testNewGameScreenStartButton() {
+        Main mockMainGame = mock(Main.class);
+        mockMainGame.batch = mock(SpriteBatch.class);
+        mockMainGame.shapeRenderer = mock(com.badlogic.gdx.graphics.glutils.ShapeRenderer.class);
+
+        // Fájlkezelő (Gdx.files) lementése és lecserélése egy "kamu" fájlkezelőre,
+        // hogy a Game2.saveGame() ne próbáljon meg a szerveren fájlokat létrehozni.
+        com.badlogic.gdx.Files originalFiles = Gdx.files;
+        try {
+            Gdx.files = mock(com.badlogic.gdx.Files.class);
+            com.badlogic.gdx.files.FileHandle mockFileHandle = mock(com.badlogic.gdx.files.FileHandle.class);
+            
+            when(Gdx.files.local(anyString())).thenReturn(mockFileHandle);
+            when(mockFileHandle.exists()).thenReturn(false);
+
+            NewGameScreen newGameScreen = new NewGameScreen(mockMainGame);
+
+            TextButton startBtn = findButtonByText(newGameScreen, "ÚJ JÁTÉK INDÍTÁSA");
+            assertNotNull(startBtn, "Hiba: Nem található az 'ÚJ JÁTÉK INDÍTÁSA' gomb!");
+            simulateClick(startBtn);
+
+            verify(mockMainGame, times(1)).setScreen(any(GameScreen.class));
+        } finally {
+            Gdx.files = originalFiles;
+        }
+    }
+
+    @Test
+    public void testNewGameScreenInputValidation() {
+        Main mockMainGame = mock(Main.class);
+        mockMainGame.batch = mock(SpriteBatch.class);
+        mockMainGame.shapeRenderer = mock(com.badlogic.gdx.graphics.glutils.ShapeRenderer.class);
+
+        com.badlogic.gdx.Files originalFiles = Gdx.files;
+        try {
+            Gdx.files = mock(com.badlogic.gdx.Files.class);
+            com.badlogic.gdx.files.FileHandle mockFileHandle = mock(com.badlogic.gdx.files.FileHandle.class);
+            
+            when(Gdx.files.local(anyString())).thenReturn(mockFileHandle);
+            when(mockFileHandle.exists()).thenReturn(false);
+
+            NewGameScreen newGameScreen = new NewGameScreen(mockMainGame);
+
+            // 1. Megkeressük a beviteli mezőket az alapértelmezett szövegük alapján
+            TextField nameField = findTextFieldByText(newGameScreen, "Urban Flow Vállalat");
+            TextField moneyField = findTextFieldByText(newGameScreen, "10000");
+            
+            assertNotNull(nameField, "Hiba: Nincs meg a név beviteli mező!");
+            assertNotNull(moneyField, "Hiba: Nincs meg a pénz beviteli mező!");
+            
+            // 2. Hibás és üres adatok megadása a mezőkben
+            nameField.setText("   ");
+            moneyField.setText("-5000");
+
+            TextButton startBtn = findButtonByText(newGameScreen, "ÚJ JÁTÉK INDÍTÁSA");
+            simulateClick(startBtn);
+
+            // A hibás adatok ellenére a kódodnak le kell tudnia kezelnie a hibát
+            // és alapértelmezett értékekkel (Player 1 és 0 pénz) el kell indítania a játékot.
+            verify(mockMainGame, times(1)).setScreen(any(GameScreen.class));
+        } finally {
+            Gdx.files = originalFiles;
+        }
+    }
+    // endregion
+
+    // region SEGÉDFÜGGVÉNYEK
 
     /**
      * Végigmászik a megadott képernyő összes grafikus elemén, és megkeresi
@@ -234,6 +323,37 @@ public class GameUITest {
     }
 
     /**
+     * Végigmászik a grafikus elemeken, és megkeresi azt a szövegbeviteli mezőt (TextField),
+     * aminek a beállított tartalma megegyezik a keresettel.
+     */
+    private TextField findTextFieldByText(Object screenObj, String textToFind) {
+        try {
+            java.lang.reflect.Field stageField = screenObj.getClass().getDeclaredField("stage");
+            stageField.setAccessible(true);
+            Stage stage = (Stage) stageField.get(screenObj);
+            return searchGroupForTextField(stage.getRoot(), textToFind);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
+
+    private TextField searchGroupForTextField(Group group, String text) {
+        for (Actor actor : group.getChildren()) {
+            if (actor instanceof TextField) {
+                TextField tf = (TextField) actor;
+                if (tf.getText().equals(text)) {
+                    return tf;
+                }
+            } else if (actor instanceof Group) {
+                TextField found = searchGroupForTextField((Group) actor, text);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    /**
      * Szimulál egy bal egérkattintást a gombon úgy, hogy manuálisan
      * meghívja a ClickListener-t a virtuális környezetben.
      */
@@ -244,4 +364,5 @@ public class GameUITest {
             }
         }
     }
+    // endregion
 }
