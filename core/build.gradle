@@ -52,9 +52,16 @@ test {
         exceptionFormat "full"
     }
 
-    // Ez fogja a konzolra kiírni minden egyes teszt nevét és eredményét!
+    // Dinamikus ikonok az eredmény alapján!
     afterTest { desc, result ->
-        println "✅ TESZT: ${desc.className} > ${desc.name} -> Eredmény: ${result.resultType}"
+        def icon = "⚠️" 
+        if (result.resultType.name() == 'SUCCESS') {
+            icon = "✅"
+        } else if (result.resultType.name() == 'FAILURE') {
+            icon = "❌"
+        }
+        
+        println "${icon} TESZT: ${desc.className} > ${desc.name} -> Eredmény: ${result.resultType}"
     }
 
     finalizedBy jacocoTestReport
@@ -73,7 +80,7 @@ jacocoTestReport {
         html.outputLocation = layout.buildDirectory.dir('jacocoHtml')
     }
 
-    // ÚJ: A Gradle maga olvassa be a CSV-t, számolja ki, és nyomtatja ki a lefedettséget!
+    // A Gradle maga olvassa be a CSV-t, számolja ki, és nyomtatja ki a lefedettséget!
     doLast {
         def report = file("build/reports/jacoco/test/jacocoTestReport.csv")
         if (report.exists()) {
