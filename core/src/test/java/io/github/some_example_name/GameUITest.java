@@ -152,14 +152,22 @@ public class GameUITest {
         Main mockMainGame = mock(Main.class);
         MainMenuScreen mainMenu = new MainMenuScreen(mockMainGame);
 
-        // Mockoljuk a Gdx.app-ot, hogy ne zárja be ténylegesen a tesztkörnyezetet
-        Gdx.app = mock(com.badlogic.gdx.Application.class);
+        // 1. Lementjük az eredeti motort
+        com.badlogic.gdx.Application originalApp = Gdx.app;
+        
+        try {
+            // 2. Ideiglenesen lecseréljük a dublőrre
+            Gdx.app = mock(com.badlogic.gdx.Application.class);
 
-        TextButton exitBtn = findButtonByText(mainMenu, "KILÉPÉS");
-        assertNotNull(exitBtn, "Hiba: Nem található a 'KILÉPÉS' gomb!");
-        simulateClick(exitBtn);
+            TextButton exitBtn = findButtonByText(mainMenu, "KILÉPÉS");
+            assertNotNull(exitBtn, "Hiba: Nem található a 'KILÉPÉS' gomb!");
+            simulateClick(exitBtn);
 
-        verify(Gdx.app, times(1)).exit();
+            verify(Gdx.app, times(1)).exit();
+        } finally {
+            // 3. Bármi is történik, VISSZAÁLLÍTJUK az eredetit, hogy a többi teszt ne romoljon el!
+            Gdx.app = originalApp;
+        }
     }
 
     @Test
