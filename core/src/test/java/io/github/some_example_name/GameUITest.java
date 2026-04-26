@@ -122,6 +122,73 @@ public class GameUITest {
         verify(mockMainGame, times(1)).setScreen(any(MainMenuScreen.class));
     }
 
+    @Test
+    public void testMainMenuLoadGameButton() {
+        Main mockMainGame = mock(Main.class);
+        MainMenuScreen mainMenu = new MainMenuScreen(mockMainGame);
+
+        TextButton loadBtn = findButtonByText(mainMenu, "BETÖLTÉS");
+        assertNotNull(loadBtn, "Hiba: Nem található a 'BETÖLTÉS' gomb!");
+        simulateClick(loadBtn);
+
+        // Ellenőrizzük, hogy átvált-e a betöltés képernyőre
+        verify(mockMainGame, times(1)).setScreen(any(LoadGameScreen.class));
+    }
+
+    @Test
+    public void testMainMenuSettingsButton() {
+        Main mockMainGame = mock(Main.class);
+        MainMenuScreen mainMenu = new MainMenuScreen(mockMainGame);
+
+        TextButton settingsBtn = findButtonByText(mainMenu, "BEÁLLÍTÁS");
+        assertNotNull(settingsBtn, "Hiba: Nem található a 'BEÁLLÍTÁS' gomb!");
+        simulateClick(settingsBtn);
+
+        verify(mockMainGame, times(1)).setScreen(any(SettingsScreen.class));
+    }
+
+    @Test
+    public void testMainMenuExitButton() {
+        Main mockMainGame = mock(Main.class);
+        MainMenuScreen mainMenu = new MainMenuScreen(mockMainGame);
+
+        // Mockoljuk a Gdx.app-ot, hogy ne zárja be ténylegesen a tesztkörnyezetet
+        Gdx.app = mock(com.badlogic.gdx.Application.class);
+
+        TextButton exitBtn = findButtonByText(mainMenu, "KILÉPÉS");
+        assertNotNull(exitBtn, "Hiba: Nem található a 'KILÉPÉS' gomb!");
+        simulateClick(exitBtn);
+
+        verify(Gdx.app, times(1)).exit();
+    }
+
+    @Test
+    public void testSettingsScreenDefaultButton() {
+        Main mockMainGame = mock(Main.class);
+        SettingsScreen settingsScreen = new SettingsScreen(mockMainGame);
+        Preferences prefs = Gdx.app.getPreferences("UrbanFlowSettings");
+
+        // 1. Elrontjuk a beállításokat (nem alapértelmezett értékekre)
+        prefs.putFloat("music_volume", 20f);
+        prefs.putBoolean("fullscreen", true);
+        prefs.putFloat("max_fps", 30f);
+        prefs.flush();
+
+        // 2. Rákattintunk az ALAPÉRTELMEZETT gombra
+        TextButton defaultBtn = findButtonByText(settingsScreen, "ALAPÉRTELMEZETT");
+        assertNotNull(defaultBtn, "Hiba: Nem található az 'ALAPÉRTELMEZETT' gomb!");
+        simulateClick(defaultBtn);
+
+        // 3. Rákattintunk a MENTÉS gombra, hogy érvényesítse a visszaállítást
+        TextButton saveBtn = findButtonByText(settingsScreen, "MENTÉS");
+        simulateClick(saveBtn);
+
+        // 4. Ellenőrizzük, hogy a beállítások tényleg visszatértek-e az alap értékekre
+        assertEquals(100f, prefs.getFloat("music_volume"), "Hiba: A hangerő nem állt vissza 100-ra!");
+        assertFalse(prefs.getBoolean("fullscreen"), "Hiba: A fullscreen nem állt vissza hamisra!");
+        assertEquals(60f, prefs.getFloat("max_fps"), "Hiba: Az FPS nem állt vissza 60-ra!");
+    }
+
     // ================= SEGÉDFÜGGVÉNYEK ================= //
 
     /**
