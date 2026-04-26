@@ -285,6 +285,45 @@ public class GameUITest {
             Gdx.files = originalFiles;
         }
     }
+
+    @Test
+    public void testNewGameScreenEdgeCases() {
+        Main mockMainGame = mock(Main.class);
+        mockMainGame.batch = mock(SpriteBatch.class);
+        mockMainGame.shapeRenderer = mock(com.badlogic.gdx.graphics.glutils.ShapeRenderer.class);
+
+        com.badlogic.gdx.Files originalFiles = Gdx.files;
+        try {
+            Gdx.files = spy(originalFiles);
+            com.badlogic.gdx.files.FileHandle mockFileHandle1 = mock(com.badlogic.gdx.files.FileHandle.class);
+            com.badlogic.gdx.files.FileHandle mockFileHandle2 = mock(com.badlogic.gdx.files.FileHandle.class);
+            
+            // Szimuláljuk, hogy a "save_1.json" MÁR LÉTEZIK, de a "save_2.json" még szabad
+            doReturn(mockFileHandle1).when(Gdx.files).local("saves/save_1.json");
+            when(mockFileHandle1.exists()).thenReturn(true);
+
+            doReturn(mockFileHandle2).when(Gdx.files).local("saves/save_2.json");
+            when(mockFileHandle2.exists()).thenReturn(false);
+
+            NewGameScreen newGameScreen = new NewGameScreen(mockMainGame);
+
+            // Megkeressük a pénz beviteli mezőt
+            TextField moneyField = findTextFieldByText(newGameScreen, "10000");
+            assertNotNull(moneyField, "Hiba: Nincs meg a pénz beviteli mező!");
+            
+            // Betűket írunk be számok helyett
+            moneyField.setText("betűketÍrokIde"); 
+
+            TextButton startBtn = findButtonByText(newGameScreen, "ÚJ JÁTÉK INDÍTÁSA");
+            simulateClick(startBtn);
+
+            // Ha a játék nem omlott össze a betűk miatt, és sikeresen átlépett a GameScreen-re
+            // (a háttérben megcsinálva a save_2.json-t), akkor a teszt sikeres!
+            verify(mockMainGame, times(1)).setScreen(any(GameScreen.class));
+        } finally {
+            Gdx.files = originalFiles;
+        }
+    }
     // endregion
 
     // region SEGÉDFÜGGVÉNYEK
