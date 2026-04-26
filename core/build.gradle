@@ -10,15 +10,19 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
-[compileJava, compileTestJava]*.options*.encoding = 'UTF-8'
 eclipse.project.name = appName + '-core'
 
 sourceSets {
     main {
-        java.srcDirs = ['src/main/java', 'src']
+        java {
+            srcDirs = ['src']
+            exclude 'test/**'
+        }
     }
     test {
-        java.srcDirs = ['src/test/java']
+        java {
+            srcDirs = ['src/test/java']
+        }
     }
 }
 
