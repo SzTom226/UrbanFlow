@@ -54,7 +54,7 @@ test {
 
     // Ez fogja a konzolra kiírni minden egyes teszt nevét és eredményét!
     afterTest { desc, result ->
-        logger.lifecycle("TESZT: ${desc.className} > ${desc.name} -> Eredmény: ${result.resultType}")
+        println "✅ TESZT: ${desc.className} > ${desc.name} -> Eredmény: ${result.resultType}"
     }
 
     finalizedBy jacocoTestReport
@@ -71,5 +71,27 @@ jacocoTestReport {
         xml.required = true
         csv.required = true
         html.outputLocation = layout.buildDirectory.dir('jacocoHtml')
+    }
+
+    // ÚJ: A Gradle maga olvassa be a CSV-t, számolja ki, és nyomtatja ki a lefedettséget!
+    doLast {
+        def report = file("build/reports/jacoco/test/jacocoTestReport.csv")
+        if (report.exists()) {
+            def missed = 0.0
+            def covered = 0.0
+            report.readLines().drop(1).each { line ->
+                def parts = line.split(',')
+                if (parts.length >= 5) {
+                    missed += parts[3].toDouble()
+                    covered += parts[4].toDouble()
+                }
+            }
+            def total = missed + covered
+            def percentage = total > 0 ? (covered / total * 100) : 0.0
+            // Amerikai lokalizáció a biztos '.' tizedesjelért
+            println String.format(java.util.Locale.US, "Total Coverage: %.2f%%", percentage)
+        } else {
+            println "Total Coverage: 0.00% (Nem található CSV jelentés)"
+        }
     }
 }

@@ -28,10 +28,6 @@ run_tests:
     - chmod +x gradlew
     # jacocoTestReport: Lefedettségi jelentés generálása
     - ./gradlew cleanTest core:test jacocoTestReport --console=plain
-    - cat core/build/reports/jacoco/test/jacocoTestReport.csv || echo "Nincs CSV!"
-    # Kiírjuk a CSV-ből az összesített lefedettséget a konzolra a GitLab regex számára
-    - |
-      awk -F"," 'NR>1 { missed += $$4; covered += $$5 } END { if ((missed+covered) > 0) printf "Total Coverage: %.2f%%\n", 100*covered/(missed+covered); else print "Total Coverage: 0.00%" }' core/build/reports/jacoco/test/jacocoTestReport.csv
   
   coverage: '/Total Coverage: \d+\.\d+%/'
   
