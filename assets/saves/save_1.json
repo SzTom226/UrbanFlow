@@ -1,9 +1,9 @@
 {
 "playerName": "Urban Flow Vállalat",
-"money": 10000,
+"money": 100000,
 "currentYear": 2026,
 "currentMonth": 4,
-"currentDay": 18,
+"currentDay": 26,
 "tiles": [
 	{
 		"x": 15,
@@ -152,6 +152,13 @@
 		"direction": "NORTH"
 	},
 	{
+		"x": 25,
+		"y": 5,
+		"type": "Forest",
+		"treeCount": 5,
+		"direction": "NORTH"
+	},
+	{
 		"x": 26,
 		"y": 5,
 		"type": "Forest",
@@ -159,7 +166,14 @@
 		"direction": "NORTH"
 	},
 	{
-		"x": 27,
+		"x": 28,
+		"y": 5,
+		"type": "Forest",
+		"treeCount": 5,
+		"direction": "NORTH"
+	},
+	{
+		"x": 29,
 		"y": 5,
 		"type": "Forest",
 		"treeCount": 5,
@@ -196,114 +210,72 @@
 		"direction": "NORTH"
 	},
 	{
-		"x": 25,
-		"y": 6,
-		"type": "Forest",
-		"treeCount": 5,
-		"direction": "NORTH"
-	},
-	{
-		"x": 28,
-		"y": 6,
-		"type": "Forest",
-		"treeCount": 5,
-		"direction": "NORTH"
-	},
-	{
-		"x": 29,
-		"y": 6,
-		"type": "Forest",
-		"treeCount": 5,
-		"direction": "NORTH"
-	},
-	{
-		"x": 33,
-		"y": 6,
-		"type": "Water",
-		"direction": "NORTH"
-	},
-	{
-		"x": 15,
-		"y": 7,
-		"type": "Road",
-		"direction": "NORTH"
-	},
-	{
-		"x": 18,
-		"y": 7,
-		"type": "Water",
-		"direction": "NORTH"
-	},
-	{
-		"x": 19,
-		"y": 7,
-		"type": "Water",
-		"direction": "NORTH"
-	},
-	{
-		"x": 25,
-		"y": 7,
-		"type": "Forest",
-		"treeCount": 5,
-		"direction": "NORTH"
-	},
-	{
-		"x": 28,
-		"y": 7,
-		"type": "Forest",
-		"treeCount": 5,
-		"direction": "NORTH"
-	},
-	{
-		"x": 29,
-		"y": 7,
-		"type": "Forest",
-		"treeCount": 5,
-		"direction": "NORTH"
-	},
-	{
-		"x": 33,
-		"y": 7,
-		"type": "Water",
-		"direction": "NORTH"
-	},
-	{
-		"x": 15,
-		"y": 8,
-		"type": "Road",
-		"direction": "NORTH"
-	},
-	{
-		"x": 18,
-		"y": 8,
-		"type": "Water",
-		"direction": "NORTH"
-	},
-	{
-		"x": 19,
-		"y": 8,
-		"type": "Water",
-		"direction": "NORTH"
-	},
-	{
-		"x": 25,
-		"y": 8,
-		"type": "Forest",
-		"treeCount": 5,
-		"direction": "NORTH"
-	},
-	{
 		"x": 27,
-		"y": 8,
+		"y": 6,
 		"type": "Forest",
 		"treeCount": 5,
 		"direction": "NORTH"
 	},
 	{
 		"x": 28,
-		"y": 8,
+		"y": 6,
 		"type": "Forest",
 		"treeCount": 5,
+		"direction": "NORTH"
+	},
+	{
+		"x": 33,
+		"y": 6,
+		"type": "Water",
+		"direction": "NORTH"
+	},
+	{
+		"x": 15,
+		"y": 7,
+		"type": "Road",
+		"direction": "NORTH"
+	},
+	{
+		"x": 18,
+		"y": 7,
+		"type": "Water",
+		"direction": "NORTH"
+	},
+	{
+		"x": 19,
+		"y": 7,
+		"type": "Water",
+		"direction": "NORTH"
+	},
+	{
+		"x": 28,
+		"y": 7,
+		"type": "Forest",
+		"treeCount": 5,
+		"direction": "NORTH"
+	},
+	{
+		"x": 33,
+		"y": 7,
+		"type": "Water",
+		"direction": "NORTH"
+	},
+	{
+		"x": 15,
+		"y": 8,
+		"type": "Road",
+		"direction": "NORTH"
+	},
+	{
+		"x": 18,
+		"y": 8,
+		"type": "Water",
+		"direction": "NORTH"
+	},
+	{
+		"x": 19,
+		"y": 8,
+		"type": "Water",
 		"direction": "NORTH"
 	},
 	{
@@ -328,6 +300,20 @@
 		"x": 19,
 		"y": 9,
 		"type": "Water",
+		"direction": "NORTH"
+	},
+	{
+		"x": 25,
+		"y": 9,
+		"type": "Forest",
+		"treeCount": 5,
+		"direction": "NORTH"
+	},
+	{
+		"x": 26,
+		"y": 9,
+		"type": "Forest",
+		"treeCount": 5,
 		"direction": "NORTH"
 	},
 	{

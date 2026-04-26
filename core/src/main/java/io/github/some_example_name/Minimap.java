@@ -7,6 +7,8 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Vector2;
+import io.github.some_example_name.VehicleType.Vehicle;
+import java.util.ArrayList;
 
 public class Minimap {
     private float width, height, x, y;
@@ -25,7 +27,7 @@ public class Minimap {
         uiMatrix.setToOrtho2D(0, 0, screenWidth, screenHeight);
     }
 
-    public void render(Map map, SpriteBatch batch, ShapeRenderer shapeRenderer, OrthographicCamera mainCamera) {
+    public void render(Map map, SpriteBatch batch, ShapeRenderer shapeRenderer, OrthographicCamera mainCamera, ArrayList<Vehicle> vehicles) {
         float miniTileSize = this.width / Map.COLS;
 
         // 1. ELMENTJÜK A RÉGI MÁTRIXOT (Hogy ne rontsuk el a játék többi részét)
@@ -40,6 +42,25 @@ public class Minimap {
         batch.begin();
         map.renderMinimap(batch, miniTileSize, this.x, this.y);
         batch.end();
+
+        // 3.5. JÁRMŰVEK RAJZOLÁSA A MINIMAPON
+        if (vehicles != null && !vehicles.isEmpty()) {
+            float scale = miniTileSize / Map.TILE_SIZE;
+            batch.begin();
+            for (Vehicle v : vehicles) {
+                Vector2 vPos = v.getPosition();
+                float miniX = this.x + (vPos.x * scale);
+                float miniY = this.y + (vPos.y * scale);
+                
+                // Rajzolunk egy kis kört vagy pontot a járműhöz
+                // Az eredeti render metódus helyett egyszerűbb megoldást használunk
+                float vehicleSize = 8f; // Kis méret a minimapon
+                batch.draw(v.getTexture(), miniX - vehicleSize/2, miniY - vehicleSize/2, vehicleSize/2, vehicleSize/2,
+                          vehicleSize, vehicleSize, 1, 1, v.getRotation() - 90, 0, 0, 
+                          v.getTexture().getWidth(), v.getTexture().getHeight(), false, false);
+            }
+            batch.end();
+        }
 
         // 4. KERET ÉS VIEWPORT JELZŐ (Sárga téglalap)
         shapeRenderer.begin(ShapeRenderer.ShapeType.Line);

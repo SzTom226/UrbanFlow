@@ -101,6 +101,9 @@ public abstract class Vehicle {
     public String getName() { return name; }
     public int getBuyPrice() { return buyPrice; }
     public int getFulfillment() { return fulfillment; }
+    public Vector2 getPosition() { return position; }
+    public float getRotation() { return rotation; }
+    public Texture getTexture() { return texture; }
     public void dispose() { if (texture != null) texture.dispose(); }
 
     public abstract VehicleCategory getCategory();

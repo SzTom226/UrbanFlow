@@ -227,7 +227,7 @@ public class Game2 {
 
         // 3. MINIMAP RAJZOLÁSA
         minimap.update(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
-        minimap.render(map, batch, shapeRenderer, camera);
+        minimap.render(map, batch, shapeRenderer, camera, player.getMyVehicles());
 
         // 3. HUD RAJZOLÁSA
         hud.getStage().getViewport().apply(); 
