@@ -1,6 +1,10 @@
 apply plugin: 'java'
 apply plugin: 'jacoco'
 
+jacoco {
+    toolVersion = "0.8.12"
+}
+
 tasks.withType(JavaCompile).configureEach {
     options.release.set(17)
     options.encoding = 'UTF-8'
@@ -53,6 +57,9 @@ test {
 jacocoTestReport {
     dependsOn test
     
+    classDirectories.setFrom(files(sourceSets.main.output.classesDirs))
+    sourceDirectories.setFrom(files(sourceSets.main.allSource.srcDirs))
+
     reports {
         xml.required = true
         csv.required = true
