@@ -1,5 +1,8 @@
 apply plugin: 'jacoco'
 
+sourceCompatibility = 17
+targetCompatibility = 17
+
 [compileJava, compileTestJava]*.options*.encoding = 'UTF-8'
 eclipse.project.name = appName + '-core'
 
@@ -35,16 +38,21 @@ test {
         exceptionFormat "full"
     }
 
-    finalizedBy jacocoTestReport
+    // Ez fogja a konzolra kiírni minden egyes teszt nevét és eredményét!
+    afterTest { desc, result ->
+        logger.lifecycle("TESZT: ${desc.className} > ${desc.name} -> Eredmény: ${result.resultType}")
+    }
 
-    // JaCoCo jelentés beállításai a GitLab CI/CD számára
-    jacocoTestReport {
-        dependsOn test
-        
-        reports {
-            xml.required = true
-            csv.required = true
-            html.outputLocation = layout.buildDirectory.dir('jacocoHtml')
-        }
+    finalizedBy jacocoTestReport
+}
+
+// JaCoCo jelentés beállításai a GitLab CI/CD számára
+jacocoTestReport {
+    dependsOn test
+    
+    reports {
+        xml.required = true
+        csv.required = true
+        html.outputLocation = layout.buildDirectory.dir('jacocoHtml')
     }
 }
