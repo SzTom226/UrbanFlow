@@ -225,14 +225,14 @@ public class GameUITest {
         mockMainGame.batch = mock(SpriteBatch.class);
         mockMainGame.shapeRenderer = mock(com.badlogic.gdx.graphics.glutils.ShapeRenderer.class);
 
-        // Fájlkezelő (Gdx.files) lementése és lecserélése egy "kamu" fájlkezelőre,
-        // hogy a Game2.saveGame() ne próbáljon meg a szerveren fájlokat létrehozni.
         com.badlogic.gdx.Files originalFiles = Gdx.files;
         try {
-            Gdx.files = mock(com.badlogic.gdx.Files.class);
+            // Így az eredeti fájlkezelő betölti a képeket, de a mentést mi irányítjuk.
+            Gdx.files = spy(originalFiles);
             com.badlogic.gdx.files.FileHandle mockFileHandle = mock(com.badlogic.gdx.files.FileHandle.class);
             
-            when(Gdx.files.local(anyString())).thenReturn(mockFileHandle);
+            // Csak a local() hívásokat térítjük el!
+            doReturn(mockFileHandle).when(Gdx.files).local(anyString());
             when(mockFileHandle.exists()).thenReturn(false);
 
             NewGameScreen newGameScreen = new NewGameScreen(mockMainGame);
@@ -255,10 +255,11 @@ public class GameUITest {
 
         com.badlogic.gdx.Files originalFiles = Gdx.files;
         try {
-            Gdx.files = mock(com.badlogic.gdx.Files.class);
+            // Spy használata itt is!
+            Gdx.files = spy(originalFiles);
             com.badlogic.gdx.files.FileHandle mockFileHandle = mock(com.badlogic.gdx.files.FileHandle.class);
             
-            when(Gdx.files.local(anyString())).thenReturn(mockFileHandle);
+            doReturn(mockFileHandle).when(Gdx.files).local(anyString());
             when(mockFileHandle.exists()).thenReturn(false);
 
             NewGameScreen newGameScreen = new NewGameScreen(mockMainGame);
