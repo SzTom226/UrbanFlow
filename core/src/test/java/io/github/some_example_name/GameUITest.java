@@ -16,10 +16,15 @@ import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.invocation.InvocationOnMock;
+import org.mockito.stubbing.Answer;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.*;
+
+import java.nio.IntBuffer;
 
 /**
  * A grafikus felületek (UI) automatizált tesztelése Headless (képernyő nélküli) módban.
@@ -37,8 +42,32 @@ public class GameUITest {
         new HeadlessApplication(new ApplicationAdapter() {}, config);
         
         // Mock-oljuk (szimuláljuk) az OpenGL környezetet a képek betöltéséhez
-        Gdx.gl = mock(GL20.class);
-        Gdx.gl20 = Gdx.gl;
+        GL20 gl = mock(GL20.class);
+        Gdx.gl = gl;
+        Gdx.gl20 = gl;
+
+        // Szimuláljuk, hogy a grafikus kártya tud shadereket (id-kat) generálni
+        when(gl.glCreateShader(anyInt())).thenReturn(1);
+        when(gl.glCreateProgram()).thenReturn(1);
+
+        Answer<Void> shaderAnswer = new Answer<Void>() {
+            @Override
+            public Void answer(InvocationOnMock invocation) throws Throwable {
+                int queryType = invocation.getArgument(1);
+                IntBuffer buffer = invocation.getArgument(2);
+                
+                if (queryType == GL20.GL_COMPILE_STATUS || queryType == GL20.GL_LINK_STATUS) {
+                    buffer.put(0, 1);
+                } else {
+                    buffer.put(0, 0);
+                }
+                return null;
+            }
+        };
+
+        // Rákötjük ezt a logikát a LibGDX belső lekérdező függvényeire
+        doAnswer(shaderAnswer).when(gl).glGetShaderiv(anyInt(), anyInt(), any(IntBuffer.class));
+        doAnswer(shaderAnswer).when(gl).glGetProgramiv(anyInt(), anyInt(), any(IntBuffer.class));
     }
 
     @Test
