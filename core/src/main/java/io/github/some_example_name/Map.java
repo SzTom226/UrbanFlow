@@ -39,7 +39,9 @@ public class Map {
 
     public Map() {
         tiles = new Tile[ROWS][COLS];
+        Road.loadTextures();
         generateRandomMap();
+        updateAllRoadVariants();
         this.gameState = GameState.RUNNING;
     }
 
@@ -129,6 +131,60 @@ public class Map {
         return route;
     }
 
+    public ArrayList<Vector2> buildPathBetweenCoords(int fromCol, int fromRow, int toCol, int toRow) {
+        ArrayList<Vector2> route = new ArrayList<>();
+        if (fromCol == toCol && fromRow == toRow) return route;
+
+        // Ha az induló pozíció kívül esik a térképen, visszatérünk
+        if (fromCol < 0 || fromCol >= COLS || fromRow < 0 || fromRow >= ROWS) return route;
+
+        boolean[][] visited = new boolean[ROWS][COLS];
+        Queue<Node> queue = new LinkedList<>();
+        visited[fromRow][fromCol] = true;
+        queue.add(new Node(fromCol, fromRow, null));
+
+        Node found = null;
+        int[][] deltas = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+
+        while (!queue.isEmpty()) {
+            Node node = queue.poll();
+            if (node.x == toCol && node.y == toRow) {
+                found = node;
+                break;
+            }
+            for (int[] delta : deltas) {
+                int nx = node.x + delta[0];
+                int ny = node.y + delta[1];
+                if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue;
+                if (visited[ny][nx]) continue;
+
+                Tile tile = tiles[ny][nx];
+                boolean isCurrent = (node.x == fromCol && node.y == fromRow);
+                boolean isDestination = (nx == toCol && ny == toRow);
+
+                // Az induló tile szomszédait és a célpontot mindig engedjük
+                // Közbenső tile-oknál csak Road és Bridge mehet
+                if (isDestination || isCurrent || tile instanceof Road || tile instanceof Bridge) {
+                    visited[ny][nx] = true;
+                    queue.add(new Node(nx, ny, node));
+                }
+            }
+        }
+
+        if (found == null) return route;
+
+        LinkedList<Vector2> tempPath = new LinkedList<>();
+        Node current = found;
+        while (current != null) {
+            float centerX = current.x * TILE_SIZE + TILE_SIZE / 2f;
+            float centerY = current.y * TILE_SIZE + TILE_SIZE / 2f;
+            tempPath.addFirst(new Vector2(centerX, centerY));
+            current = current.parent;
+        }
+        route.addAll(tempPath);
+        return route;
+    }
+
     public ArrayList<Tile> getStops() {
         ArrayList<Tile> stops = new ArrayList<>();
         for (int row = 0; row < ROWS; row++) {
@@ -198,7 +254,7 @@ public class Map {
         // Vízszintes főút (M0-ás tengely a 15. sorban)
         for (int c = 0; c < COLS; c++) {
             if (c >= 18 && c <= 21) {
-                tiles[15][c] = new BridgeType1(c, 15, true, Direction.EAST); // Duna-híd
+                tiles[15][c] = new BridgeType2(c, 15, true, Direction.NORTH); // Duna-híd
             } else {
                 tiles[15][c] = new Road(c, 15, true, Direction.EAST, roadTex);
             }
@@ -231,7 +287,7 @@ public class Map {
         // DUNA
         for (int r = 0; r < ROWS; r++) {
             int c = (r < 15) ? 18 : 20;
-            if (!(tiles[r][c] instanceof Road || tiles[r][c] instanceof BridgeType1)) {
+            if (!(tiles[r][c] instanceof Road || tiles[r][c] instanceof Bridge)) {
                 tiles[r][c] = new Water(c, r, false, Direction.NORTH);
                 tiles[r][c+1] = new Water(c+1, r, false, Direction.NORTH);
             }
@@ -323,8 +379,14 @@ public class Map {
 
     public void placeTile(int col, int row, Tile tile) {
         if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return;
-        //tiles[row][col].dispose();
         tiles[row][col] = tile;
+
+        // Az újonnan lerakott tile és 4 szomszédja frissül
+        updateRoadVariant(col, row);
+        updateRoadVariant(col, row + 1);
+        updateRoadVariant(col, row - 1);
+        updateRoadVariant(col + 1, row);
+        updateRoadVariant(col - 1, row);
     }
 
     public boolean canPlaceTile(int col, int row, PlacementMode mode) {
@@ -353,6 +415,96 @@ public class Map {
             default:
                 return false;
         }
+    }
+
+    public int getSpeedLimitAt(float worldX, float worldY) {
+        int col = (int)(worldX / TILE_SIZE);
+        int row = (int)(worldY / TILE_SIZE);
+
+        if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return -1;
+
+        Tile tile = tiles[row][col];
+        if (tile instanceof Bridge) {
+            return ((Bridge) tile).getSpeedLimit();
+        }
+        return -1;
+    }
+
+    private void updateAllRoadVariants() {
+        for (int row = 0; row < ROWS; row++) {
+            for (int col = 0; col < COLS; col++) {
+                updateRoadVariant(col, row);
+            }
+        }
+    }
+
+    private void updateRoadVariant(int col, int row) {
+        if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return;
+        if (!(tiles[row][col] instanceof Road)) return;
+
+        Road road = (Road) tiles[row][col];
+
+        boolean north = isRoadOrBridge(col, row + 1);
+        boolean south = isRoadOrBridge(col, row - 1);
+        boolean east  = isRoadOrBridge(col + 1, row);
+        boolean west  = isRoadOrBridge(col - 1, row);
+
+        int connections = (north ? 1 : 0) + (south ? 1 : 0)
+                        + (east  ? 1 : 0) + (west  ? 1 : 0);
+
+        RoadVariant variant;
+        Direction dir;
+
+        switch (connections) {
+            case 4:
+                variant = RoadVariant.CROSS;
+                dir = Direction.NORTH;
+                break;
+
+            case 3:
+                variant = RoadVariant.T_JUNCTION;
+                if      (!north) dir = Direction.NORTH;
+                else if (!east)  dir = Direction.WEST;
+                else if (!south) dir = Direction.SOUTH;
+                else             dir = Direction.EAST;
+                break;
+
+            case 2:
+                if (north && south) {
+                    variant = RoadVariant.STRAIGHT; dir = Direction.NORTH;
+                } else if (east && west) {
+                    variant = RoadVariant.STRAIGHT; dir = Direction.EAST;
+                } else if (north && east) {
+                    variant = RoadVariant.TURN; dir = Direction.EAST;
+                } else if (east && south) {
+                    variant = RoadVariant.TURN; dir = Direction.NORTH;
+                } else if (south && west) {
+                    variant = RoadVariant.TURN; dir = Direction.WEST;
+                } else if (west && north) {
+                    variant = RoadVariant.TURN; dir = Direction.SOUTH;
+                } else if (north && west) {
+                    variant = RoadVariant.TURN; dir = Direction.EAST;
+                } else if (west && south) {
+                    variant = RoadVariant.TURN; dir = Direction.EAST;
+                } else if (south && east) {
+                    variant = RoadVariant.TURN; dir = Direction.NORTH;
+                } else {
+                    variant = RoadVariant.TURN; dir = Direction.WEST;
+                }
+                break;
+
+            default:
+                variant = RoadVariant.STRAIGHT;
+                dir = road.getDirection();
+                break;
+        }
+
+        road.updateVariant(variant, dir);
+    }
+
+    private boolean isRoadOrBridge(int col, int row) {
+        if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return false;
+        return tiles[row][col] instanceof RoadType;
     }
 
     public int countConnectedBridges(int col, int row, PlacementMode mode) {
@@ -476,11 +628,10 @@ public class Map {
     }
 
     public void dispose() {
-        for (int row = 0; row < ROWS; row++) {
-            for (int col = 0; col < COLS; col++) {
+        Road.disposeTextures();
+        for (int row = 0; row < ROWS; row++)
+            for (int col = 0; col < COLS; col++)
                 tiles[row][col].dispose();
-            }
-        }
     }
 
     public void renderMinimap(SpriteBatch batch, float tileSize, float offsetX, float offsetY) {

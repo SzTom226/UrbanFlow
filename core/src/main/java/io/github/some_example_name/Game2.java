@@ -1,6 +1,7 @@
 package io.github.some_example_name;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
 import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.files.FileHandle;
@@ -16,6 +17,7 @@ import com.badlogic.gdx.utils.JsonWriter;
 import io.github.some_example_name.Farm;
 import io.github.some_example_name.Stop;
 import io.github.some_example_name.StopScreen;
+import io.github.some_example_name.VehicleType.Vehicle;
 
 public class Game2 {
     private Map map;
@@ -254,19 +256,57 @@ public class Game2 {
     }
     
     public void act(float delta) {
-        if (gameState == GameState.RUNNING || hud.getActiveModel() == Hud.ActiveModel.PAUSE_CLICKED) {
-            placementManager.handleInput(0, 0, Map.TILE_SIZE); 
+        // Minden járműnek beállítjuk a map-et
+        for (Vehicle v : player.getMyVehicles()) {
+            v.setMap(map);
         }
-        
+
+        boolean escConsumed = false;
+
+        // 1. Screenek ESC kezelése (ezek a legmagasabb prioritásúak)
+        if (garageScreen != null && garageScreen.isVisible()) {
+            if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+                garageScreen.hide();
+                escConsumed = true;
+            }
+        }
+        if (mineScreen != null && mineScreen.isVisible()) {
+            if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+                mineScreen.hide();
+                escConsumed = true;
+            }
+        }
+        if (stopScreen != null && stopScreen.isVisible()) {
+            if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+                stopScreen.hide();
+                escConsumed = true;
+            }
+        }
+
+        // 2. Placement mód ESC kezelése
+        if (!escConsumed && placementManager.getMode() != PlacementMode.NONE) {
+            if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+                placementManager.setMode(PlacementMode.NONE);
+                escConsumed = true;
+            }
+        }
+
+        // 3. PlacementManager input (ESC nélkül, azt már kezeltük)
+        if (gameState == GameState.RUNNING || hud.getActiveModel() == Hud.ActiveModel.PAUSE_CLICKED) {
+            placementManager.handleInput(0, 0, Map.TILE_SIZE);
+        }
+
         if (gameState == GameState.RUNNING) {
             float gameSpeed = hud.getGameSpeed();
-            map.update(delta * gameSpeed); // Erdőterjedés a módosított delta-val
-
-            for (io.github.some_example_name.VehicleType.Vehicle v : player.getMyVehicles()) {
+            map.update(delta * gameSpeed);
+            for (Vehicle v : player.getMyVehicles()) {
                 v.update(delta * gameSpeed);
             }
         }
-        hud.act(delta); // A HUD mindig frissüljön, még szünetben is
+
+        // 4. HUD act – escConsumed-et átadjuk, hogy ne nyissa meg a pause menüt
+        hud.setEscConsumed(escConsumed);
+        hud.act(delta);
     }
 
     public void dispose() {

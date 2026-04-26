@@ -101,6 +101,8 @@ public class Hud {
     private Slider fpsSlider;
     private Label fpsValueLabel;
 
+    private boolean escConsumed = false;
+
     public Hud(
         float width,
         float height,
@@ -573,17 +575,18 @@ public class Hud {
         moneyLabel.setText("Töke: " + player.getMoney() + " HUF");
 
         if (!modalVisible && !paused) {
-            timeAccumulator += delta * gameSpeedMultiplier; 
+            timeAccumulator += delta * gameSpeedMultiplier;
             if (timeAccumulator >= DAY_INTERVAL) {
-                gameDate = gameDate.plusDays(1); 
-                timeAccumulator -= DAY_INTERVAL; 
+                gameDate = gameDate.plusDays(1);
+                timeAccumulator -= DAY_INTERVAL;
             }
         }
 
         dateLabel.setText("Dátum: " + gameDate.format(DATE_FORMATTER));
         updateSpeedLabel();
 
-        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+        // ESC csak akkor, ha más rendszer még nem fogyasztotta el
+        if (!escConsumed && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
             if (modalVisible) {
                 boolean shouldResume = activeModel == ActiveModel.PAUSE && !wasPausedBeforeModal;
                 hideActiveModal(shouldResume);
@@ -591,6 +594,10 @@ public class Hud {
                 showPauseMenuModal();
             }
         }
+
+        // Frame végén reseteljük
+        escConsumed = false;
+
         stage.act(delta);
     }
 
@@ -707,6 +714,10 @@ public class Hud {
         } else {
             speedLabel.setText("Sebesség: " + (int) gameSpeedMultiplier + "x");
         }
+    }
+
+    public void setEscConsumed(boolean consumed) {
+        this.escConsumed = consumed;
     }
 
     public float getGameSpeed() { return gameSpeedMultiplier; }

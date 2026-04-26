@@ -7,4 +7,5 @@ public abstract class Bridge extends RoadType {
     }
 
     public abstract int getMaxDistance();
+    public abstract int getSpeedLimit();
 }

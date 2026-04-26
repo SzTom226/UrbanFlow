@@ -19,16 +19,33 @@ public class Bus extends Vehicle {
 
     public void assignRoute(RouteOffer route) {
         this.assignedRoute = route;
-        this.path = new ArrayList<>(route.getRoute());
-        this.currentTargetIndex = 0;
+        this.deliveryPath = new ArrayList<>(route.getRoute()); // külön tároljuk!
         this.completed = false;
         this.stopPoints.clear();
         if (route.getStopPoints() != null) {
             this.stopPoints.addAll(route.getStopPoints());
         }
         route.setState(OfferState.IN_PROGRESS);
-        if (path != null && !path.isEmpty()) {
-            this.position = new Vector2(path.get(0).x, path.get(0).y);
+
+        if (deliveryPath != null && !deliveryPath.isEmpty() && map != null) {
+            Vector2 startPoint = deliveryPath.get(0);
+            int startCol = (int)(startPoint.x / map.TILE_SIZE);
+            int startRow = (int)(startPoint.y / map.TILE_SIZE);
+            int currentCol = (int)(position.x / map.TILE_SIZE);
+            int currentRow = (int)(position.y / map.TILE_SIZE);
+
+            ArrayList<Vector2> toStart = map.buildPathBetweenCoords(
+                currentCol, currentRow, startCol, startRow
+            );
+
+            if (!toStart.isEmpty()) {
+                this.path = toStart;
+                this.navigatingToStart = true;
+            } else {
+                this.path = new ArrayList<>(deliveryPath);
+                this.navigatingToStart = false;
+            }
+            this.currentTargetIndex = 0;
         }
     }
 
@@ -43,12 +60,11 @@ public class Bus extends Vehicle {
 
     @Override
     public void update(float deltaTime) {
+        updateSpeedForCurrentTile();
         if (path == null || path.isEmpty() || fulfillment <= 0 || assignedRoute == null) return;
 
-        // Várakozás a megálló-pontoknál
         if (waitTimer > 0) {
             waitTimer -= deltaTime;
-            lowerFulfillment(deltaTime * 3f);
             return;
         }
 
@@ -61,32 +77,36 @@ public class Bus extends Vehicle {
             position.set(target.x, target.y);
             lowerFulfillment(deltaTime * 3f);
 
-            // Megálló kezelés: várakozás 2 másodpercig
-            if (isStopPoint(target)) {
-                waitTimer = 2.0f;
-            }
-
-            // Kör vége
             if (currentTargetIndex == path.size() - 1) {
-                // Pénz kör végén
-                if (player != null) {
-                    player.wallet.addIncome(assignedRoute.getRewardPerLoop());
-                }
-                assignedRoute.incrementCompletedLoops();
-
-                // Ellenőrzés: 20 kör után vége
-                if (assignedRoute.isComplete()) {
-                    assignedRoute.setState(OfferState.UNDELIVERED);
-                    assignedRoute = null;
-                    path = null;
-                    currentTargetIndex = 0;
-                    Gdx.app.log("Bus", "Feladat befejezve, 20 kör teljesítve");
+                if (navigatingToStart) {
+                    // Megérkezett az indulóponthoz, most kezdi a tényleges útvonalat
+                    navigatingToStart = false;
+                    this.path = new ArrayList<>(deliveryPath); // deliveryPath, nem path!
+                    this.currentTargetIndex = 0;
                 } else {
-                    // Újra az elejéről
-                    currentTargetIndex = 0;
-                    Gdx.app.log("Bus", "Kör vége: " + assignedRoute.getCompletedLoops() + "/" + assignedRoute.getMaxLoops());
+                    // Kör vége
+                    if (player != null) {
+                        player.wallet.addIncome(assignedRoute.getRewardPerLoop());
+                    }
+                    assignedRoute.incrementCompletedLoops();
+                    if (assignedRoute.isComplete()) {
+                        assignedRoute.setState(OfferState.UNDELIVERED);
+                        assignedRoute = null;
+                        path = null;
+                        deliveryPath = null;
+                        currentTargetIndex = 0;
+                        Gdx.app.log("Bus", "Feladat befejezve, 20 kör teljesítve");
+                    } else {
+                        // Újra az elejéről
+                        currentTargetIndex = 0;
+                        Gdx.app.log("Bus", "Kör vége: " + assignedRoute.getCompletedLoops() 
+                            + "/" + assignedRoute.getMaxLoops());
+                    }
                 }
             } else {
+                if (!navigatingToStart && isStopPoint(target)) {
+                    waitTimer = 2.0f;
+                }
                 currentTargetIndex++;
             }
         } else {
