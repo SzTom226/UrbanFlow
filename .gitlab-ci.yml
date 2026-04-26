@@ -26,14 +26,22 @@ run_tests:
   stage: test
   script:
     - chmod +x gradlew
-    # Lefuttatjuk a tiszta teszteket a core modulon
-    - ./gradlew cleanTest core:test
+    # --info: Részletes kiíratás a debuggoláshoz
+    # jacocoTestReport: Lefedettségi jelentés generálása
+    - ./gradlew cleanTest core:test jacocoTestReport --info
+    # Kiírjuk a CSV-ből az összesített lefedettséget a konzolra a GitLab regex számára
+    - |
+      awk -F, '{ instructions += $$4 + $$5; covered += $$5 } END { print "Total Coverage: " 100*covered/instructions "%" }' core/build/reports/jacoco/test/jacocoTestReport.csv
+  
+  coverage: '/Total Coverage: \d+\.\d+%/'
+  
   artifacts:
     when: always # Akkor is mentse el az eredményeket, ha egy teszt elbukik!
     expire_in: 1 week
     paths:
       # Kimenti azt a szép HTML riportot, amiről korábban beszéltünk
       - core/build/reports/tests/test/
+      - core/build/reports/jacoco/test/
     reports:
       # Ez a varázslat: A GitLab felületén (Merge Requesteknél) natívan fogod látni a teszteredményeket!
       junit: core/build/test-results/test/TEST-*.xml

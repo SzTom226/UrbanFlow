@@ -1,3 +1,5 @@
+apply plugin: 'jacoco'
+
 [compileJava, compileTestJava]*.options*.encoding = 'UTF-8'
 eclipse.project.name = appName + '-core'
 
@@ -31,5 +33,18 @@ test {
         showStandardStreams = true
         events "passed", "skipped", "failed"
         exceptionFormat "full"
+    }
+
+    finalizedBy jacocoTestReport
+
+    // JaCoCo jelentés beállításai a GitLab CI/CD számára
+    jacocoTestReport {
+        dependsOn test
+        
+        reports {
+            xml.required = true
+            csv.required = true
+            html.outputLocation = layout.buildDirectory.dir('jacocoHtml')
+        }
     }
 }
