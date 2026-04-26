@@ -50,6 +50,10 @@ public class GameUITest {
         when(gl.glCreateShader(anyInt())).thenReturn(1);
         when(gl.glCreateProgram()).thenReturn(1);
 
+        // Ez fogja megoldani a "No buffer allocated!" hibát!
+        when(gl.glGenBuffer()).thenReturn(1);
+        when(gl.glGenTexture()).thenReturn(1);
+
         Answer<Void> shaderAnswer = new Answer<Void>() {
             @Override
             public Void answer(InvocationOnMock invocation) throws Throwable {
