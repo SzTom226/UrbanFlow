@@ -280,9 +280,31 @@ public class PlacementManager {
     }
 
     private int[] getMouseTilePos(int offsetX, int offsetY, float tileSize) {
-        Vector3 worldPos = camera.unproject(new Vector3(Gdx.input.getX(), Gdx.input.getY(), 0));
-        int col = (int) (worldPos.x / tileSize);
-        int row = (int) (worldPos.y / tileSize);
+        // Az egér Y koordinátáját a térkép viewport-jához kell igazítani
+        // A térkép viewport HUD_HEIGHT-tel feljebb kezdődik
+        int mouseX = Gdx.input.getX();
+        int mouseY = Gdx.input.getY();
+        
+        // A kamera unproject figyelembe veszi a viewport-ot,
+        // de meg kell adni neki a helyes viewport-ot
+        camera.update();
+        Vector3 worldPos = new Vector3(mouseX, mouseY, 0);
+        
+        // Manuálisan állítjuk be a viewport-ot az unproject előtt
+        int mapViewportHeight = (int)(Gdx.graphics.getHeight() - Game2.HUD_HEIGHT);
+        camera.viewportWidth = Gdx.graphics.getWidth();
+        camera.viewportHeight = mapViewportHeight;
+        camera.update();
+        
+        // Az unproject-nél meg kell adni a viewport paramétereket
+        worldPos = camera.unproject(worldPos, 
+            0,                    // viewport X
+            (int)Game2.HUD_HEIGHT, // viewport Y (HUD felett kezdődik)
+            Gdx.graphics.getWidth(), 
+            mapViewportHeight);
+        
+        int col = (int)(worldPos.x / tileSize);
+        int row = (int)(worldPos.y / tileSize);
         return new int[]{col, row};
     }
 

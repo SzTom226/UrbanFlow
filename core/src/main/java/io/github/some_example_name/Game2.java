@@ -14,9 +14,6 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Json;
 import com.badlogic.gdx.utils.JsonWriter;
-import io.github.some_example_name.Farm;
-import io.github.some_example_name.Stop;
-import io.github.some_example_name.StopScreen;
 import io.github.some_example_name.VehicleType.Vehicle;
 
 public class Game2 {
@@ -38,17 +35,20 @@ public class Game2 {
     private String currentSaveFileName; // Aktuális mentési fájl
 
     private static final float ZOOM_STEP = 0.1f;
-    private static final float ABSOLUTE_MIN_ZOOM = 0.4f; 
+    private static final float ABSOLUTE_MIN_ZOOM = 0.4f;
+    public static final float HUD_HEIGHT = 175f;
 
     private int lastDragX;
     private int lastDragY;
+    private int mapViewportHeight;
 
     public Game2(SpriteBatch batch, ShapeRenderer shapeRenderer, String playerName, int initialMoney, String saveFileName) {
         this.batch = batch;
         this.shapeRenderer = shapeRenderer;
         this.currentSaveFileName = saveFileName; // Fájlnév rögzítése
+        mapViewportHeight = (int)(Gdx.graphics.getWidth() - HUD_HEIGHT);
         
-        camera = new OrthographicCamera(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+        camera = new OrthographicCamera(Gdx.graphics.getWidth(), mapViewportHeight);
         
         map = new Map(); 
         player = new Player(0, 0, playerName, this, initialMoney);
@@ -93,7 +93,7 @@ public class Game2 {
         float mapHeight = Map.ROWS * Map.TILE_SIZE;
         
         float maxZoomX = mapWidth / Gdx.graphics.getWidth();
-        float maxZoomY = mapHeight / Gdx.graphics.getHeight();
+        float maxZoomY = mapHeight / mapViewportHeight;
         float maxAllowedZoom = Math.min(maxZoomX, maxZoomY);
 
         camera.zoom = MathUtils.clamp(camera.zoom, ABSOLUTE_MIN_ZOOM, maxAllowedZoom);
@@ -210,7 +210,9 @@ public class Game2 {
     }
 
     public void render() {
-        // 1. VILÁG RAJZOLÁSA
+        // 1. TÉRKÉP VIEWPORT – csak a HUD feletti területre
+        Gdx.gl.glViewport(0, (int)HUD_HEIGHT, Gdx.graphics.getWidth(), mapViewportHeight);
+
         map.render(batch, shapeRenderer, camera, Map.TILE_SIZE);
 
         batch.setProjectionMatrix(camera.combined);
@@ -220,39 +222,34 @@ public class Game2 {
         }
         batch.end();
 
-        // 2. JÁRMŰVEK RAJZOLÁSA
+        // Járművek
         batch.begin();
-        for (io.github.some_example_name.VehicleType.Vehicle v : player.getMyVehicles()) {
+        for (Vehicle v : player.getMyVehicles()) {
             v.render(batch, 0, 0, 1f);
         }
         batch.end();
 
-        // 3. MINIMAP RAJZOLÁSA
+        // 2. TELJES KÉPERNYŐ VIEWPORT – minimap és HUD
+        Gdx.gl.glViewport(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+
         minimap.update(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         minimap.render(map, batch, shapeRenderer, camera, player.getMyVehicles());
 
-        // 3. HUD RAJZOLÁSA
-        hud.getStage().getViewport().apply(); 
+        hud.getStage().getViewport().apply();
         hud.draw();
 
-        // 4. GARÁZS RAJZOLÁSA (Plusz kód)
-        // Csak akkor rajzolunk, ha létezik az objektum és láthatóvá tettük
         if (garageScreen != null && garageScreen.isVisible()) {
-            // Fontos: a garageScreen saját stage-ét és viewportját használjuk
-            garageScreen.update(); // Frissíti a belső logikát (pl. ESC figyelés)
-            garageScreen.render(); // Kirajzolja a garázs ablakot a HUD tetejére
+            garageScreen.update();
+            garageScreen.render();
         }
-
         if (mineScreen != null && mineScreen.isVisible()) {
             mineScreen.update();
             mineScreen.render();
         }
-
         if (stopScreen != null && stopScreen.isVisible()) {
             stopScreen.update();
             stopScreen.render();
         }
-
     }
     
     public void act(float delta) {
@@ -315,20 +312,7 @@ public class Game2 {
         hud.dispose();
     }
 
-    public void resize(int width, int height) {
-        // Frissítjük a kamerát
-        camera.viewportWidth = width;
-        camera.viewportHeight = height;
-        camera.update();
-
-        // Frissítjük a HUD-ot (Stage-et)
-        hud.getStage().getViewport().update(width, height, true);
-
-        // Frissítjük a Garázst, ha létezik
-        if (garageScreen != null) {
-            garageScreen.resize(width, height);
-        }
-    }
+    
 
     private void requestMainMenu() { mainMenuRequested = true; }
     public boolean consumeMainMenuRequest() { if (mainMenuRequested) { mainMenuRequested = false; return true; } return false; }
@@ -342,6 +326,16 @@ public class Game2 {
         this.map.resumeMap();
     }
 
+    public void resize(int width, int height) {
+        mapViewportHeight = (int)(height - HUD_HEIGHT);
+        camera.viewportWidth = width;
+        camera.viewportHeight = mapViewportHeight;
+        camera.update();
+
+        hud.getStage().getViewport().update(width, height, true);
+
+        if (garageScreen != null) garageScreen.resize(width, height);
+    }
 
     public void saveGame() {
         System.out.println("Mentes folyamatban: " + currentSaveFileName);
