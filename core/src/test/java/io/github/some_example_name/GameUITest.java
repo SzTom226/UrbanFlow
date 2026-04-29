@@ -11,6 +11,7 @@ import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.EventListener;
 import com.badlogic.gdx.scenes.scene2d.Group;
 import com.badlogic.gdx.scenes.scene2d.Stage;
+import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.ui.TextField;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
@@ -28,6 +29,9 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 import java.nio.IntBuffer;
+
+import com.badlogic.gdx.utils.Json;
+import com.badlogic.gdx.scenes.scene2d.ui.Label;
 
 /**
  * A grafikus felületek (UI) automatizált tesztelése Headless (képernyő nélküli) módban.
@@ -326,6 +330,160 @@ public class GameUITest {
     }
     // endregion
 
+    // region LOAD GAME SCREEN TESZTEK
+    @Test
+    public void testLoadGameScreenEmptyState() {
+        Main mockMainGame = mock(Main.class);
+        
+        com.badlogic.gdx.Files originalFiles = Gdx.files;
+        try {
+            Gdx.files = spy(originalFiles);
+            com.badlogic.gdx.files.FileHandle mockFolder = mock(com.badlogic.gdx.files.FileHandle.class);
+            
+            // Szimuláljuk, hogy a mappa létezik, de teljesen üres
+            doReturn(mockFolder).when(Gdx.files).local("saves");
+            when(mockFolder.exists()).thenReturn(true);
+            when(mockFolder.list(".json")).thenReturn(new com.badlogic.gdx.files.FileHandle[0]);
+
+            LoadGameScreen loadGameScreen = new LoadGameScreen(mockMainGame);
+
+            Label noSavesLabel = findLabelByText(loadGameScreen, "NINCSENEK MENTÉSEK");
+            assertNotNull(noSavesLabel, "Hiba: Üres mappánál nem jelent meg a 'NINCSENEK MENTÉSEK' felirat!");
+        } finally {
+            Gdx.files = originalFiles;
+        }
+    }
+
+    @Test
+    public void testLoadGameScreenBackButtons() {
+        Main mockMainGame = mock(Main.class);
+        
+        // Üres mappát adunk neki, hogy gyorsan lefusson
+        com.badlogic.gdx.Files originalFiles = Gdx.files;
+        try {
+            Gdx.files = spy(originalFiles);
+            com.badlogic.gdx.files.FileHandle mockFolder = mock(com.badlogic.gdx.files.FileHandle.class);
+            doReturn(mockFolder).when(Gdx.files).local("saves");
+            when(mockFolder.list(".json")).thenReturn(new com.badlogic.gdx.files.FileHandle[0]);
+
+            LoadGameScreen loadGameScreen = new LoadGameScreen(mockMainGame);
+
+            TextButton backBtn = findButtonByText(loadGameScreen, "KILÉPÉS A MENÜBE");
+            assertNotNull(backBtn, "Hiba: Nincs meg a nagy kilépés gomb!");
+            simulateClick(backBtn);
+            verify(mockMainGame, times(1)).setScreen(any(MainMenuScreen.class));
+
+            TextButton smallBackBtn = findButtonByText(loadGameScreen, "<-");
+            assertNotNull(smallBackBtn, "Hiba: Nincs meg a fejlécben a kis 'back' gomb!");
+            simulateClick(smallBackBtn);
+            verify(mockMainGame, times(2)).setScreen(any(MainMenuScreen.class)); // Már kétszer hívtuk meg összesen
+        } finally {
+            Gdx.files = originalFiles;
+        }
+    }
+
+    @Test
+    public void testLoadGameScreenLoadSave() {
+        Main mockMainGame = mock(Main.class);
+        mockMainGame.batch = mock(SpriteBatch.class);
+        mockMainGame.shapeRenderer = mock(com.badlogic.gdx.graphics.glutils.ShapeRenderer.class);
+
+        com.badlogic.gdx.Files originalFiles = Gdx.files;
+        try {
+            Gdx.files = spy(originalFiles);
+            
+            // Szimuláljuk a "saves" mappát és benne egy fájlt
+            com.badlogic.gdx.files.FileHandle mockFolder = mock(com.badlogic.gdx.files.FileHandle.class);
+            com.badlogic.gdx.files.FileHandle mockSaveFile = mock(com.badlogic.gdx.files.FileHandle.class);
+            
+            doReturn(mockFolder).when(Gdx.files).local("saves");
+            when(mockFolder.exists()).thenReturn(true);
+            
+            // Szimulált json tartalom
+            GameStateSave fakeSave = new GameStateSave();
+            fakeSave.playerName = "Test Player";
+            fakeSave.money = 5000;
+            String fakeJson = new Json().toJson(fakeSave);
+
+            when(mockSaveFile.name()).thenReturn("save_1.json");
+            when(mockSaveFile.readString()).thenReturn(fakeJson);
+            when(mockSaveFile.lastModified()).thenReturn(System.currentTimeMillis());
+            when(mockSaveFile.exists()).thenReturn(true);
+            
+            doReturn(mockSaveFile).when(Gdx.files).local("saves/save_1.json");
+
+            // A lista lekérésekor a mi fájlunkat adja vissza
+            when(mockFolder.list(".json")).thenReturn(new com.badlogic.gdx.files.FileHandle[]{ mockSaveFile });
+
+            LoadGameScreen loadGameScreen = new LoadGameScreen(mockMainGame);
+
+            // Megkeressük a generált "save_1.json" cimkét a listában (ez maga a slot), és rákattintunk
+            Label saveLabel = findLabelByText(loadGameScreen, "SAVE_1");
+            assertNotNull(saveLabel, "Hiba: Nem generálódott le a mentés gombja a UI-on!");
+            
+            // A kattintást a szülő Table-re (slot) kell küldenünk, mert arra van rákötve a ClickListener
+            Table slotTable = (Table) saveLabel.getParent().getParent(); 
+            simulateClick(slotTable);
+
+            TextButton loadBtn = findButtonByText(loadGameScreen, "JÁTÉKÁLLÁS BETÖLTÉSE");
+            simulateClick(loadBtn);
+
+            verify(mockMainGame, times(1)).setScreen(any(GameScreen.class));
+
+        } finally {
+            Gdx.files = originalFiles;
+        }
+    }
+
+    @Test
+    public void testLoadGameScreenDeleteSave() {
+        Main mockMainGame = mock(Main.class);
+
+        com.badlogic.gdx.Files originalFiles = Gdx.files;
+        try {
+            Gdx.files = spy(originalFiles);
+            
+            com.badlogic.gdx.files.FileHandle mockFolder = mock(com.badlogic.gdx.files.FileHandle.class);
+            com.badlogic.gdx.files.FileHandle mockSaveFile = mock(com.badlogic.gdx.files.FileHandle.class);
+            
+            doReturn(mockFolder).when(Gdx.files).local("saves");
+            when(mockFolder.exists()).thenReturn(true);
+            
+            GameStateSave fakeSave = new GameStateSave();
+            String fakeJson = new Json().toJson(fakeSave);
+
+            when(mockSaveFile.name()).thenReturn("save_2.json");
+            when(mockSaveFile.readString()).thenReturn(fakeJson);
+            when(mockSaveFile.lastModified()).thenReturn(System.currentTimeMillis());
+            
+            doReturn(mockSaveFile).when(Gdx.files).local("saves/save_2.json");
+            // A második frissítésnél (törlés után) már üres listát adunk vissza
+            when(mockFolder.list(".json")).thenReturn(
+                new com.badlogic.gdx.files.FileHandle[]{ mockSaveFile }, 
+                new com.badlogic.gdx.files.FileHandle[0] 
+            );
+
+            LoadGameScreen loadGameScreen = new LoadGameScreen(mockMainGame);
+
+            // Kiválasztjuk a slotot
+            Label saveLabel = findLabelByText(loadGameScreen, "SAVE_2");
+            Table slotTable = (Table) saveLabel.getParent().getParent(); 
+            simulateClick(slotTable);
+
+            TextButton deleteBtn = findButtonByText(loadGameScreen, "MENTÉS TÖRLÉSE");
+            simulateClick(deleteBtn);
+
+            verify(mockSaveFile, times(1)).delete();
+
+            Label noSavesLabel = findLabelByText(loadGameScreen, "NINCSENEK MENTÉSEK");
+            assertNotNull(noSavesLabel, "Hiba: Törlés után nem jelent meg az üres állapot felirata!");
+
+        } finally {
+            Gdx.files = originalFiles;
+        }
+    }
+    // endregion
+
     // region SEGÉDFÜGGVÉNYEK
 
     /**
@@ -403,6 +561,37 @@ public class GameUITest {
                 ((ClickListener) listener).clicked(null, 0, 0);
             }
         }
+    }
+
+    /**
+     * Végigmászik a grafikus elemeken, és megkeresi azt a szöveget (Label),
+     * aminek a felirata megegyezik a keresettel.
+     */
+    private Label findLabelByText(Object screenObj, String textToFind) {
+        try {
+            java.lang.reflect.Field stageField = screenObj.getClass().getDeclaredField("stage");
+            stageField.setAccessible(true);
+            Stage stage = (Stage) stageField.get(screenObj);
+            return searchGroupForLabel(stage.getRoot(), textToFind);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
+
+    private Label searchGroupForLabel(Group group, String text) {
+        for (Actor actor : group.getChildren()) {
+            if (actor instanceof Label) {
+                Label lbl = (Label) actor;
+                if (lbl.getText().toString().equals(text)) {
+                    return lbl;
+                }
+            } else if (actor instanceof Group) {
+                Label found = searchGroupForLabel((Group) actor, text);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
     // endregion
 }
