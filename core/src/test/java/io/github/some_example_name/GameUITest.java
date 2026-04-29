@@ -33,6 +33,7 @@ import java.nio.IntBuffer;
 
 import com.badlogic.gdx.utils.Json;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
+import com.badlogic.gdx.Input;
 
 /**
  * A grafikus felületek (UI) automatizált tesztelése Headless (képernyő nélküli) módban.
@@ -532,6 +533,89 @@ public class GameUITest {
             Gdx.app = originalApp;
             Gdx.files = originalFiles;
         }
+    }
+    // endregion
+
+    // region HUD TESZTEK
+    @Test
+    public void testHudSaveButton() {
+        Player mockPlayer = mock(Player.class);
+        when(mockPlayer.getMoney()).thenReturn(5000);
+
+        Runnable mockSave = mock(Runnable.class);
+        
+        Hud hud = new Hud(1280, 720, mockPlayer, null, null, null, null, null, null, mockSave);
+
+        TextButton saveBtn = findButtonByText(hud, "MENTÉS");
+        assertNotNull(saveBtn, "Hiba: A HUD-on nem található a MENTÉS gomb!");
+        simulateClick(saveBtn);
+
+        // Ellenőrizzük, hogy rákattintás után meghívta-e a mentés parancsot
+        verify(mockSave, times(1)).run();
+    }
+
+    @Test
+    public void testHudExitToMainMenuWithConfirmation() {
+        Player mockPlayer = mock(Player.class);
+        Runnable mockMainMenu = mock(Runnable.class);
+
+        Hud hud = new Hud(1280, 720, mockPlayer, mockMainMenu, null, null, null, null, null, mock(Runnable.class));
+
+        TextButton exitMenuBtn = findButtonByText(hud, "KILÉPÉS A FÖMENÜBE");
+        simulateClick(exitMenuBtn);
+
+        TextButton confirmExitBtn = findButtonByText(hud, "KILÉPÉS MENTÉS NÉLKÜL");
+        assertNotNull(confirmExitBtn, "Hiba: Nem jelent meg a megerősítő ablak gombja!");
+        simulateClick(confirmExitBtn);
+
+        verify(mockMainMenu, times(1)).run();
+    }
+
+    @Test
+    public void testHudPauseMenuWithEscapeKey() {
+        Player mockPlayer = mock(Player.class);
+        Runnable mockPause = mock(Runnable.class);
+        Runnable mockResume = mock(Runnable.class);
+
+        // Lementjük az eredeti bemenet-figyelőt
+        com.badlogic.gdx.Input originalInput = Gdx.input;
+        try {
+            Gdx.input = mock(com.badlogic.gdx.Input.class);
+            
+            Hud hud = new Hud(1280, 720, mockPlayer, null, mockPause, mockResume, null, null, null, mock(Runnable.class));
+
+            // Szimuláljuk, mintha a játékos pont most nyomta volna meg az ESC gombot!
+            when(Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)).thenReturn(true);
+            
+            // Meghívjuk az act()-ot, mert a HUD ebben ellenőrzi a billentyűzetet
+            hud.act(0.1f);
+
+            verify(mockPause, times(1)).run();
+
+            TextButton resumeBtn = findButtonByText(hud, "VISSZA A JÁTÉKBA");
+            assertNotNull(resumeBtn, "Hiba: A szünet menü nem nyílt meg az ESC lenyomása után!");
+            simulateClick(resumeBtn);
+
+            verify(mockResume, times(1)).run();
+        } finally {
+            Gdx.input = originalInput;
+        }
+    }
+    
+    @Test
+    public void testHudSettingsModal() {
+        Player mockPlayer = mock(Player.class);
+        Hud hud = new Hud(1280, 720, mockPlayer, null, null, null, null, null, null, mock(Runnable.class));
+
+        TextButton settingsBtn = findButtonByText(hud, "BEÁLLÍTÁS");
+        simulateClick(settingsBtn);
+
+        TextButton defaultBtn = findButtonByText(hud, "ALAPÉRTELMEZETT");
+        assertNotNull(defaultBtn, "Hiba: A beállítások ablak nem nyílt meg a HUD-on!");
+        simulateClick(defaultBtn);
+
+        TextButton closeBtn = findButtonByText(hud, "BEZÁRÁS");
+        simulateClick(closeBtn);
     }
     // endregion
 
