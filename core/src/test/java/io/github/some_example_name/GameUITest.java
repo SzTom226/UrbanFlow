@@ -517,21 +517,16 @@ public class GameUITest {
 
             verify(mockFolder, times(1)).mkdirs();
 
-            // 2. EDGE CASE: Rákattintunk a sérült fájlra, majd a betöltésre
+            // 2. EDGE CASE: Sérült fájl kezelése
             Label saveLabel = findLabelByText(loadGameScreen, "SAVE_CORRUPT");
-            assertNotNull(saveLabel, "Hiba: A sérült mentés slotja nem jelent meg!");
+            assertNull(saveLabel, "Hiba: A sérült mentés slotja megjelent, pedig át kellett volna ugrani!");
             
-            Table slotTable = (Table) saveLabel.getParent().getParent(); 
-            simulateClick(slotTable);
+            // A logolásnak le kellett futnia a háttérben!
+            verify(Gdx.app, times(1)).error(eq("LoadGame"), eq("Sérült mentés fájl átugrása: save_corrupt.json"));
 
-            TextButton loadBtn = findButtonByText(loadGameScreen, "JÁTÉKÁLLÁS BETÖLTÉSE");
-            simulateClick(loadBtn);
-
-            // Mivel a JSON hibás, NEM szabad átváltania a GameScreen-re...
-            verify(mockMainGame, never()).setScreen(any(GameScreen.class));
-            
-            // ...viszont a catch ágnak le kellett futnia, és logolnia a hibát!
-            verify(Gdx.app, times(1)).error(eq("LoadGame"), eq("Hiba a betoltesnel"), any(Exception.class));
+            // Mivel az egyetlen létező fájl sérült volt, a listának üresnek kell maradnia
+            Label noSavesLabel = findLabelByText(loadGameScreen, "NINCSENEK MENTÉSEK");
+            assertNotNull(noSavesLabel, "Hiba: Sérült fájl átugrása után nem jelent meg az üres állapot felirata!");
 
         } finally {
             Gdx.app = originalApp;
