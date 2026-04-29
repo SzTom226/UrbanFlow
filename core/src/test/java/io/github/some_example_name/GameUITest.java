@@ -627,12 +627,17 @@ public class GameUITest {
         try {
             Gdx.graphics = mock(com.badlogic.gdx.Graphics.class);
             when(Gdx.graphics.getDisplayMode()).thenReturn(mock(com.badlogic.gdx.Graphics.DisplayMode.class));
+            when(Gdx.graphics.getWidth()).thenReturn(1280); 
 
             TextButton settingsBtn = findButtonByText(hud, "BEÁLLÍTÁS");
             simulateClick(settingsBtn);
 
-            TextButton saveBtn = findButtonByText(hud, "MENTÉS");
-            simulateClick(saveBtn);
+            // Mivel két "MENTÉS" gomb is van a képernyőn, megkeressük mindkettőt!
+            java.util.List<TextButton> saveBtns = findAllButtonsByText(hud.getStage().getRoot(), "MENTÉS");
+            
+            // Az első (0. index) a játék mentése, a második (1. index) a beállítások mentése!
+            assertTrue(saveBtns.size() >= 2, "Hiba: Nem találtam meg mindkét MENTÉS gombot!");
+            simulateClick(saveBtns.get(1));
 
             verify(Gdx.graphics, times(1)).setWindowedMode(1280, 720);
 
@@ -791,6 +796,25 @@ public class GameUITest {
             }
         }
         return null;
+    }
+
+    /**
+     * Végigmászik a grafikus "fán", és listába gyűjti AZ ÖSSZES olyan gombot,
+     * aminek a felirata megegyezik a keresettel.
+     */
+    private java.util.List<TextButton> findAllButtonsByText(Group group, String text) {
+        java.util.List<TextButton> list = new java.util.ArrayList<>();
+        for (Actor actor : group.getChildren()) {
+            if (actor instanceof TextButton) {
+                TextButton btn = (TextButton) actor;
+                if (btn.getText().toString().equals(text)) {
+                    list.add(btn);
+                }
+            } else if (actor instanceof Group) {
+                list.addAll(findAllButtonsByText((Group) actor, text));
+            }
+        }
+        return list;
     }
     // endregion
 }
