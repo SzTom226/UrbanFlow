@@ -138,8 +138,17 @@ public class LoadGameScreen extends ScreenAdapter {
 
         for (final FileHandle file : files) {
             if (file.name().startsWith("save_")) {
+                GameStateSave tempSave = null;
+                try {
+                    // Megpróbáljuk beolvasni a fájlt
+                    tempSave = json.fromJson(GameStateSave.class, file.readString());
+                } catch (Exception e) {
+                    // Ha sérült a fájl, logoljuk a hibát, és ÁTUGRUNK a következő fájlra
+                    Gdx.app.error("LoadGame", "Sérült mentés fájl átugrása: " + file.name());
+                    continue; 
+                }
+                
                 hasSaves = true;
-                GameStateSave tempSave = json.fromJson(GameStateSave.class, file.readString());
                 String gameName = tempSave.playerName != null ? tempSave.playerName : "Ismeretlen";
                 int currentMoney = tempSave.money;
                 
