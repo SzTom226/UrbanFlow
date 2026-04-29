@@ -617,6 +617,70 @@ public class GameUITest {
         TextButton closeBtn = findButtonByText(hud, "BEZÁRÁS");
         simulateClick(closeBtn);
     }
+
+    @Test
+    public void testHudSettingsSaveAndApply() {
+        Player mockPlayer = mock(Player.class);
+        Hud hud = new Hud(1280, 720, mockPlayer, null, null, null, null, null, null, mock(Runnable.class));
+
+        com.badlogic.gdx.Graphics originalGraphics = Gdx.graphics;
+        try {
+            Gdx.graphics = mock(com.badlogic.gdx.Graphics.class);
+            when(Gdx.graphics.getDisplayMode()).thenReturn(mock(com.badlogic.gdx.Graphics.DisplayMode.class));
+
+            TextButton settingsBtn = findButtonByText(hud, "BEÁLLÍTÁS");
+            simulateClick(settingsBtn);
+
+            TextButton saveBtn = findButtonByText(hud, "MENTÉS");
+            simulateClick(saveBtn);
+
+            verify(Gdx.graphics, times(1)).setWindowedMode(1280, 720);
+
+        } finally {
+            Gdx.graphics = originalGraphics;
+        }
+    }
+
+    @Test
+    public void testHudConfirmationDialogAlternativeButtons() {
+        Player mockPlayer = mock(Player.class);
+        Runnable mockMainMenu = mock(Runnable.class);
+        Runnable mockSave = mock(Runnable.class);
+        
+        Hud hud = new Hud(1280, 720, mockPlayer, mockMainMenu, null, null, null, null, null, mockSave);
+
+        TextButton mainMenuBtn = findButtonByText(hud, "KILÉPÉS A FÖMENÜBE");
+        simulateClick(mainMenuBtn);
+
+        TextButton cancelBtn = findButtonByText(hud, "MÉGSE");
+        assertNotNull(cancelBtn, "Hiba: Nem található a MÉGSE gomb!");
+        simulateClick(cancelBtn);
+        
+        verify(mockMainMenu, never()).run();
+
+        simulateClick(mainMenuBtn);
+
+        TextButton saveAndExitBtn = findButtonByText(hud, "MENTÉS ÉS KILÉPÉS");
+        assertNotNull(saveAndExitBtn, "Hiba: Nem található a MENTÉS ÉS KILÉPÉS gomb!");
+        simulateClick(saveAndExitBtn);
+
+        verify(mockSave, times(1)).run();
+        verify(mockMainMenu, times(1)).run();
+    }
+
+    @Test
+    public void testHudTimeAdvancement() {
+        Player mockPlayer = mock(Player.class);
+        Hud hud = new Hud(1280, 720, mockPlayer, null, null, null, null, null, null, mock(Runnable.class));
+        
+        int startingDay = hud.getGameDay();
+
+        // A HUD-ban DAY_INTERVAL = 10.0f (10 másodperc alatt telik el egy nap)
+        // Szimuláljuk, hogy eltelik 11 másodperc a játékban (sebesség szorzó alapból 1x)
+        hud.act(11.0f);
+
+        assertNotEquals(startingDay, hud.getGameDay(), "Hiba: A játéknap nem lépett tovább az idő múlásával!");
+    }
     // endregion
 
     // region SEGÉDFÜGGVÉNYEK
