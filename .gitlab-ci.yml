@@ -27,7 +27,9 @@ run_tests:
   script:
     - chmod +x gradlew
     # jacocoTestReport: Lefedettségi jelentés generálása
-    - ./gradlew cleanTest core:test jacocoTestReport --continue --console=plain
+    - ./gradlew cleanTest core:test jacocoTestReport --console=plain
+    # Mi magunk ellenőrizzük az eredményt! Ha van "<failure" az XML-ekben, elbuktatjuk a jobot (exit 1).
+    - if grep -q "<failure" core/build/test-results/test/TEST-*.xml 2>/dev/null; then echo "❌ Vannak elbukott tesztek!"; exit 1; fi
   
   coverage: '/Total Coverage: \d+\.\d+%/'
   
