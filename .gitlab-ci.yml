@@ -27,7 +27,7 @@ run_tests:
   script:
     - chmod +x gradlew
     # jacocoTestReport: Lefedettségi jelentés generálása
-    - ./gradlew cleanTest core:test jacocoTestReport --console=plain
+    - ./gradlew cleanTest core:test jacocoTestReport --continue --console=plain
   
   coverage: '/Total Coverage: \d+\.\d+%/'
   
