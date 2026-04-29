@@ -26,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 import java.nio.IntBuffer;
@@ -479,6 +480,61 @@ public class GameUITest {
             assertNotNull(noSavesLabel, "Hiba: Törlés után nem jelent meg az üres állapot felirata!");
 
         } finally {
+            Gdx.files = originalFiles;
+        }
+    }
+
+    @Test
+    public void testLoadGameScreenEdgeCases() {
+        Main mockMainGame = mock(Main.class);
+        
+        // Lementjük az eredeti appot és fájlkezelőt
+        com.badlogic.gdx.Application originalApp = Gdx.app;
+        com.badlogic.gdx.Files originalFiles = Gdx.files;
+        
+        try {
+            // Lecseréljük az App-ot is, hogy le tudjuk hallgatni a hiba-logolást
+            Gdx.app = mock(com.badlogic.gdx.Application.class);
+            Gdx.files = spy(originalFiles);
+            
+            com.badlogic.gdx.files.FileHandle mockFolder = mock(com.badlogic.gdx.files.FileHandle.class);
+            com.badlogic.gdx.files.FileHandle mockCorruptFile = mock(com.badlogic.gdx.files.FileHandle.class);
+            
+            // 1. EDGE CASE: A mappa NEM LÉTEZIK (kiváltja a saveFolder.mkdirs() hívást)
+            doReturn(mockFolder).when(Gdx.files).local("saves");
+            when(mockFolder.exists()).thenReturn(false); 
+            
+            // Szimulálunk egy olvashatatlan (sérült) JSON fájlt
+            when(mockCorruptFile.name()).thenReturn("save_corrupt.json");
+            when(mockCorruptFile.readString()).thenReturn("{ ez_egy_nagyon_hibas_json_file }");
+            when(mockCorruptFile.lastModified()).thenReturn(System.currentTimeMillis());
+            when(mockCorruptFile.exists()).thenReturn(true);
+            
+            doReturn(mockCorruptFile).when(Gdx.files).local("saves/save_corrupt.json");
+            when(mockFolder.list(".json")).thenReturn(new com.badlogic.gdx.files.FileHandle[]{ mockCorruptFile });
+
+            LoadGameScreen loadGameScreen = new LoadGameScreen(mockMainGame);
+
+            verify(mockFolder, times(1)).mkdirs();
+
+            // 2. EDGE CASE: Rákattintunk a sérült fájlra, majd a betöltésre
+            Label saveLabel = findLabelByText(loadGameScreen, "SAVE_CORRUPT");
+            assertNotNull(saveLabel, "Hiba: A sérült mentés slotja nem jelent meg!");
+            
+            Table slotTable = (Table) saveLabel.getParent().getParent(); 
+            simulateClick(slotTable);
+
+            TextButton loadBtn = findButtonByText(loadGameScreen, "JÁTÉKÁLLÁS BETÖLTÉSE");
+            simulateClick(loadBtn);
+
+            // Mivel a JSON hibás, NEM szabad átváltania a GameScreen-re...
+            verify(mockMainGame, never()).setScreen(any(GameScreen.class));
+            
+            // ...viszont a catch ágnak le kellett futnia, és logolnia a hibát!
+            verify(Gdx.app, times(1)).error(eq("LoadGame"), eq("Hiba a betoltesnel"), any(Exception.class));
+
+        } finally {
+            Gdx.app = originalApp;
             Gdx.files = originalFiles;
         }
     }
