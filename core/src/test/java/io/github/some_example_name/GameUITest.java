@@ -35,6 +35,8 @@ import com.badlogic.gdx.utils.Json;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.Input;
+import java.util.Arrays;
+import java.util.ArrayList;
 
 /**
  * A grafikus felületek (UI) automatizált tesztelése Headless (képernyő nélküli) módban.
@@ -859,6 +861,139 @@ public class GameUITest {
 
         } catch (Exception e) {
             fail("Reflection hiba a Garázs negatív tesztben: " + e.getMessage());
+        }
+    }
+    // endregion
+
+    // region STOP SCREEN TESZTEK
+    @Test
+    public void testStopScreenEmptyStateAndClose() {
+        Player mockPlayer = mock(Player.class);
+        Map mockMap = mock(Map.class);
+        Stop mockStop = mock(Stop.class);
+        Runnable mockClose = mock(Runnable.class);
+
+        // A Map nem ad vissza megállókat (üres lista), így nem lesznek ajánlatok
+        when(mockMap.getStops()).thenReturn(new ArrayList<>());
+
+        Skin skin = createMockSkin();
+        StopScreen stopScreen = new StopScreen(skin, mockPlayer, mockStop, mockMap, mockClose);
+        stopScreen.show();
+
+        // 1. Ellenőrizzük, hogy kiírja-e az üres állapotot
+        Label noOffersLabel = findLabelByText(stopScreen, "Nincsenek munkák.");
+        assertNotNull(noOffersLabel, "Hiba: Nem jelent meg a 'Nincsenek munkák.' felirat!");
+
+        // 2. Bezárás gomb tesztelése
+        TextButton closeBtn = findButtonByText(stopScreen, "Bezár");
+        assertNotNull(closeBtn, "Hiba: Nem található a Bezár gomb!");
+        simulateClick(closeBtn);
+
+        // Ellenőrizzük, hogy lefutott-e a bezárás callback
+        verify(mockClose, times(1)).run();
+        assertFalse(stopScreen.isVisible(), "Hiba: A képernyő nem tűnt el a bezárás után!");
+    }
+
+    @Test
+    public void testStopScreenOfferNavigation() {
+        Player mockPlayer = mock(Player.class);
+        Map mockMap = mock(Map.class);
+        Stop mockStop = mock(Stop.class);
+
+        // Szimulálunk 3 megállót, hogy generáljon ajánlatokat
+        Tile t1 = mock(Tile.class); Tile t2 = mock(Tile.class); Tile t3 = mock(Tile.class);
+        when(mockMap.getStops()).thenReturn(new ArrayList<>(Arrays.asList(t1, t2, t3)));
+        when(mockMap.buildRouteThroughStops(any(), any(), any(), any())).thenReturn(new ArrayList<>());
+        when(mockMap.buildRouteThroughStops(any(), any(), any())).thenReturn(new ArrayList<>());
+
+        Skin skin = createMockSkin();
+        StopScreen stopScreen = new StopScreen(skin, mockPlayer, mockStop, mockMap, mock(Runnable.class));
+        stopScreen.show();
+
+        try {
+            java.lang.reflect.Field stageField = stopScreen.getClass().getDeclaredField("stage");
+            stageField.setAccessible(true);
+            Stage stage = (Stage) stageField.get(stopScreen);
+
+            // 1. Kiválasztjuk a legelső munkát
+            java.util.List<TextButton> selectButtons = findAllButtonsByText(stage.getRoot(), "Kiválaszt");
+            assertFalse(selectButtons.isEmpty(), "Hiba: Nem generálódtak le az ajánlatok!");
+            simulateClick(selectButtons.get(0));
+
+            // 2. Ellenőrizzük, hogy átváltott-e a "Kiválasztott munka" nézetre (ahol a Vissza gomb van)
+            TextButton backBtn = findButtonByText(stopScreen, "Vissza");
+            assertNotNull(backBtn, "Hiba: Nem jelent meg a Vissza gomb a munka kiválasztása után!");
+            
+            // 3. Visszalépünk
+            simulateClick(backBtn);
+            
+            // 4. Ellenőrizzük, hogy újra a fő listán vagyunk-e (ahol a Kiválaszt gombok vannak)
+            selectButtons = findAllButtonsByText(stage.getRoot(), "Kiválaszt");
+            assertFalse(selectButtons.isEmpty(), "Hiba: Visszalépés után nem jelentek meg újra a munkák!");
+
+        } catch (Exception e) {
+            fail("Reflection hiba a StopScreen navigációs tesztben: " + e.getMessage());
+        }
+    }
+
+    @Test
+    public void testStopScreenBusAssignmentLogic() {
+        Player mockPlayer = mock(Player.class);
+        Map mockMap = mock(Map.class);
+        Stop mockStop = mock(Stop.class);
+
+        // Szimulálunk 3 megállót
+        Tile t1 = mock(Tile.class); Tile t2 = mock(Tile.class); Tile t3 = mock(Tile.class);
+        when(mockMap.getStops()).thenReturn(new ArrayList<>(Arrays.asList(t1, t2, t3)));
+        when(mockMap.buildRouteThroughStops(any(), any(), any(), any())).thenReturn(new ArrayList<>());
+        when(mockMap.buildRouteThroughStops(any(), any(), any())).thenReturn(new ArrayList<>());
+
+        // Csinálunk 3 különböző állapotú buszt
+        io.github.some_example_name.VehicleType.Bus perfectBus = mock(io.github.some_example_name.VehicleType.Bus.class);
+        when(perfectBus.getName()).thenReturn("Tökéletes Busz");
+        when(perfectBus.getFulfillment()).thenReturn(100); // 100f helyett 100
+        when(perfectBus.hasRouteAssignment()).thenReturn(false);
+
+        io.github.some_example_name.VehicleType.Bus brokenBus = mock(io.github.some_example_name.VehicleType.Bus.class);
+        when(brokenBus.getName()).thenReturn("Rossz Busz");
+        when(brokenBus.getFulfillment()).thenReturn(30); // 30f helyett 30 (Túl alacsony)
+        when(brokenBus.hasRouteAssignment()).thenReturn(false);
+
+        io.github.some_example_name.VehicleType.Bus workingBus = mock(io.github.some_example_name.VehicleType.Bus.class);
+        when(workingBus.getName()).thenReturn("Dolgozó Busz");
+        when(workingBus.getFulfillment()).thenReturn(100); // 100f helyett 100
+        when(workingBus.hasRouteAssignment()).thenReturn(true); // Már dolgozik
+
+        when(mockPlayer.getMyVehicles()).thenReturn(new ArrayList<>(Arrays.asList(perfectBus, brokenBus, workingBus)));
+
+        Skin skin = createMockSkin();
+        StopScreen stopScreen = new StopScreen(skin, mockPlayer, mockStop, mockMap, mock(Runnable.class));
+        stopScreen.show();
+
+        try {
+            java.lang.reflect.Field stageField = stopScreen.getClass().getDeclaredField("stage");
+            stageField.setAccessible(true);
+            Stage stage = (Stage) stageField.get(stopScreen);
+
+            // Rákattintunk egy ajánlatra
+            java.util.List<TextButton> selectButtons = findAllButtonsByText(stage.getRoot(), "Kiválaszt");
+            simulateClick(selectButtons.get(0));
+
+            // Megkeressük a 3 darab "Hozzárendel" gombot
+            java.util.List<TextButton> assignButtons = findAllButtonsByText(stage.getRoot(), "Hozzárendel");
+            assertEquals(3, assignButtons.size(), "Hiba: Nem jelent meg mind a 3 buszhoz a gomb!");
+
+            assertFalse(assignButtons.get(0).isDisabled(), "Hiba: A tökéletes busz gombja le van tiltva!");
+            assertTrue(assignButtons.get(1).isDisabled(), "Hiba: A sérült busz gombja nincs letiltva!");
+            assertTrue(assignButtons.get(2).isDisabled(), "Hiba: A már dolgozó busz gombja nincs letiltva!");
+
+            // Hozzárendeljük a munkát a tökéletes buszhoz
+            simulateClick(assignButtons.get(0));
+            
+            verify(perfectBus, times(1)).assignRoute(any(io.github.some_example_name.Offer.RouteOffer.class));
+
+        } catch (Exception e) {
+            fail("Reflection hiba a StopScreen hozzárendelés tesztben: " + e.getMessage());
         }
     }
     // endregion
