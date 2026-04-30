@@ -1208,6 +1208,91 @@ public class GameUITest {
             fail("Reflection hiba a MineScreen assignment tesztben: " + e.getMessage());
         }
     }
+
+    @Test
+    public void testMineScreenNegativeCases() {
+        Player mockPlayer = mock(Player.class);
+        Map mockMap = mock(Map.class);
+
+        // --- AJÁNLATOK ELŐKÉSZÍTÉSE ---
+        // Egy már folyamatban lévő ajánlat
+        Offer mockInProgressOffer = mock(Offer.class, org.mockito.Mockito.RETURNS_DEEP_STUBS);
+        when(mockInProgressOffer.getState()).thenReturn(OfferState.IN_PROGRESS);
+        when(mockInProgressOffer.getReward()).thenReturn(1000);
+
+        // Egy jó ajánlat (választható)
+        Offer mockValidOffer = mock(Offer.class, org.mockito.Mockito.RETURNS_DEEP_STUBS);
+        when(mockValidOffer.getState()).thenReturn(OfferState.UNDELIVERED);
+        when(mockValidOffer.getReward()).thenReturn(2000);
+
+        ArrayList<Offer> offers = new ArrayList<>();
+        offers.add(mockInProgressOffer);
+        offers.add(mockValidOffer);
+
+        ArrayList<Vehicle> fleet = new ArrayList<>();
+        when(mockPlayer.getMyVehicles()).thenReturn(fleet);
+
+        Skin skin = createMockSkin();
+        MineScreen mineScreen = new MineScreen(skin, mockPlayer, offers, mockMap, mock(Runnable.class), "BÁNYA");
+        mineScreen.show();
+
+        try {
+            java.lang.reflect.Field stageField = mineScreen.getClass().getDeclaredField("stage");
+            stageField.setAccessible(true);
+            Stage stage = (Stage) stageField.get(mineScreen);
+
+            // Letiltott ajánlat gomb
+            java.util.List<TextButton> selectBtns = findAllButtonsByText(stage.getRoot(), "Kiválasztás");
+            assertEquals(2, selectBtns.size(), "Hiba: Nem 2 ajánlat jelent meg!");
+            assertTrue(selectBtns.get(0).isDisabled(), "Hiba: A folyamatban lévő ajánlat gombja nincs letiltva!");
+            
+            // Kiválasztjuk a MÁSODIK (jó) ajánlatot
+            simulateClick(selectBtns.get(1));
+
+            // Üres flotta figyelmeztetés
+            assertNotNull(findLabelByText(mineScreen, "Nincs járműved a flotta listában!"), "Hiba: Nem jelent meg az üres flotta üzenet!");
+
+            // Jármű problémák (sérült, dolgozik)
+            io.github.some_example_name.VehicleType.Truck brokenTruck = mock(io.github.some_example_name.VehicleType.Truck.class);
+            when(brokenTruck.getFulfillment()).thenReturn(30);
+            when(brokenTruck.getCategory()).thenAnswer(inv -> mockValidOffer.getCargoType().getRequiredVehicleCategory());
+            
+            io.github.some_example_name.VehicleType.Truck busyTruck = mock(io.github.some_example_name.VehicleType.Truck.class);
+            when(busyTruck.getFulfillment()).thenReturn(100);
+            when(busyTruck.hasAssignment()).thenReturn(true); // Már dolgozik
+            when(busyTruck.getCategory()).thenAnswer(inv -> mockValidOffer.getCargoType().getRequiredVehicleCategory());
+
+            fleet.add(brokenTruck);
+            fleet.add(busyTruck);
+            
+            mineScreen.refreshUI();
+
+            java.util.List<TextButton> assignBtns = findAllButtonsByText(stage.getRoot(), "Hozzárendel");
+            assertEquals(2, assignBtns.size());
+            assertTrue(assignBtns.get(0).isDisabled(), "Hiba: A sérült kamion nincs letiltva!");
+            assertTrue(assignBtns.get(1).isDisabled(), "Hiba: A dolgozó kamion nincs letiltva!");
+
+            // Nincs útvonal, belerakunk egy tökéletes kamiont
+            io.github.some_example_name.VehicleType.Truck perfectTruck = mock(io.github.some_example_name.VehicleType.Truck.class);
+            when(perfectTruck.getFulfillment()).thenReturn(100);
+            when(perfectTruck.hasAssignment()).thenReturn(false);
+            when(perfectTruck.getCategory()).thenAnswer(inv -> mockValidOffer.getCargoType().getRequiredVehicleCategory());
+            fleet.add(perfectTruck);
+            
+            mineScreen.refreshUI();
+            
+            when(mockMap.buildPathBetween(any(), any())).thenReturn(new ArrayList<>());
+            
+            assignBtns = findAllButtonsByText(stage.getRoot(), "Hozzárendel");
+            simulateClick(assignBtns.get(2));
+            
+            // Mivel nincs útvonal, a hozzárendelésnek (assignOffer) esélye sem volt lefutni!
+            verify(perfectTruck, never()).assignOffer(any(), any());
+
+        } catch (Exception e) {
+            fail("Reflection hiba a MineScreen negatív tesztben: " + e.getMessage());
+        }
+    }
     // endregion
 
     // region SEGÉDFÜGGVÉNYEK
