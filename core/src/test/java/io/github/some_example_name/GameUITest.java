@@ -33,6 +33,7 @@ import java.nio.IntBuffer;
 
 import com.badlogic.gdx.utils.Json;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
+import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.Input;
 
 /**
@@ -688,6 +689,132 @@ public class GameUITest {
     }
     // endregion
 
+    // region GARAGE SCREEN TESZTEK
+    @Test
+    public void testGarageScreenEmptyStateAndClose() {
+        Player mockPlayer = mock(Player.class);
+        when(mockPlayer.getMoney()).thenReturn(1000); // Kevés pénz
+        when(mockPlayer.getMyVehicles()).thenReturn(new java.util.ArrayList<>()); // Üres flotta
+        
+        Runnable mockClose = mock(Runnable.class);
+
+        Skin skin = new Skin();
+        skin.add("default", new com.badlogic.gdx.graphics.g2d.BitmapFont());
+        
+        GarageScreen garage = new GarageScreen(skin, mockPlayer, mockClose);
+        garage.show();
+
+        Label emptyLabel = findLabelByText(garage, "A garázsod jelenleg üres.");
+        assertNotNull(emptyLabel, "Hiba: Az üres garázs felirat nem jelent meg!");
+
+        // Szimuláljuk az ESC gomb lenyomását a bezáráshoz
+        com.badlogic.gdx.Input originalInput = Gdx.input;
+        try {
+            Gdx.input = mock(com.badlogic.gdx.Input.class);
+            when(Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)).thenReturn(true);
+            
+            garage.update();
+
+            // Ellenőrizzük, hogy meghívódott-e a bezárás callback
+            verify(mockClose, times(1)).run();
+            assertFalse(garage.isVisible(), "Hiba: A garázs nem tűnt el az ESC megnyomása után!");
+        } finally {
+            Gdx.input = originalInput;
+        }
+    }
+
+    @Test
+    public void testGarageScreenBuyingVehicles() {
+        Player mockPlayer = mock(Player.class);
+        Wallet mockWallet = mock(Wallet.class); 
+        
+        when(mockPlayer.getMoney()).thenReturn(20000); 
+        when(mockPlayer.getWallet()).thenReturn(mockWallet);
+        when(mockPlayer.getMyVehicles()).thenReturn(new java.util.ArrayList<>());
+        
+        Skin skin = new Skin();
+        skin.add("default", new com.badlogic.gdx.graphics.g2d.BitmapFont());
+        
+        GarageScreen garage = new GarageScreen(skin, mockPlayer, mock(Runnable.class));
+        garage.show();
+
+        try {
+            java.lang.reflect.Field stageField = garage.getClass().getDeclaredField("stage");
+            stageField.setAccessible(true);
+            Stage stage = (Stage) stageField.get(garage);
+            
+            java.util.List<TextButton> buyButtons = findAllButtonsByText(stage.getRoot(), "Vásárlás");
+            assertTrue(buyButtons.size() >= 2, "Hiba: Nem találtam meg a bolti Vásárlás gombokat!");
+
+            // Busz vásárlása
+            simulateClick(buyButtons.get(0));
+            verify(mockWallet, times(1)).spendMoney(5000);
+            verify(mockPlayer, times(1)).addVehicle(any(io.github.some_example_name.VehicleType.Bus.class));
+
+            // Kamion vásárlása
+            simulateClick(buyButtons.get(1));
+            verify(mockWallet, times(1)).spendMoney(7500);
+            verify(mockPlayer, times(1)).addVehicle(any(io.github.some_example_name.VehicleType.Truck.class));
+
+        } catch (Exception e) {
+            fail("Reflection hiba a Garázs tesztben: " + e.getMessage());
+        }
+    }
+
+    @Test
+    public void testGarageScreenFlotaManagement() {
+        Player mockPlayer = mock(Player.class);
+        Wallet mockWallet = mock(Wallet.class);
+        when(mockPlayer.getMoney()).thenReturn(10000); 
+        when(mockPlayer.getWallet()).thenReturn(mockWallet);
+
+        // Csinálunk egy buszt, ami kicsit sérült
+        io.github.some_example_name.VehicleType.Bus mockBus = mock(io.github.some_example_name.VehicleType.Bus.class);
+        when(mockBus.getName()).thenReturn("Teszt Busz");
+        when(mockBus.getFulfillment()).thenReturn(50); 
+        
+        when(mockBus.getRepairPrice()).thenReturn(1000);
+        when(mockBus.getBuyPrice()).thenReturn(5000);
+
+        // A játékos flottájába betesszük ezt a buszt
+        java.util.ArrayList<io.github.some_example_name.VehicleType.Vehicle> fleet = new java.util.ArrayList<>();
+        fleet.add(mockBus);
+        when(mockPlayer.getMyVehicles()).thenReturn(fleet);
+
+        Skin skin = new Skin();
+        skin.add("default", new com.badlogic.gdx.graphics.g2d.BitmapFont());
+        
+        GarageScreen garage = new GarageScreen(skin, mockPlayer, mock(Runnable.class));
+        garage.show();
+
+        try {
+            java.lang.reflect.Field stageField = garage.getClass().getDeclaredField("stage");
+            stageField.setAccessible(true);
+            Stage stage = (Stage) stageField.get(garage);
+            
+            // Javítás Teszt
+            TextButton repairBtn = findAllButtonsByText(stage.getRoot(), "Javítás (1000$)").get(0);
+            assertNotNull(repairBtn, "Hiba: A javítás gomb nem generálódott le!");
+            simulateClick(repairBtn);
+            
+            verify(mockWallet, times(1)).spendMoney(1000);
+            verify(mockBus, times(1)).repair();
+
+            // Eladás Teszt
+            TextButton sellBtn = findAllButtonsByText(stage.getRoot(), "Eladás (3500$)").get(0);
+            assertNotNull(sellBtn, "Hiba: Az eladás gomb nem generálódott le a helyes árral!");
+            simulateClick(sellBtn);
+
+            verify(mockWallet, times(1)).addIncome(3500);
+            
+            assertTrue(fleet.isEmpty(), "Hiba: A jármű nem törlődött a flottából az eladás után!");
+
+        } catch (Exception e) {
+            fail("Reflection hiba a Garázs tesztben: " + e.getMessage());
+        }
+    }
+    // endregion
+
     // region SEGÉDFÜGGVÉNYEK
 
     /**
@@ -773,12 +900,17 @@ public class GameUITest {
      */
     private Label findLabelByText(Object screenObj, String textToFind) {
         try {
-            java.lang.reflect.Field stageField = screenObj.getClass().getDeclaredField("stage");
+            java.lang.reflect.Field stageField;
+            try {
+                stageField = screenObj.getClass().getDeclaredField("stage");
+            } catch (NoSuchFieldException e) {
+                stageField = screenObj.getClass().getSuperclass().getDeclaredField("stage");
+            }
             stageField.setAccessible(true);
             Stage stage = (Stage) stageField.get(screenObj);
             return searchGroupForLabel(stage.getRoot(), textToFind);
         } catch (Exception e) {
-            e.printStackTrace();
+            System.out.println("findLabelByText hiba a következő osztálynál: " + screenObj.getClass().getName());
             return null;
         }
     }
