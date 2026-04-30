@@ -1152,16 +1152,14 @@ public class GameUITest {
         Player mockPlayer = mock(Player.class);
         Map mockMap = mock(Map.class);
 
-        // Ajánlat előkészítése
         Offer mockOffer = mock(Offer.class, org.mockito.Mockito.RETURNS_DEEP_STUBS);
-        
         when(mockOffer.getState()).thenReturn(OfferState.UNDELIVERED);
-        when(mockOffer.getTo()).thenReturn(null);
         
         // Szimuláljuk a térképet: sorsoljon egy gyárat és adjon egy sikeres útvonalat
         Tile mockFactoryTile = mock(Tile.class);
         when(mockFactoryTile.getTypeName()).thenReturn("Teszt Gyár");
         when(mockMap.getRandomFactory()).thenReturn(mockFactoryTile);
+        when(mockOffer.getTo()).thenReturn(null, mockFactoryTile); 
         
         ArrayList<Vector2> validRoute = new ArrayList<>();
         validRoute.add(new Vector2(10, 10)); // Kamu útvonal, hogy ne legyen üres
@@ -1175,6 +1173,7 @@ public class GameUITest {
         when(mockTruck.getName()).thenReturn("Teszt Kamion");
         when(mockTruck.getFulfillment()).thenReturn(100);
         when(mockTruck.hasAssignment()).thenReturn(false);
+        
         when(mockTruck.getCategory()).thenAnswer(inv -> mockOffer.getCargoType().getRequiredVehicleCategory());
 
         ArrayList<Vehicle> fleet = new ArrayList<>();
