@@ -996,6 +996,58 @@ public class GameUITest {
             fail("Reflection hiba a StopScreen hozzárendelés tesztben: " + e.getMessage());
         }
     }
+
+    @Test
+    public void testStopScreenNoBusesAndEscape() {
+        Player mockPlayer = mock(Player.class);
+        Map mockMap = mock(Map.class);
+        Stop mockStop = mock(Stop.class);
+        Runnable mockClose = mock(Runnable.class);
+
+        // A térkép adjon vissza 3 megállót, hogy legyenek ajánlatok
+        Tile t1 = mock(Tile.class); Tile t2 = mock(Tile.class); Tile t3 = mock(Tile.class);
+        when(mockMap.getStops()).thenReturn(new ArrayList<>(Arrays.asList(t1, t2, t3)));
+        when(mockMap.buildRouteThroughStops(any(), any(), any(), any())).thenReturn(new ArrayList<>());
+        when(mockMap.buildRouteThroughStops(any(), any(), any())).thenReturn(new ArrayList<>());
+
+        // A játékosnak NINCS busza
+        when(mockPlayer.getMyVehicles()).thenReturn(new ArrayList<>());
+
+        Skin skin = createMockSkin();
+        StopScreen stopScreen = new StopScreen(skin, mockPlayer, mockStop, mockMap, mockClose);
+        stopScreen.show();
+
+        try {
+            java.lang.reflect.Field stageField = stopScreen.getClass().getDeclaredField("stage");
+            stageField.setAccessible(true);
+            Stage stage = (Stage) stageField.get(stopScreen);
+
+            // Kiválasztjuk az első elérhető munkát
+            java.util.List<TextButton> selectButtons = findAllButtonsByText(stage.getRoot(), "Kiválaszt");
+            simulateClick(selectButtons.get(0));
+
+            // Mivel nincs buszunk, meg kell jelennie az üzenetnek!
+            Label noBusLabel = findLabelByText(stopScreen, "Nincsenek buszok a flottában!");
+            assertNotNull(noBusLabel, "Hiba: Nem jelent meg a 'Nincsenek buszok...' felirat üres flotta esetén!");
+
+            // Teszteljük az ESC gombbal való kilépést
+            com.badlogic.gdx.Input originalInput = Gdx.input;
+            try {
+                Gdx.input = mock(com.badlogic.gdx.Input.class);
+                when(Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)).thenReturn(true);
+                
+                stopScreen.update();
+
+                verify(mockClose, times(1)).run();
+                assertFalse(stopScreen.isVisible(), "Hiba: A képernyő nem tűnt el az ESC megnyomása után!");
+            } finally {
+                Gdx.input = originalInput;
+            }
+
+        } catch (Exception e) {
+            fail("Reflection hiba a StopScreen negatív tesztben: " + e.getMessage());
+        }
+    }
     // endregion
 
     // region SEGÉDFÜGGVÉNYEK
