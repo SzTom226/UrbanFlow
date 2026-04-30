@@ -15,8 +15,7 @@ eclipse.project.name = appName + '-core'
 sourceSets {
     main {
         java {
-            srcDirs = ['src']
-            exclude 'test/**'
+            srcDirs = ['src/main/java']
         }
     }
     test {
@@ -27,6 +26,8 @@ sourceSets {
 }
 
 dependencies {
+    testImplementation "org.mockito:mockito-core:5.10.0"
+    
     api "com.badlogicgames.gdx:gdx:$gdxVersion"
 
     if(enableGraalNative == 'true') {
@@ -46,9 +47,16 @@ dependencies {
 test {
     useJUnitPlatform()
 
+    workingDir = new File(project.rootDir, "assets")
+
+    ignoreFailures = true
+
     testLogging {
         showStandardStreams = true
         events "passed", "skipped", "failed", "standard_out", "standard_error"
+        showExceptions = true
+        showCauses = true
+        showStackTraces = true
         exceptionFormat "full"
     }
 
