@@ -698,8 +698,7 @@ public class GameUITest {
         
         Runnable mockClose = mock(Runnable.class);
 
-        Skin skin = new Skin();
-        skin.add("default", new com.badlogic.gdx.graphics.g2d.BitmapFont());
+        Skin skin = createMockSkin();
         
         GarageScreen garage = new GarageScreen(skin, mockPlayer, mockClose);
         garage.show();
@@ -732,8 +731,7 @@ public class GameUITest {
         when(mockPlayer.getWallet()).thenReturn(mockWallet);
         when(mockPlayer.getMyVehicles()).thenReturn(new java.util.ArrayList<>());
         
-        Skin skin = new Skin();
-        skin.add("default", new com.badlogic.gdx.graphics.g2d.BitmapFont());
+        Skin skin = createMockSkin();
         
         GarageScreen garage = new GarageScreen(skin, mockPlayer, mock(Runnable.class));
         garage.show();
@@ -781,8 +779,7 @@ public class GameUITest {
         fleet.add(mockBus);
         when(mockPlayer.getMyVehicles()).thenReturn(fleet);
 
-        Skin skin = new Skin();
-        skin.add("default", new com.badlogic.gdx.graphics.g2d.BitmapFont());
+        Skin skin = createMockSkin();
         
         GarageScreen garage = new GarageScreen(skin, mockPlayer, mock(Runnable.class));
         garage.show();
@@ -947,6 +944,28 @@ public class GameUITest {
             }
         }
         return list;
+    }
+
+    /**
+     * Létrehoz egy "mindenmentes" Skint, amiben benne vannak a kötelező
+     * "default" stílusok a Label és TextButton elemekhez.
+     */
+    private Skin createMockSkin() {
+        Skin skin = new Skin();
+        com.badlogic.gdx.graphics.g2d.BitmapFont font = new com.badlogic.gdx.graphics.g2d.BitmapFont();
+        skin.add("default", font);
+
+        Label.LabelStyle labelStyle = new Label.LabelStyle();
+        labelStyle.font = font;
+        labelStyle.fontColor = com.badlogic.gdx.graphics.Color.WHITE;
+        skin.add("default", labelStyle);
+
+        TextButton.TextButtonStyle btnStyle = new TextButton.TextButtonStyle();
+        btnStyle.font = font;
+        btnStyle.fontColor = com.badlogic.gdx.graphics.Color.WHITE;
+        skin.add("default", btnStyle);
+
+        return skin;
     }
     // endregion
 }
