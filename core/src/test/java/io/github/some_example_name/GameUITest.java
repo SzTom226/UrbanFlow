@@ -810,6 +810,57 @@ public class GameUITest {
             fail("Reflection hiba a Garázs tesztben: " + e.getMessage());
         }
     }
+
+    @Test
+    public void testGarageScreenNegativeCases() {
+        Player mockPlayer = mock(Player.class);
+        Wallet mockWallet = mock(Wallet.class);
+
+        // Csóró játékos szimulálása
+        when(mockPlayer.getMoney()).thenReturn(0);
+        when(mockPlayer.getWallet()).thenReturn(mockWallet);
+
+        // Tökéletes állapotú busz szimulálása
+        io.github.some_example_name.VehicleType.Bus mockBus = mock(io.github.some_example_name.VehicleType.Bus.class);
+        when(mockBus.getName()).thenReturn("Tökéletes Busz");
+        when(mockBus.getFulfillment()).thenReturn(100); // Hibátlan!
+        when(mockBus.getRepairPrice()).thenReturn(1000);
+        when(mockBus.getBuyPrice()).thenReturn(5000);
+
+        java.util.ArrayList<io.github.some_example_name.VehicleType.Vehicle> fleet = new java.util.ArrayList<>();
+        fleet.add(mockBus);
+        when(mockPlayer.getMyVehicles()).thenReturn(fleet);
+
+        Skin skin = createMockSkin();
+        GarageScreen garage = new GarageScreen(skin, mockPlayer, mock(Runnable.class));
+        garage.show();
+
+        try {
+            java.lang.reflect.Field stageField = garage.getClass().getDeclaredField("stage");
+            stageField.setAccessible(true);
+            Stage stage = (Stage) stageField.get(garage);
+
+            // Vásárlás pénz nélkül
+            java.util.List<TextButton> buyButtons = findAllButtonsByText(stage.getRoot(), "Vásárlás");
+            simulateClick(buyButtons.get(0)); // Rákattintunk a busz vásárlásra
+            
+            verify(mockWallet, never()).spendMoney(anyInt());
+            verify(mockPlayer, never()).addVehicle(any());
+
+            // Tökéletes jármű javítása
+            TextButton repairBtn = findAllButtonsByText(stage.getRoot(), "Javítás (1000$)").get(0);
+            
+            // A gombnak tényleg le kellett tiltódnia
+            assertTrue(repairBtn.isDisabled(), "Hiba: A 100%-os busz javítás gombja nincs letiltva!");
+            
+            // Ha a játékos valahogy "kikényszerít" egy kattintást, akkor sem szabad javítania a if védelem miatt!
+            simulateClick(repairBtn);
+            verify(mockBus, never()).repair();
+
+        } catch (Exception e) {
+            fail("Reflection hiba a Garázs negatív tesztben: " + e.getMessage());
+        }
+    }
     // endregion
 
     // region SEGÉDFÜGGVÉNYEK
