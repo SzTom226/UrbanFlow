@@ -873,23 +873,21 @@ public class GameUITest {
         Stop mockStop = mock(Stop.class);
         Runnable mockClose = mock(Runnable.class);
 
-        // A Map nem ad vissza megállókat (üres lista), így nem lesznek ajánlatok
+        // A Map nem ad vissza megállókat, így nem lesznek ajánlatok
         when(mockMap.getStops()).thenReturn(new ArrayList<>());
 
         Skin skin = createMockSkin();
         StopScreen stopScreen = new StopScreen(skin, mockPlayer, mockStop, mockMap, mockClose);
         stopScreen.show();
 
-        // 1. Ellenőrizzük, hogy kiírja-e az üres állapotot
         Label noOffersLabel = findLabelByText(stopScreen, "Nincsenek munkák.");
         assertNotNull(noOffersLabel, "Hiba: Nem jelent meg a 'Nincsenek munkák.' felirat!");
 
-        // 2. Bezárás gomb tesztelése
+        // Bezárás gomb tesztelése
         TextButton closeBtn = findButtonByText(stopScreen, "Bezár");
         assertNotNull(closeBtn, "Hiba: Nem található a Bezár gomb!");
         simulateClick(closeBtn);
 
-        // Ellenőrizzük, hogy lefutott-e a bezárás callback
         verify(mockClose, times(1)).run();
         assertFalse(stopScreen.isVisible(), "Hiba: A képernyő nem tűnt el a bezárás után!");
     }
@@ -915,19 +913,16 @@ public class GameUITest {
             stageField.setAccessible(true);
             Stage stage = (Stage) stageField.get(stopScreen);
 
-            // 1. Kiválasztjuk a legelső munkát
+            // Kiválasztjuk a legelső munkát
             java.util.List<TextButton> selectButtons = findAllButtonsByText(stage.getRoot(), "Kiválaszt");
             assertFalse(selectButtons.isEmpty(), "Hiba: Nem generálódtak le az ajánlatok!");
             simulateClick(selectButtons.get(0));
 
-            // 2. Ellenőrizzük, hogy átváltott-e a "Kiválasztott munka" nézetre (ahol a Vissza gomb van)
             TextButton backBtn = findButtonByText(stopScreen, "Vissza");
             assertNotNull(backBtn, "Hiba: Nem jelent meg a Vissza gomb a munka kiválasztása után!");
             
-            // 3. Visszalépünk
             simulateClick(backBtn);
             
-            // 4. Ellenőrizzük, hogy újra a fő listán vagyunk-e (ahol a Kiválaszt gombok vannak)
             selectButtons = findAllButtonsByText(stage.getRoot(), "Kiválaszt");
             assertFalse(selectButtons.isEmpty(), "Hiba: Visszalépés után nem jelentek meg újra a munkák!");
 
@@ -1047,6 +1042,65 @@ public class GameUITest {
         } catch (Exception e) {
             fail("Reflection hiba a StopScreen negatív tesztben: " + e.getMessage());
         }
+    }
+    // endregion
+
+    // region GAME SCREEN TESZTEK
+    @Test
+    public void testGameScreenRenderNormalExecution() {
+        Main mockMainGame = mock(Main.class);
+        Game2 mockGame2 = mock(Game2.class);
+        
+        // Szimuláljuk, hogy a játékos NEM akar kilépni
+        when(mockGame2.consumeMainMenuRequest()).thenReturn(false);
+
+        GameScreen gameScreen = new GameScreen(mockMainGame, mockGame2);
+        
+        // Meghívjuk a rajzoló ciklust
+        gameScreen.render(0.1f);
+
+        verify(mockGame2, times(1)).act(0.1f);
+        verify(mockGame2, times(1)).render();
+        
+        verify(mockMainGame, never()).setScreen(any());
+    }
+
+    @Test
+    public void testGameScreenRenderMainMenuRequest() {
+        Main mockMainGame = mock(Main.class);
+        Game2 mockGame2 = mock(Game2.class);
+        
+        // Szimuláljuk, hogy a HUD-on keresztül a játékos KILÉPÉST kért
+        when(mockGame2.consumeMainMenuRequest()).thenReturn(true);
+
+        GameScreen gameScreen = new GameScreen(mockMainGame, mockGame2);
+        gameScreen.render(0.1f);
+
+        verify(mockGame2, times(1)).act(0.1f);
+        verify(mockGame2, never()).render();
+        
+        // A memóriát fel kellett szabadítania és képernyőt kellett váltania
+        verify(mockGame2, times(1)).dispose();
+        verify(mockMainGame, times(1)).setScreen(any(MainMenuScreen.class));
+    }
+
+    @Test
+    public void testGameScreenResizeAndDispose() {
+        Main mockMainGame = mock(Main.class);
+        Game2 mockGame2 = mock(Game2.class);
+
+        GameScreen gameScreen = new GameScreen(mockMainGame, mockGame2);
+        
+        // Átméretezés tesztelése
+        gameScreen.resize(1920, 1080);
+        verify(mockGame2, times(1)).resize(1920, 1080);
+
+        // Memória felszabadítás (Dispose) tesztelése
+        gameScreen.dispose();
+        verify(mockGame2, times(1)).dispose();
+        
+        gameScreen.dispose();
+        verify(mockGame2, times(1)).dispose();
     }
     // endregion
 
