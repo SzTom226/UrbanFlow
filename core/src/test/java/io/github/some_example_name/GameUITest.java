@@ -7,6 +7,7 @@ import com.badlogic.gdx.backends.headless.HeadlessApplication;
 import com.badlogic.gdx.backends.headless.HeadlessApplicationConfiguration;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.EventListener;
 import com.badlogic.gdx.scenes.scene2d.Group;
@@ -37,6 +38,8 @@ import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.Input;
 import java.util.Arrays;
 import java.util.ArrayList;
+import io.github.some_example_name.Offer.Offer;
+import io.github.some_example_name.VehicleType.Vehicle;
 
 /**
  * A grafikus felületek (UI) automatizált tesztelése Headless (képernyő nélküli) módban.
@@ -1101,6 +1104,110 @@ public class GameUITest {
         
         gameScreen.dispose();
         verify(mockGame2, times(1)).dispose();
+    }
+    // endregion
+
+    // region MINE SCREEN TESZTEK
+    @Test
+    public void testMineScreenOfferSelectionAndNavigation() {
+        Player mockPlayer = mock(Player.class);
+        Map mockMap = mock(Map.class);
+
+        Offer mockOffer = mock(Offer.class, org.mockito.Mockito.RETURNS_DEEP_STUBS);
+        when(mockOffer.getReward()).thenReturn(5000);
+        when(mockOffer.getState()).thenReturn(OfferState.UNDELIVERED); // Választható állapot
+
+        ArrayList<Offer> offers = new ArrayList<>();
+        offers.add(mockOffer);
+
+        Skin skin = createMockSkin();
+        MineScreen mineScreen = new MineScreen(skin, mockPlayer, offers, mockMap, mock(Runnable.class), "BÁNYA");
+        mineScreen.show();
+
+        try {
+            java.lang.reflect.Field stageField = mineScreen.getClass().getDeclaredField("stage");
+            stageField.setAccessible(true);
+            Stage stage = (Stage) stageField.get(mineScreen);
+
+            java.util.List<TextButton> selectBtns = findAllButtonsByText(stage.getRoot(), "Kiválasztás");
+            assertFalse(selectBtns.isEmpty(), "Hiba: Nem jelent meg az ajánlat Kiválasztás gombja!");
+            simulateClick(selectBtns.get(0));
+
+            // Megnézzük, hogy betöltött-e a járműválasztó képernyő
+            TextButton backBtn = findButtonByText(mineScreen, "< Vissza az ajánlatokhoz");
+            assertNotNull(backBtn, "Hiba: Nem jelent meg a Vissza gomb az ajánlat kiválasztása után!");
+
+            simulateClick(backBtn);
+
+            selectBtns = findAllButtonsByText(stage.getRoot(), "Kiválasztás");
+            assertFalse(selectBtns.isEmpty(), "Hiba: Visszalépés után nem jelentek meg újra az ajánlatok!");
+
+        } catch (Exception e) {
+            fail("Reflection hiba a MineScreen navigációs tesztben: " + e.getMessage());
+        }
+    }
+
+    @Test
+    public void testMineScreenVehicleAssignmentAndRouting() {
+        Player mockPlayer = mock(Player.class);
+        Map mockMap = mock(Map.class);
+
+        // Ajánlat előkészítése
+        Offer mockOffer = mock(Offer.class, org.mockito.Mockito.RETURNS_DEEP_STUBS);
+        
+        when(mockOffer.getState()).thenReturn(OfferState.UNDELIVERED);
+        when(mockOffer.getTo()).thenReturn(null);
+        
+        // Szimuláljuk a térképet: sorsoljon egy gyárat és adjon egy sikeres útvonalat
+        Tile mockFactoryTile = mock(Tile.class);
+        when(mockFactoryTile.getTypeName()).thenReturn("Teszt Gyár");
+        when(mockMap.getRandomFactory()).thenReturn(mockFactoryTile);
+        
+        ArrayList<Vector2> validRoute = new ArrayList<>();
+        validRoute.add(new Vector2(10, 10)); // Kamu útvonal, hogy ne legyen üres
+        when(mockMap.buildPathBetween(any(), any())).thenReturn(validRoute);
+
+        ArrayList<Offer> offers = new ArrayList<>();
+        offers.add(mockOffer);
+
+        // Flotta előkészítése
+        io.github.some_example_name.VehicleType.Truck mockTruck = mock(io.github.some_example_name.VehicleType.Truck.class);
+        when(mockTruck.getName()).thenReturn("Teszt Kamion");
+        when(mockTruck.getFulfillment()).thenReturn(100);
+        when(mockTruck.hasAssignment()).thenReturn(false);
+        when(mockTruck.getCategory()).thenAnswer(inv -> mockOffer.getCargoType().getRequiredVehicleCategory());
+
+        ArrayList<Vehicle> fleet = new ArrayList<>();
+        fleet.add(mockTruck);
+        when(mockPlayer.getMyVehicles()).thenReturn(fleet);
+
+        Skin skin = createMockSkin();
+        MineScreen mineScreen = new MineScreen(skin, mockPlayer, offers, mockMap, mock(Runnable.class), "BÁNYA");
+        mineScreen.show();
+
+        try {
+            java.lang.reflect.Field stageField = mineScreen.getClass().getDeclaredField("stage");
+            stageField.setAccessible(true);
+            Stage stage = (Stage) stageField.get(mineScreen);
+
+            // Kiválasztjuk az ajánlatot
+            simulateClick(findAllButtonsByText(stage.getRoot(), "Kiválasztás").get(0));
+
+            // Rákattintunk a jármű Hozzárendelés gombjára
+            java.util.List<TextButton> assignBtns = findAllButtonsByText(stage.getRoot(), "Hozzárendel");
+            assertFalse(assignBtns.isEmpty(), "Hiba: Nem jelent meg a Hozzárendel gomb!");
+            
+            TextButton assignBtn = assignBtns.get(0);
+            assertFalse(assignBtn.isDisabled(), "Hiba: A tökéletes kamion gombja indokolatlanul le van tiltva!");
+            simulateClick(assignBtn);
+
+            verify(mockMap, times(1)).getRandomFactory();
+            verify(mockOffer, times(1)).setTo(mockFactoryTile);
+            verify(mockTruck, times(1)).assignOffer(eq(mockOffer), eq(validRoute));
+
+        } catch (Exception e) {
+            fail("Reflection hiba a MineScreen assignment tesztben: " + e.getMessage());
+        }
     }
     // endregion
 
