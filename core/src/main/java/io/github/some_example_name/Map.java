@@ -23,6 +23,7 @@ public class Map {
     public static final int ROWS = 40;
     public static final int COLS = 40;
     public static final int TILE_SIZE = 30;
+    private static final float LANE_OFFSET = TILE_SIZE / 4f;
     private GameState gameState;
 
     private static class Node {
@@ -87,6 +88,7 @@ public class Map {
         ArrayList<Vector2> route = new ArrayList<>();
         if (from == null || to == null) return route;
 
+        // 1. BFS útvonal tile-szinten (változatlan)
         boolean[][] visited = new boolean[ROWS][COLS];
         Queue<Node> queue = new LinkedList<>();
         visited[from.getY()][from.getX()] = true;
@@ -100,7 +102,6 @@ public class Map {
                 found = node;
                 break;
             }
-
             for (int[] delta : deltas) {
                 int nx = node.x + delta[0];
                 int ny = node.y + delta[1];
@@ -113,20 +114,44 @@ public class Map {
             }
         }
 
-        if (found == null) {
-            return route;
-        }
+        if (found == null) return route;
 
-        LinkedList<Vector2> tempPath = new LinkedList<>();
+        // 2. Útvonal visszafejtése
+        LinkedList<Node> nodePath = new LinkedList<>();
         Node current = found;
         while (current != null) {
-            float centerX = current.x * TILE_SIZE + TILE_SIZE / 2f;
-            float centerY = current.y * TILE_SIZE + TILE_SIZE / 2f;
-            tempPath.addFirst(new Vector2(centerX, centerY));
+            nodePath.addFirst(current);
             current = current.parent;
         }
 
-        route.addAll(tempPath);
+        // 3. Sávos waypoint-ok generálása
+        for (int i = 0; i < nodePath.size(); i++) {
+            Node node = nodePath.get(i);
+            
+            // Haladási irány meghatározása
+            int dx = 0, dy = 0;
+            if (i < nodePath.size() - 1) {
+                Node next = nodePath.get(i + 1);
+                dx = next.x - node.x;
+                dy = next.y - node.y;
+            } else if (i > 0) {
+                Node prev = nodePath.get(i - 1);
+                dx = node.x - prev.x;
+                dy = node.y - prev.y;
+            }
+
+            // Sáveltolás a haladási irány alapján (jobb oldali közlekedés)
+            float offsetX = 0, offsetY = 0;
+            if (dx == 1)       { offsetY = -LANE_OFFSET; } // kelet felé → alsó sáv
+            else if (dx == -1) { offsetY =  LANE_OFFSET; } // nyugat felé → felső sáv
+            else if (dy == 1)  { offsetX =  LANE_OFFSET; } // észak felé → jobb sáv
+            else if (dy == -1) { offsetX = -LANE_OFFSET; } // dél felé → bal sáv
+
+            float centerX = node.x * TILE_SIZE + TILE_SIZE / 2f + offsetX;
+            float centerY = node.y * TILE_SIZE + TILE_SIZE / 2f + offsetY;
+            route.add(new Vector2(centerX, centerY));
+        }
+
         return route;
     }
 
@@ -172,15 +197,38 @@ public class Map {
 
         if (found == null) return route;
 
-        LinkedList<Vector2> tempPath = new LinkedList<>();
+        LinkedList<Node> nodePath = new LinkedList<>();
         Node current = found;
         while (current != null) {
-            float centerX = current.x * TILE_SIZE + TILE_SIZE / 2f;
-            float centerY = current.y * TILE_SIZE + TILE_SIZE / 2f;
-            tempPath.addFirst(new Vector2(centerX, centerY));
+            nodePath.addFirst(current);
             current = current.parent;
         }
-        route.addAll(tempPath);
+
+        // Sávos waypoint-ok
+        for (int i = 0; i < nodePath.size(); i++) {
+            Node node = nodePath.get(i);
+            int dx = 0, dy = 0;
+            if (i < nodePath.size() - 1) {
+                Node next = nodePath.get(i + 1);
+                dx = next.x - node.x;
+                dy = next.y - node.y;
+            } else if (i > 0) {
+                Node prev = nodePath.get(i - 1);
+                dx = node.x - prev.x;
+                dy = node.y - prev.y;
+            }
+
+            float offsetX = 0, offsetY = 0;
+            if (dx == 1)       { offsetY = -LANE_OFFSET; } // kelet felé → alsó sáv
+            else if (dx == -1) { offsetY =  LANE_OFFSET; } // nyugat felé → felső sáv
+            else if (dy == 1)  { offsetX =  LANE_OFFSET; } // észak felé → jobb sáv
+            else if (dy == -1) { offsetX = -LANE_OFFSET; } // dél felé → bal sáv
+
+            float centerX = node.x * TILE_SIZE + TILE_SIZE / 2f + offsetX;
+            float centerY = node.y * TILE_SIZE + TILE_SIZE / 2f + offsetY;
+            route.add(new Vector2(centerX, centerY));
+        }
+
         return route;
     }
 
