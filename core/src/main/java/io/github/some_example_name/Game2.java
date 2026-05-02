@@ -116,7 +116,7 @@ public class Game2 {
                     return true;
                 }
 
-                Vector3 worldCoords = camera.unproject(new Vector3(screenX, screenY, 0));
+                Vector3 worldCoords = camera.unproject(new Vector3(screenX, screenY, 0), 0, (int) HUD_HEIGHT, Gdx.graphics.getWidth(), mapViewportHeight);
                 int row = (int) (worldCoords.x / Map.TILE_SIZE);
                 int col = (int) (worldCoords.y / Map.TILE_SIZE);
 
