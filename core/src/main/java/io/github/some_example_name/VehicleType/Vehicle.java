@@ -28,6 +28,10 @@ public abstract class Vehicle {
     protected int buyPrice;
     protected int repairCost;
 
+    protected float[] intersectionWaitTimer = {0f};
+    protected static final float INTERSECTION_WAIT_TIME = 1.5f;
+    protected boolean[] waitedAtCurrentTile = {false};
+
     public Vehicle(String name, ArrayList<Vector2> path, String texturePath, float speed, int buyPrice, int repairCost) {
         this.name = name;
         this.path = path;
@@ -73,6 +77,7 @@ public abstract class Vehicle {
     }
 
     public void repair() { this.fulfillment = 100; }
+
 
     public void assignOffer(Offer offer, ArrayList<Vector2> path) {
         this.assignedOffer = offer;

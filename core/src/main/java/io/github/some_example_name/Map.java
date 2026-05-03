@@ -382,6 +382,8 @@ public class Map {
         for (int c = 0; c < COLS; c++) {
             if (c >= 18 && c <= 21) {
                 tiles[15][c] = new BridgeType2(c, 15, true, Direction.NORTH); // Duna-híd
+            } else if (c == 31) {
+                tiles[15][c] = new BridgeType2(c, 15, true, Direction.NORTH);
             } else {
                 tiles[15][c] = new Road(c, 15, true, Direction.EAST, roadTex);
             }
@@ -640,6 +642,44 @@ public class Map {
                 updateRoadVariant(col, row);
             }
         }
+    }
+
+    /**
+     * Visszaadja, hogy egy adott pozíción kereszteződés van-e (CROSS vagy T_JUNCTION),
+     * és hogy a belépési irány alapján meg kell-e állni.
+     * dx, dy: a jármű haladási iránya tile-egységekben (-1, 0, vagy 1)
+     */
+    public boolean isIntersectionStop(float worldX, float worldY, int dx, int dy) {
+        int col = (int)(worldX / TILE_SIZE);
+        int row = (int)(worldY / TILE_SIZE);
+        if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return false;
+
+        Tile tile = tiles[row][col];
+        if (!(tile instanceof Road)) return false;
+
+        Road road = (Road) tile;
+        RoadVariant variant = road.getVariant();
+
+        if (variant == RoadVariant.CROSS) {
+            return true;
+        }
+
+        if (variant == RoadVariant.T_JUNCTION) {
+        Direction missingDir = road.getDirection();
+        Direction comingFrom = directionFromDelta(dx, dy);
+        // A szárból érkezők iránya megegyezik a hiányzó ág irányával
+        return comingFrom == missingDir;
+    }
+
+        return false;
+    }
+
+    private Direction directionFromDelta(int dx, int dy) {
+        if (dx == 1)  return Direction.EAST;
+        if (dx == -1) return Direction.WEST;
+        if (dy == 1)  return Direction.NORTH;
+        if (dy == -1) return Direction.SOUTH;
+        return Direction.NORTH;
     }
 
     private void updateRoadVariant(int col, int row) {

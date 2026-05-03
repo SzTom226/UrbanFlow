@@ -5,6 +5,8 @@ import com.badlogic.gdx.math.Vector2;
 import io.github.some_example_name.Offer.RouteOffer;
 import io.github.some_example_name.OfferState;
 import java.util.ArrayList;
+
+import io.github.some_example_name.IntersectionHelper;
 import io.github.some_example_name.Map;
 
 public class Bus extends Vehicle {
@@ -105,6 +107,12 @@ public class Bus extends Vehicle {
                     }
                 }
             } else {
+                if (!handleIntersectionWait(deltaTime, target)) {
+                    return;
+                }
+
+                resetIntersectionWait();
+
                 if (!navigatingToStart && isStopPoint(target)) {
                     waitTimer = 2.0f;
                 }
@@ -116,6 +124,17 @@ public class Bus extends Vehicle {
             position.add(direction.scl(movement));
             lowerFulfillment(deltaTime * 3f);
         }
+    }
+
+    protected boolean handleIntersectionWait(float deltaTime, Vector2 target) {
+        return IntersectionHelper.handleIntersectionWait(
+            deltaTime, target, path, currentTargetIndex,
+            map, intersectionWaitTimer, waitedAtCurrentTile
+        );
+    }
+
+    protected void resetIntersectionWait() {
+        IntersectionHelper.reset(intersectionWaitTimer, waitedAtCurrentTile);
     }
 
     @Override

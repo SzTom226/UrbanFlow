@@ -3,6 +3,8 @@ package io.github.some_example_name.VehicleType;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Vector2;
+
+import io.github.some_example_name.IntersectionHelper;
 import io.github.some_example_name.Map;
 import java.util.ArrayList;
 
@@ -15,6 +17,9 @@ public class Car {
     private int currentTargetIndex = 0;
     private float rotation = 0;
     private Map map;
+
+    private float[] intersectionWaitTimer = {0f};
+    private boolean[] waitedAtCurrentTile = {false};
 
     public Car(ArrayList<Vector2> path, Map map) {
         this.path = path;
@@ -45,7 +50,6 @@ public class Car {
             position.set(target.x, target.y);
 
             if (currentTargetIndex == path.size() - 1) {
-                // Új véletlenszerű útvonal
                 if (map != null) {
                     int col = (int)(position.x / Map.TILE_SIZE);
                     int row = (int)(position.y / Map.TILE_SIZE);
@@ -53,9 +57,17 @@ public class Car {
                     if (newPath != null && !newPath.isEmpty()) {
                         this.path = newPath;
                         this.currentTargetIndex = 0;
+                        IntersectionHelper.reset(intersectionWaitTimer, waitedAtCurrentTile);
                     }
                 }
             } else {
+                // Kereszteződésnél megállás
+                if (!IntersectionHelper.handleIntersectionWait(
+                        deltaTime, target, path, currentTargetIndex,
+                        map, intersectionWaitTimer, waitedAtCurrentTile)) {
+                    return; // még vár
+                }
+                IntersectionHelper.reset(intersectionWaitTimer, waitedAtCurrentTile);
                 currentTargetIndex++;
             }
         } else {

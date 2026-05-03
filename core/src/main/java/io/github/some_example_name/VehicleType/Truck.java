@@ -2,6 +2,8 @@ package io.github.some_example_name.VehicleType;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.math.Vector2;
+
+import io.github.some_example_name.IntersectionHelper;
 import io.github.some_example_name.OfferState;
 import java.util.ArrayList;
 
@@ -27,19 +29,23 @@ public class Truck extends Vehicle {
             position.set(target.x, target.y);
             lowerFulfillment(deltaTime * 3f);
 
+            // Kereszteződésnél megállás
+            if (!handleIntersectionWait(deltaTime, target)) {
+                return; // még vár
+            }
+
+            resetIntersectionWait(); // következő tile-ra reset
+
             if (currentTargetIndex == path.size() - 1) {
                 if (navigatingToStart) {
-                    // Megérkezett az indulóponthoz, most kezdi a tényleges útvonalat
                     navigatingToStart = false;
                     this.path = new ArrayList<>(deliveryPath);
                     this.currentTargetIndex = 0;
                 } else {
-                    // Kiszállítás kész
                     if (player != null && assignedOffer != null) {
                         player.wallet.addIncome(assignedOffer.getReward());
                         assignedOffer.setState(OfferState.UNDELIVERED);
-                        Gdx.app.log("Truck", "Kiszállítás kész, jutalom: " 
-                            + assignedOffer.getReward());
+                        Gdx.app.log("Truck", "Kiszállítás kész, jutalom: " + assignedOffer.getReward());
                         assignedOffer = null;
                     }
                     path = null;
@@ -49,12 +55,24 @@ public class Truck extends Vehicle {
             } else {
                 currentTargetIndex++;
             }
-        } else {
+        } 
+        else {
             rotation = direction.angleDeg();
             direction.nor();
             position.add(direction.scl(movement));
             lowerFulfillment(deltaTime * 3f);
         }
+    }
+
+    protected boolean handleIntersectionWait(float deltaTime, Vector2 target) {
+        return IntersectionHelper.handleIntersectionWait(
+            deltaTime, target, path, currentTargetIndex,
+            map, intersectionWaitTimer, waitedAtCurrentTile
+        );
+    }
+
+    protected void resetIntersectionWait() {
+        IntersectionHelper.reset(intersectionWaitTimer, waitedAtCurrentTile);
     }
 
     @Override

@@ -63,4 +63,6 @@ public class Road extends RoadType {
 
     @Override
     public String getTypeName() { return "Road"; }
+
+    public RoadVariant getVariant() { return variant; }
 }
