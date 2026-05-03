@@ -250,6 +250,11 @@ public class Map {
             }
         }
 
+
+        for (int i = 0; i < ROWS; i++){
+            tiles[i][27] = new Road(27, i, true, Direction.EAST, roadTex);
+        }
+
         // 2. FŐÚTVONALAK LÉTREHOZÁSA (Előbb az út kell, hogy mellé építsünk)
         // Vízszintes főút (M0-ás tengely a 15. sorban)
         for (int c = 0; c < COLS; c++) {
@@ -329,7 +334,21 @@ public class Map {
         tiles[14][25] = new Stop(25, 14, true, Direction.NORTH);   // vízszintes út felett, 25-ös X
         tiles[14][32] = new Stop(32, 14, true, Direction.NORTH);   // vízszintes út felett, 32-es X
         tiles[16][35] = new Stop(35, 16, true, Direction.NORTH);   // függőleges út alatt, 35-ös X
+        
+
+                //if !True
+        for (int i = 0; i < COLS; i++){
+            if ((i >= 20 && i <= 21 )|| i == 33) {
+                tiles[28][i] = new BridgeType2(i, 28, true, Direction.NORTH); // Duna-híd
+            } else {
+                tiles[28][i] = new Road(i, 28, true, Direction.EAST, roadTex);
+            }
+        }
+   
+   
     }
+
+
 
     public void render(SpriteBatch batch, ShapeRenderer shapeRenderer, OrthographicCamera camera, float tileSize) {
         clampCamera(camera);
