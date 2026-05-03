@@ -15,6 +15,7 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Json;
 import com.badlogic.gdx.utils.JsonWriter;
 import io.github.some_example_name.VehicleType.Vehicle;
+import io.github.some_example_name.VehicleType.Car;
 
 public class Game2 {
     private Map map;
@@ -255,6 +256,11 @@ public class Game2 {
         for (Vehicle v : player.getMyVehicles()) {
             v.render(batch, 0, 0, 1f);
         }
+
+        for (Car car : map.getNpcCars()) {
+            car.render(batch, 0, 0, 1f);
+        }
+
         batch.end();
 
         // 2. TELJES KÉPERNYŐ VIEWPORT – minimap és HUD

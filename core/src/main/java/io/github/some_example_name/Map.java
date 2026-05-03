@@ -6,26 +6,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
-import io.github.some_example_name.Tile;
-import io.github.some_example_name.Grass;
-import io.github.some_example_name.Road;
-import io.github.some_example_name.Bridge;
-import io.github.some_example_name.Mine;
-import io.github.some_example_name.Factory;
-import io.github.some_example_name.Farm;
-import io.github.some_example_name.Forest;
-import io.github.some_example_name.Water;
-import io.github.some_example_name.Garage;
-import io.github.some_example_name.Stop;
-import io.github.some_example_name.Direction;
-import io.github.some_example_name.RoadVariant;
-import io.github.some_example_name.PlacementMode;
-import io.github.some_example_name.GameState;
-import io.github.some_example_name.BridgeType1;
-import io.github.some_example_name.BridgeType2;
-import io.github.some_example_name.BridgeType3;
-import io.github.some_example_name.RoadType;
-
+import io.github.some_example_name.VehicleType.Car;
 
 import java.util.Random;
 import java.util.ArrayList;
@@ -41,12 +22,14 @@ public class Map {
     private final float FOREST_TICK_TIME = 2.0f; // 2 másodpercenként próbál terjedni
     private float cityTimer = 0;
     private final float CITY_TICK_TIME = 2.0f; // 2 másodpercenként próbál terjeszkedni
-
+    private GameState gameState;
+    public static final int TILE_SIZE = 30;
+    private ArrayList<Car> npcCars = new ArrayList<>();
+    
     public static final int ROWS = 40;
     public static final int COLS = 40;
-    public static final int TILE_SIZE = 30;
+    private static final int NPC_CAR_COUNT = 5;
     private static final float LANE_OFFSET = TILE_SIZE / 4f;
-    private GameState gameState;
 
     private static class Node {
         int x;
@@ -64,6 +47,7 @@ public class Map {
         Road.loadTextures();
         generateRandomMap();
         updateAllRoadVariants();
+        spawnNpcCars();
         this.gameState = GameState.RUNNING;
     }
 
@@ -94,6 +78,10 @@ public class Map {
         if (cityTimer >= CITY_TICK_TIME) {
             CitySpread();
             cityTimer = 0;
+        }
+
+        for (Car car : npcCars) {
+            car.update(delta);
         }
     }
 
@@ -292,6 +280,30 @@ public class Map {
         return route;
     }
 
+    public ArrayList<Vector2> buildRandomPath(int fromCol, int fromRow) {
+        ArrayList<int[]> roadTiles = new ArrayList<>();
+        for (int row = 0; row < ROWS; row++) {
+            for (int col = 0; col < COLS; col++) {
+                if (tiles[row][col] instanceof Road || tiles[row][col] instanceof Bridge) {
+                    roadTiles.add(new int[]{col, row});
+                }
+            }
+        }
+        if (roadTiles.isEmpty()) return new ArrayList<>();
+
+        for (int attempt = 0; attempt < 10; attempt++) {
+            int[] target = roadTiles.get(rnd.nextInt(roadTiles.size()));
+            if (target[0] == fromCol && target[1] == fromRow) continue;
+            ArrayList<Vector2> path = buildPathBetweenCoords(fromCol, fromRow, target[0], target[1]);
+            if (!path.isEmpty()) return path;
+        }
+        return new ArrayList<>();
+    }
+
+    public ArrayList<Car> getNpcCars() {
+        return npcCars;
+    }
+
     public ArrayList<Tile> getStops() {
         ArrayList<Tile> stops = new ArrayList<>();
         for (int row = 0; row < ROWS; row++) {
@@ -318,6 +330,8 @@ public class Map {
         }
         return route;
     }
+
+
 
     public void clampCamera(OrthographicCamera camera) {
         float viewportWidth = camera.viewportWidth * camera.zoom;
@@ -459,7 +473,24 @@ public class Map {
    
     }
 
+    private void spawnNpcCars() {
+        ArrayList<int[]> roadTiles = new ArrayList<>();
+        for (int row = 0; row < ROWS; row++) {
+            for (int col = 0; col < COLS; col++) {
+                if (tiles[row][col] instanceof Road) {
+                    roadTiles.add(new int[]{col, row});
+                }
+            }
+        }
+        if (roadTiles.isEmpty()) return;
 
+        for (int i = 0; i < NPC_CAR_COUNT; i++) {
+            int[] startTile = roadTiles.get(rnd.nextInt(roadTiles.size()));
+            ArrayList<Vector2> initialPath = buildRandomPath(startTile[0], startTile[1]);
+            if (initialPath.isEmpty()) continue;
+            npcCars.add(new Car(initialPath, this));
+        }
+    }
 
     public void render(SpriteBatch batch, ShapeRenderer shapeRenderer, OrthographicCamera camera, float tileSize) {
         clampCamera(camera);
@@ -802,9 +833,15 @@ public class Map {
 
     public void dispose() {
         Road.disposeTextures();
+
+        for (Car car : npcCars) {
+            car.dispose();
+        }
+
         for (int row = 0; row < ROWS; row++)
             for (int col = 0; col < COLS; col++)
                 tiles[row][col].dispose();
+        
     }
 
     public void renderMinimap(SpriteBatch batch, float tileSize, float offsetX, float offsetY) {
