@@ -6,6 +6,26 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
+import io.github.some_example_name.Tile;
+import io.github.some_example_name.Grass;
+import io.github.some_example_name.Road;
+import io.github.some_example_name.Bridge;
+import io.github.some_example_name.Mine;
+import io.github.some_example_name.Factory;
+import io.github.some_example_name.Farm;
+import io.github.some_example_name.Forest;
+import io.github.some_example_name.Water;
+import io.github.some_example_name.Garage;
+import io.github.some_example_name.Stop;
+import io.github.some_example_name.Direction;
+import io.github.some_example_name.RoadVariant;
+import io.github.some_example_name.PlacementMode;
+import io.github.some_example_name.GameState;
+import io.github.some_example_name.BridgeType1;
+import io.github.some_example_name.BridgeType2;
+import io.github.some_example_name.BridgeType3;
+import io.github.some_example_name.RoadType;
+
 
 import java.util.Random;
 import java.util.ArrayList;
@@ -16,9 +36,11 @@ public class Map {
     private Tile[][] tiles;
     private Random rnd = new Random();
 
-    // Időzítő az erdőterjedéshez
+    // Időzítő az erdőterjedéshez és a városfejlődéshez
     private float forestTimer = 0;
     private final float FOREST_TICK_TIME = 2.0f; // 2 másodpercenként próbál terjedni
+    private float cityTimer = 0;
+    private final float CITY_TICK_TIME = 2.0f; // 2 másodpercenként próbál terjeszkedni
 
     public static final int ROWS = 40;
     public static final int COLS = 40;
@@ -58,11 +80,20 @@ public class Map {
     // Frissítés a játék logikájához (idő-függő erdőterjedés)
     // delta paraméter: módosított delta, amely már tartalmazza a sebességszorzót
     public void update(float delta) {
+        if (this.gameState != GameState.RUNNING) return;
+
         forestTimer += delta;
-        if (forestTimer >= FOREST_TICK_TIME && this.gameState == GameState.RUNNING) {
+        cityTimer += delta;
+
+        if (forestTimer >= FOREST_TICK_TIME) {
             growForest();
             ForestSpread();
             forestTimer = 0;
+        }
+
+        if (cityTimer >= CITY_TICK_TIME) {
+            CitySpread();
+            cityTimer = 0;
         }
     }
 
@@ -82,6 +113,35 @@ public class Map {
         }
         if (factories.isEmpty()) return null;
         return factories.get(rnd.nextInt(factories.size()));
+    }
+
+    public ArrayList<City> getCities() {
+        ArrayList<City> cities = new ArrayList<>();
+        for (int row = 0; row < ROWS; row++) {
+            for (int col = 0; col < COLS; col++) {
+                if (tiles[row][col] instanceof City) {
+                    cities.add((City) tiles[row][col]);
+                }
+            }
+        }
+        return cities;
+    }
+
+    public Factory getNearestFactory(Tile target) {
+        Factory nearest = null;
+        int bestDistance = Integer.MAX_VALUE;
+        for (int row = 0; row < ROWS; row++) {
+            for (int col = 0; col < COLS; col++) {
+                if (tiles[row][col] instanceof Factory) {
+                    int distance = Math.abs(col - target.getX()) + Math.abs(row - target.getY());
+                    if (distance < bestDistance) {
+                        bestDistance = distance;
+                        nearest = (Factory) tiles[row][col];
+                    }
+                }
+            }
+        }
+        return nearest;
     }
 
     public ArrayList<Vector2> buildPathBetween(Tile from, Tile to) {
@@ -288,6 +348,7 @@ public class Map {
         Texture mineTex = new Texture("mine.png");
         Texture factoryTex = new Texture("factory.png");
         Texture farmTex = new Texture("farm.png");
+        Texture cityTex = new Texture("city.png");
         Texture roadTex = new Texture("road.png");
 
         // 1. Alapozás: Minden fű
@@ -375,6 +436,9 @@ public class Map {
         tiles[16][12] = new Garage(12, 16, false, Direction.EAST); 
         tiles[16][26] = new Garage(26, 16, false, Direction.WEST); 
         
+        // 1 város a térképen
+        tiles[14][13] = new City(13, 14, true, Direction.NORTH, cityTex);
+
         // 5 megálló az út mellett
         tiles[14][8] = new Stop(8, 14, true, Direction.NORTH);     // vízszintes út felett, 8-as X
         tiles[17][14] = new Stop(14, 17, true, Direction.NORTH);   // függőleges út alatt, 15-ös Y
@@ -439,6 +503,49 @@ public class Map {
             if (!availableTiles.isEmpty()) {
                 this.Spreading(availableTiles);
                 break; // Csak egy terjedés körönként
+            }
+        }
+    }
+
+    private ArrayList<City> listCityTiles() {
+        ArrayList<City> cityTiles = new ArrayList<>();
+        for (int row = 0; row < ROWS; row++) {
+            for (int col = 0; col < COLS; col++) {
+                if (tiles[row][col] instanceof City) {
+                    cityTiles.add((City) tiles[row][col]);
+                }
+            }
+        }
+        return cityTiles;
+    }
+
+    private ArrayList<Tile> listAvailableCityTiles(City city) {
+        ArrayList<Tile> available = new ArrayList<>();
+        for (int i = -1; i <= 1; i++) {
+            for (int j = -1; j <= 1; j++) {
+                if (i == 0 && j == 0) continue;
+                int actCol = city.x + i;
+                int actRow = city.y + j;
+                if (actCol >= 0 && actCol < COLS && actRow >= 0 && actRow < ROWS) {
+                    if (tiles[actRow][actCol] instanceof Grass) available.add(tiles[actRow][actCol]);
+                }
+            }
+        }
+        return available;
+    }
+
+    private void CitySpread() {
+        ArrayList<City> cityTiles = listCityTiles();
+        if (cityTiles.isEmpty()) return;
+        java.util.Collections.shuffle(cityTiles);
+
+        for (City city : cityTiles) {
+            ArrayList<Tile> availableTiles = listAvailableCityTiles(city);
+            if (!availableTiles.isEmpty()) {
+                int rndNum = rnd.nextInt(availableTiles.size());
+                Tile chosen = availableTiles.get(rndNum);
+                tiles[chosen.getY()][chosen.getX()] = new City(chosen.getX(), chosen.getY(), true, Direction.NORTH, new Texture("city.png"));
+                break;
             }
         }
     }

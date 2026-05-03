@@ -29,6 +29,8 @@ public class Game2 {
     private GarageScreen garageScreen;
     private MineScreen mineScreen;
     private StopScreen stopScreen;
+    private CityScreen cityScreen;
+    private FactoryScreen factoryScreen;
 
     private OrthographicCamera camera;
 
@@ -143,6 +145,32 @@ public class Game2 {
                     return true;
                 }
 
+                if (map.getTile(col, row) instanceof Factory) {
+                    if (gameState == GameState.PAUSED) return false;
+                    Factory clickedFactory = (Factory) map.getTile(col, row);
+                    pauseGame();
+                    System.out.println("FACTORY PRESSED");
+                    factoryScreen = new FactoryScreen(hud.getSkin(), player, clickedFactory, map, () -> {
+                        resumeGame();
+                        setupInput();
+                    });
+                    factoryScreen.show();
+                    return true;
+                }
+
+                if (map.getTile(col, row) instanceof City) {
+                    if (gameState == GameState.PAUSED) return false;
+                    City clickedCity = (City) map.getTile(col, row);
+                    pauseGame();
+                    System.out.println("CITY PRESSED");
+                    cityScreen = new CityScreen(hud.getSkin(), player, clickedCity, map, () -> {
+                        resumeGame();
+                        setupInput();
+                    });
+                    cityScreen.show();
+                    return true;
+                }
+
                 if (map.getTile(col, row) instanceof Farm) {
                     if (gameState == GameState.PAUSED) return false;
                     Farm clickedFarm = (Farm) map.getTile(col, row);
@@ -246,6 +274,14 @@ public class Game2 {
             mineScreen.update();
             mineScreen.render();
         }
+        if (cityScreen != null && cityScreen.isVisible()) {
+            cityScreen.update();
+            cityScreen.render();
+        }
+        if (factoryScreen != null && factoryScreen.isVisible()) {
+            factoryScreen.update();
+            factoryScreen.render();
+        }
         if (stopScreen != null && stopScreen.isVisible()) {
             stopScreen.update();
             stopScreen.render();
@@ -270,6 +306,18 @@ public class Game2 {
         if (mineScreen != null && mineScreen.isVisible()) {
             if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
                 mineScreen.hide();
+                escConsumed = true;
+            }
+        }
+        if (cityScreen != null && cityScreen.isVisible()) {
+            if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+                cityScreen.hide();
+                escConsumed = true;
+            }
+        }
+        if (factoryScreen != null && factoryScreen.isVisible()) {
+            if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+                factoryScreen.hide();
                 escConsumed = true;
             }
         }
@@ -335,6 +383,10 @@ public class Game2 {
         hud.getStage().getViewport().update(width, height, true);
 
         if (garageScreen != null) garageScreen.resize(width, height);
+        if (cityScreen != null) cityScreen.resize(width, height);
+        if (factoryScreen != null) factoryScreen.resize(width, height);
+        if (mineScreen != null) mineScreen.resize(width, height);
+        if (stopScreen != null) stopScreen.resize(width, height);
     }
 
     public void saveGame() {
@@ -410,6 +462,7 @@ public class Game2 {
         Texture factoryTex = new Texture("factory.png");
         Texture farmTex = new Texture("farm.png");
         Texture mineTex = new Texture("mine.png");
+        Texture cityTex = new Texture("city.png");
 
         for (int row = 0; row < Map.ROWS; row++) {
             for (int col = 0; col < Map.COLS; col++) {
@@ -467,6 +520,9 @@ public class Game2 {
             }
             else if ("Mine".equals(ts.type)) {
                 newTile = new Mine(ts.x, ts.y, true, dir, mineTex);
+            }
+            else if ("City".equals(ts.type)) {
+                newTile = new City(ts.x, ts.y, true, dir, cityTex);
             }
 
             // Ha sikerült beazonosítani a típust, lehelyezzük a térképre
