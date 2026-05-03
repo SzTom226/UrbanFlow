@@ -28,6 +28,8 @@ import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.utils.viewport.StretchViewport;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
@@ -87,6 +89,24 @@ public class Hud {
 
     private final Runnable onPencilClick;
     private boolean placementActive = false;
+
+    private final Table graphTable;
+    private final Table graphLeftLabels;
+    private final Table graphBottomLabels;
+    private final Image graphImage;
+    private final Label graphInfoLabel;
+    private final List<Integer> moneyHistory;
+    private final List<LocalDate> moneyDateHistory;
+    private LocalDate lastWeeklySnapshotDate;
+    private Texture graphTexture;
+
+    private static final int GRAPH_LEFT_MARGIN = 60;
+    private static final int GRAPH_RIGHT_MARGIN = 20;
+    private static final int GRAPH_BOTTOM_MARGIN = 50;
+    private static final int GRAPH_TOP_MARGIN = 20;
+    private static final int GRAPH_WIDTH = 560;
+    private static final int GRAPH_HEIGHT = 320;
+    private static final int GRAPH_POINT_RADIUS = 5;
 
     private static final float DAY_INTERVAL = 10.0f;
     private LocalDate gameDate;
@@ -289,7 +309,7 @@ public class Hud {
         modalOverlay.setVisible(false);
         modalOverlay.addListener(new ClickListener() {
             @Override public void clicked(InputEvent event, float x, float y) {
-                boolean shouldResume = activeModel == ActiveModel.PAUSE && !wasPausedBeforeModal;
+                boolean shouldResume = !wasPausedBeforeModal;
                 hideActiveModal(shouldResume);
             }
         });
@@ -361,6 +381,28 @@ public class Hud {
         settingsActionTable.add(btnSettingsSave).width(160).height(48).padRight(10);
         settingsActionTable.add(btnSettingsClose).width(160).height(48);
 
+        graphImage = new Image();
+        graphLeftLabels = new Table();
+        graphLeftLabels.defaults().left();
+        graphBottomLabels = new Table();
+        graphBottomLabels.defaults().left().padRight(0);
+
+        graphTable = new Table();
+        graphTable.setBackground(skin.newDrawable("dark_gray_pixel", Color.valueOf("#252525")));
+        graphTable.pad(10);
+        graphTable.add(graphLeftLabels).left().padRight(8).top();
+        graphTable.add(graphImage).width(GRAPH_WIDTH).height(GRAPH_HEIGHT).top().row();
+        graphTable.add().width(GRAPH_LEFT_MARGIN + 8).height(10);
+        graphTable.add(graphBottomLabels).width(GRAPH_WIDTH).fillX().row();
+
+        graphInfoLabel = new Label("Pénzstatisztika", skin, "modal-text");
+        moneyHistory = new ArrayList<>();
+        moneyDateHistory = new ArrayList<>();
+        moneyHistory.add(player.getMoney());
+        moneyDateHistory.add(gameDate);
+        lastWeeklySnapshotDate = gameDate;
+        updateGraphTexture();
+
         // --- MEGERŐSÍTŐ ABLAK (CONFIRM EXIT) TARTALMA ---
         confirmTable = new Table();
         confirmMessageLabel = new Label("", skin, "modal-text");
@@ -385,6 +427,11 @@ public class Hud {
         btnUndo.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { if (onUndoRequested != null) onUndoRequested.run(); }});
         btnRedo.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { if (onRedoRequested != null) onRedoRequested.run(); }});
         btnPencil.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { if (onPencilClick != null) onPencilClick.run(); }});
+        btnGraph.addListener(new ClickListener() {
+            @Override public void clicked(InputEvent event, float x, float y) {
+                showDevelopmentModal("GRAFIKON");
+            }
+        });
         
         btnPause.addListener(new ClickListener() {
             @Override public void clicked(InputEvent event, float x, float y) {
@@ -576,9 +623,15 @@ public class Hud {
 
         if (!modalVisible && !paused) {
             timeAccumulator += delta * gameSpeedMultiplier;
-            if (timeAccumulator >= DAY_INTERVAL) {
+            while (timeAccumulator >= DAY_INTERVAL) {
                 gameDate = gameDate.plusDays(1);
                 timeAccumulator -= DAY_INTERVAL;
+                while (!gameDate.isBefore(lastWeeklySnapshotDate.plusDays(7))) {
+                    moneyHistory.add(player.getMoney());
+                    moneyDateHistory.add(gameDate);
+                    lastWeeklySnapshotDate = lastWeeklySnapshotDate.plusDays(7);
+                    updateGraphTexture();
+                }
             }
         }
 
@@ -588,7 +641,7 @@ public class Hud {
         // ESC csak akkor, ha más rendszer még nem fogyasztotta el
         if (!escConsumed && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
             if (modalVisible) {
-                boolean shouldResume = activeModel == ActiveModel.PAUSE && !wasPausedBeforeModal;
+                boolean shouldResume = !wasPausedBeforeModal;
                 hideActiveModal(shouldResume);
             } else if (!placementActive) {
                 showPauseMenuModal();
@@ -638,7 +691,9 @@ public class Hud {
             dialogTable.add(pauseInfoTable).center().padBottom(20).row();
             dialogTable.add(pauseActionTable).center();
         } else if (type == ActiveModel.DEVELOPMENT) {
-            dialogTable.add(modalContentLabel).center().padBottom(30).row();
+            updateGraphTexture();
+            dialogTable.add(graphInfoLabel).center().padBottom(20).row();
+            dialogTable.add(graphTable).center().padBottom(20).row();
             dialogTable.add(devActionTable).center();
         } else if (type == ActiveModel.SETTINGS) {
             loadSettings(); // Mindig a friss értéket húzzuk be
@@ -671,6 +726,118 @@ public class Hud {
             if (onResumeRequested != null) onResumeRequested.run();
         } else {
             activeModel = paused ? ActiveModel.PAUSE_CLICKED : ActiveModel.NONE;
+        }
+    }
+
+    private void updateGraphTexture() {
+        int width = 560;
+        int height = 320;
+        int leftMargin = 60;
+        int rightMargin = 20;
+        int bottomMargin = 50;
+        int topMargin = 20;
+        int graphWidth = width - leftMargin - rightMargin;
+        int graphHeight = height - bottomMargin - topMargin;
+
+        if (graphTexture != null) {
+            graphTexture.dispose();
+        }
+
+        Pixmap pixmap = new Pixmap(width, height, Pixmap.Format.RGBA8888);
+        pixmap.setColor(Color.valueOf("#202020"));
+        pixmap.fill();
+
+        int graphTop = topMargin;
+        int graphBottom = height - bottomMargin;
+
+        // axis lines
+        pixmap.setColor(Color.WHITE);
+        pixmap.fillRectangle(leftMargin, graphBottom, graphWidth, 2);
+        pixmap.fillRectangle(leftMargin, graphTop, 2, graphHeight);
+
+        // grid lines
+        pixmap.setColor(Color.valueOf("#404040"));
+        for (int i = 1; i <= 4; i++) {
+            int y = graphTop + (graphHeight * i / 5);
+            pixmap.drawLine(leftMargin, y, leftMargin + graphWidth, y);
+        }
+
+        int min = 0;
+        int max = 1;
+        if (!moneyHistory.isEmpty()) {
+            min = moneyHistory.stream().mapToInt(Integer::intValue).min().orElse(0);
+            max = moneyHistory.stream().mapToInt(Integer::intValue).max().orElse(min + 1);
+            if (min == max) {
+                max = min + 1;
+            }
+        }
+
+        if (!moneyHistory.isEmpty()) {
+            int points = moneyHistory.size();
+            float stepX = points > 1 ? (float) graphWidth / points : graphWidth;
+            
+            int labelInterval = 1;
+            while (moneyHistory.size() / (double) labelInterval > 10) {
+                labelInterval *= 2;
+            }
+
+            int pointRadius = Math.max(2, Math.min(GRAPH_POINT_RADIUS, Math.round(stepX * 0.35f)));
+            pixmap.setColor(Color.WHITE);
+            
+            for (int i = 0; i < points; i++) {
+                if (i % labelInterval == 0 || i == points - 1) {
+                    int x = leftMargin + Math.round(stepX * i + stepX / 2f);
+                    pixmap.drawLine(x, graphBottom, x, graphBottom - 8);
+                }
+            }
+
+            pixmap.setColor(Color.valueOf("#00ffb0"));
+            int prevX = -1, prevY = -1;
+            
+            for (int i = 0; i < points; i++) {
+                if (i % labelInterval == 0 || i == points - 1) {
+                    int x = leftMargin + Math.round(stepX * i + stepX / 2f);
+                    int y = graphBottom - Math.round((moneyHistory.get(i) - min) * (float) graphHeight / (max - min));
+                    
+                    if (prevX != -1) {
+                        pixmap.drawLine(prevX, prevY, x, y);
+                    }
+                    pixmap.fillCircle(x, y, pointRadius);
+                    prevX = x;
+                    prevY = y;
+                }
+            }
+        }
+
+        graphTexture = new Texture(pixmap);
+        pixmap.dispose();
+        graphImage.setDrawable(new TextureRegionDrawable(new TextureRegion(graphTexture)));
+
+        graphLeftLabels.clear();
+        int tickCount = 5;
+        float labelHeight = graphHeight / (float) (tickCount - 1);
+        for (int i = 0; i < tickCount; i++) {
+            int value = max - Math.round((max - min) * i / (float) (tickCount - 1));
+            graphLeftLabels.add(new Label(value + " HUF", skin)).left().width(GRAPH_LEFT_MARGIN - 8).height(labelHeight).row();
+        }
+
+        graphBottomLabels.clear();
+        if (!moneyDateHistory.isEmpty()) {
+            int points = moneyDateHistory.size();
+            float stepX = points > 1 ? (float) GRAPH_WIDTH / points : GRAPH_WIDTH;
+            int labelInterval = 1;
+            while (moneyDateHistory.size() / (double) labelInterval > 10) {
+                labelInterval *= 2;
+            }
+
+            for (int i = 0; i < moneyDateHistory.size(); i++) {
+                LocalDate date = moneyDateHistory.get(i);
+                if (i % labelInterval == 0 || i == moneyDateHistory.size() - 1) {
+                    graphBottomLabels.add(new Label(String.format("%02d.%02d", date.getMonthValue(), date.getDayOfMonth()), skin)).width(stepX).center();
+                } else {
+                    graphBottomLabels.add(new Label("", skin)).width(stepX).center();
+                }
+            }
         }
     }
 
