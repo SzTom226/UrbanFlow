@@ -2,7 +2,6 @@ package io.github.some_example_name.VehicleType;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.math.Vector2;
-import io.github.some_example_name.Offer.Offer;
 import io.github.some_example_name.OfferState;
 import java.util.ArrayList;
 

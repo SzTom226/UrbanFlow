@@ -5,6 +5,7 @@ import com.badlogic.gdx.math.Vector2;
 import io.github.some_example_name.Offer.RouteOffer;
 import io.github.some_example_name.OfferState;
 import java.util.ArrayList;
+import io.github.some_example_name.Map;
 
 public class Bus extends Vehicle {
     private io.github.some_example_name.Player player;
@@ -29,10 +30,10 @@ public class Bus extends Vehicle {
 
         if (deliveryPath != null && !deliveryPath.isEmpty() && map != null) {
             Vector2 startPoint = deliveryPath.get(0);
-            int startCol = (int)(startPoint.x / map.TILE_SIZE);
-            int startRow = (int)(startPoint.y / map.TILE_SIZE);
-            int currentCol = (int)(position.x / map.TILE_SIZE);
-            int currentRow = (int)(position.y / map.TILE_SIZE);
+            int startCol = (int)(startPoint.x / Map.TILE_SIZE);
+            int startRow = (int)(startPoint.y / Map.TILE_SIZE);
+            int currentCol = (int)(position.x / Map.TILE_SIZE);
+            int currentRow = (int)(position.y / Map.TILE_SIZE);
 
             ArrayList<Vector2> toStart = map.buildPathBetweenCoords(
                 currentCol, currentRow, startCol, startRow

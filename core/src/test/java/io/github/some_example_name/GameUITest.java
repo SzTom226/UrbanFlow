@@ -1,0 +1,1454 @@
+package io.github.some_example_name;
+
+import com.badlogic.gdx.ApplicationAdapter;
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Preferences;
+import com.badlogic.gdx.backends.headless.HeadlessApplication;
+import com.badlogic.gdx.backends.headless.HeadlessApplicationConfiguration;
+import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.scenes.scene2d.Actor;
+import com.badlogic.gdx.scenes.scene2d.EventListener;
+import com.badlogic.gdx.scenes.scene2d.Group;
+import com.badlogic.gdx.scenes.scene2d.Stage;
+import com.badlogic.gdx.scenes.scene2d.ui.Table;
+import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
+import com.badlogic.gdx.scenes.scene2d.ui.TextField;
+import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
+
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.mockito.invocation.InvocationOnMock;
+import org.mockito.stubbing.Answer;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
+
+import java.nio.IntBuffer;
+
+import com.badlogic.gdx.utils.Json;
+import com.badlogic.gdx.scenes.scene2d.ui.Label;
+import com.badlogic.gdx.scenes.scene2d.ui.Skin;
+import com.badlogic.gdx.Input;
+import java.util.Arrays;
+import java.util.ArrayList;
+import io.github.some_example_name.Offer.Offer;
+import io.github.some_example_name.VehicleType.Vehicle;
+
+/**
+ * A grafikus felületek (UI) automatizált tesztelése Headless (képernyő nélküli) módban.
+ */
+public class GameUITest {
+    
+    // region SETUP & KONFIGURÁCIÓ
+    /**
+     * Ez a metódus minden teszt előtt egyszer fut le.
+     * Felépíti a "Láthatatlan Játékmotort" a memóriában, és elhiteti vele,
+     * hogy van grafikus kártyája, így a Texture és Skin betöltések nem omlanak össze.
+     */
+    @BeforeAll
+    public static void setupHeadlessLibGDX() {
+        HeadlessApplicationConfiguration config = new HeadlessApplicationConfiguration();
+        new HeadlessApplication(new ApplicationAdapter() {}, config);
+        
+        // Mock-oljuk (szimuláljuk) az OpenGL környezetet a képek betöltéséhez
+        GL20 gl = mock(GL20.class);
+        Gdx.gl = gl;
+        Gdx.gl20 = gl;
+
+        // Szimuláljuk, hogy a grafikus kártya tud shadereket (id-kat) generálni
+        when(gl.glCreateShader(anyInt())).thenReturn(1);
+        when(gl.glCreateProgram()).thenReturn(1);
+
+        // Ez fogja megoldani a "No buffer allocated!" hibát!
+        when(gl.glGenBuffer()).thenReturn(1);
+        when(gl.glGenTexture()).thenReturn(1);
+
+        Answer<Void> shaderAnswer = new Answer<Void>() {
+            @Override
+            public Void answer(InvocationOnMock invocation) throws Throwable {
+                int queryType = invocation.getArgument(1);
+                IntBuffer buffer = invocation.getArgument(2);
+                
+                if (queryType == GL20.GL_COMPILE_STATUS || queryType == GL20.GL_LINK_STATUS) {
+                    buffer.put(0, 1);
+                } else {
+                    buffer.put(0, 0);
+                }
+                return null;
+            }
+        };
+
+        // Rákötjük ezt a logikát a LibGDX belső lekérdező függvényeire
+        doAnswer(shaderAnswer).when(gl).glGetShaderiv(anyInt(), anyInt(), any(IntBuffer.class));
+        doAnswer(shaderAnswer).when(gl).glGetProgramiv(anyInt(), anyInt(), any(IntBuffer.class));
+    }
+    // endregion
+
+    // region MAIN MENU SCREEN TESZTEK
+    @Test
+    public void testMainMenuNavigation() {
+        Main mockMainGame = mock(Main.class); // Csinálunk egy kamu Main osztályt
+        MainMenuScreen mainMenu = new MainMenuScreen(mockMainGame);
+
+        // Megkeressük az "ÚJ JÁTÉK" gombot és "rákattintunk"
+        TextButton newGameBtn = findButtonByText(mainMenu, "ÚJ JÁTÉK");
+        assertNotNull(newGameBtn, "Hiba: Nem található az 'ÚJ JÁTÉK' gomb a menüben!");
+        simulateClick(newGameBtn);
+
+        // Ellenőrizzük, hogy a gombnyomásra a játék meghívta-e a setScreen-t
+        // egy NewGameScreen objektummal. (Így tudjuk, hogy sikeres volt a navigáció!)
+        verify(mockMainGame, times(1)).setScreen(any(NewGameScreen.class));
+    }
+
+    @Test
+    public void testMainMenuLoadGameButton() {
+        Main mockMainGame = mock(Main.class);
+        MainMenuScreen mainMenu = new MainMenuScreen(mockMainGame);
+
+        TextButton loadBtn = findButtonByText(mainMenu, "BETÖLTÉS");
+        assertNotNull(loadBtn, "Hiba: Nem található a 'BETÖLTÉS' gomb!");
+        simulateClick(loadBtn);
+
+        // Ellenőrizzük, hogy átvált-e a betöltés képernyőre
+        verify(mockMainGame, times(1)).setScreen(any(LoadGameScreen.class));
+    }
+
+    @Test
+    public void testMainMenuSettingsButton() {
+        Main mockMainGame = mock(Main.class);
+        MainMenuScreen mainMenu = new MainMenuScreen(mockMainGame);
+
+        TextButton settingsBtn = findButtonByText(mainMenu, "BEÁLLÍTÁS");
+        assertNotNull(settingsBtn, "Hiba: Nem található a 'BEÁLLÍTÁS' gomb!");
+        simulateClick(settingsBtn);
+
+        verify(mockMainGame, times(1)).setScreen(any(SettingsScreen.class));
+    }
+
+    @Test
+    public void testMainMenuExitButton() {
+        Main mockMainGame = mock(Main.class);
+        MainMenuScreen mainMenu = new MainMenuScreen(mockMainGame);
+
+        // 1. Lementjük az eredeti motort
+        com.badlogic.gdx.Application originalApp = Gdx.app;
+        
+        try {
+            // 2. Ideiglenesen lecseréljük a dublőrre
+            Gdx.app = mock(com.badlogic.gdx.Application.class);
+
+            TextButton exitBtn = findButtonByText(mainMenu, "KILÉPÉS");
+            assertNotNull(exitBtn, "Hiba: Nem található a 'KILÉPÉS' gomb!");
+            simulateClick(exitBtn);
+
+            verify(Gdx.app, times(1)).exit();
+        } finally {
+            // 3. Bármi is történik, VISSZAÁLLÍTJUK az eredetit, hogy a többi teszt ne romoljon el!
+            Gdx.app = originalApp;
+        }
+    }
+    // endregion
+
+    // region SETTINGS SCREEN TESZTEK
+    @Test
+    public void testSettingsScreenPreferencesSaving() {
+        Main mockMainGame = mock(Main.class);
+        SettingsScreen settingsScreen = new SettingsScreen(mockMainGame);
+        Preferences prefs = Gdx.app.getPreferences("UrbanFlowSettings");
+
+        // Töröljük a korábbi beállításokat a tiszta tesztért
+        prefs.clear(); 
+        prefs.flush();
+
+        TextButton saveBtn = findButtonByText(settingsScreen, "MENTÉS");
+        assertNotNull(saveBtn, "Hiba: Nem található a 'MENTÉS' gomb!");
+        simulateClick(saveBtn);
+
+        // Megnézzük, hogy a beállítások bekerültek-e a mentésbe
+        assertTrue(prefs.contains("music_volume"), "Hiba: A hangerő nem mentődött el!");
+        assertTrue(prefs.contains("fullscreen"), "Hiba: A fullscreen beállítás nem mentődött el!");
+        assertTrue(prefs.contains("max_fps"), "Hiba: Az FPS limit nem mentődött el!");
+    }
+
+    @Test
+    public void testSettingsScreenBackButton() {
+        Main mockMainGame = mock(Main.class);
+        SettingsScreen settingsScreen = new SettingsScreen(mockMainGame);
+
+        TextButton backBtn = findButtonByText(settingsScreen, "KILÉPÉS");
+        assertNotNull(backBtn, "Hiba: Nem található a 'KILÉPÉS' gomb!");
+        simulateClick(backBtn);
+
+        // Visszadobott-e minket a MainMenuScreen-re?
+        verify(mockMainGame, times(1)).setScreen(any(MainMenuScreen.class));
+    }
+
+    @Test
+    public void testSettingsScreenDefaultButton() {
+        Main mockMainGame = mock(Main.class);
+        SettingsScreen settingsScreen = new SettingsScreen(mockMainGame);
+        Preferences prefs = Gdx.app.getPreferences("UrbanFlowSettings");
+
+        // 1. Elrontjuk a beállításokat (nem alapértelmezett értékekre)
+        prefs.putFloat("music_volume", 20f);
+        prefs.putBoolean("fullscreen", true);
+        prefs.putFloat("max_fps", 30f);
+        prefs.flush();
+
+        // 2. Rákattintunk az ALAPÉRTELMEZETT gombra
+        TextButton defaultBtn = findButtonByText(settingsScreen, "ALAPÉRTELMEZETT");
+        assertNotNull(defaultBtn, "Hiba: Nem található az 'ALAPÉRTELMEZETT' gomb!");
+        simulateClick(defaultBtn);
+
+        // 3. Rákattintunk a MENTÉS gombra, hogy érvényesítse a visszaállítást
+        TextButton saveBtn = findButtonByText(settingsScreen, "MENTÉS");
+        simulateClick(saveBtn);
+
+        // 4. Ellenőrizzük, hogy a beállítások tényleg visszatértek-e az alap értékekre
+        assertEquals(100f, prefs.getFloat("music_volume"), "Hiba: A hangerő nem állt vissza 100-ra!");
+        assertFalse(prefs.getBoolean("fullscreen"), "Hiba: A fullscreen nem állt vissza hamisra!");
+        assertEquals(60f, prefs.getFloat("max_fps"), "Hiba: Az FPS nem állt vissza 60-ra!");
+    }
+    // endregion
+
+    // region NEW GAME SCREEN TESZTEK
+    @Test
+    public void testNewGameScreenBackButton() {
+        Main mockMainGame = mock(Main.class);
+        NewGameScreen newGameScreen = new NewGameScreen(mockMainGame);
+
+        TextButton backBtn = findButtonByText(newGameScreen, "KILÉPÉS A FÖMENÜBE");
+        assertNotNull(backBtn, "Hiba: Nem található a 'KILÉPÉS A FÖMENÜBE' gomb!");
+        simulateClick(backBtn);
+
+        verify(mockMainGame, times(1)).setScreen(any(MainMenuScreen.class));
+    }
+
+    @Test
+    public void testNewGameScreenStartButton() {
+        Main mockMainGame = mock(Main.class);
+        mockMainGame.batch = mock(SpriteBatch.class);
+        mockMainGame.shapeRenderer = mock(com.badlogic.gdx.graphics.glutils.ShapeRenderer.class);
+
+        com.badlogic.gdx.Files originalFiles = Gdx.files;
+        try {
+            // Így az eredeti fájlkezelő betölti a képeket, de a mentést mi irányítjuk.
+            Gdx.files = spy(originalFiles);
+            com.badlogic.gdx.files.FileHandle mockFileHandle = mock(com.badlogic.gdx.files.FileHandle.class);
+            
+            // Csak a local() hívásokat térítjük el!
+            doReturn(mockFileHandle).when(Gdx.files).local(anyString());
+            when(mockFileHandle.exists()).thenReturn(false);
+
+            NewGameScreen newGameScreen = new NewGameScreen(mockMainGame);
+
+            TextButton startBtn = findButtonByText(newGameScreen, "ÚJ JÁTÉK INDÍTÁSA");
+            assertNotNull(startBtn, "Hiba: Nem található az 'ÚJ JÁTÉK INDÍTÁSA' gomb!");
+            simulateClick(startBtn);
+
+            verify(mockMainGame, times(1)).setScreen(any(GameScreen.class));
+        } finally {
+            Gdx.files = originalFiles;
+        }
+    }
+
+    @Test
+    public void testNewGameScreenInputValidation() {
+        Main mockMainGame = mock(Main.class);
+        mockMainGame.batch = mock(SpriteBatch.class);
+        mockMainGame.shapeRenderer = mock(com.badlogic.gdx.graphics.glutils.ShapeRenderer.class);
+
+        com.badlogic.gdx.Files originalFiles = Gdx.files;
+        try {
+            // Spy használata itt is!
+            Gdx.files = spy(originalFiles);
+            com.badlogic.gdx.files.FileHandle mockFileHandle = mock(com.badlogic.gdx.files.FileHandle.class);
+            
+            doReturn(mockFileHandle).when(Gdx.files).local(anyString());
+            when(mockFileHandle.exists()).thenReturn(false);
+
+            NewGameScreen newGameScreen = new NewGameScreen(mockMainGame);
+
+            // 1. Megkeressük a beviteli mezőket az alapértelmezett szövegük alapján
+            TextField nameField = findTextFieldByText(newGameScreen, "Urban Flow Vállalat");
+            TextField moneyField = findTextFieldByText(newGameScreen, "10000");
+            
+            assertNotNull(nameField, "Hiba: Nincs meg a név beviteli mező!");
+            assertNotNull(moneyField, "Hiba: Nincs meg a pénz beviteli mező!");
+            
+            // 2. Hibás és üres adatok megadása a mezőkben
+            nameField.setText("   ");
+            moneyField.setText("-5000");
+
+            TextButton startBtn = findButtonByText(newGameScreen, "ÚJ JÁTÉK INDÍTÁSA");
+            simulateClick(startBtn);
+
+            // A hibás adatok ellenére a kódodnak le kell tudnia kezelnie a hibát
+            // és alapértelmezett értékekkel (Player 1 és 0 pénz) el kell indítania a játékot.
+            verify(mockMainGame, times(1)).setScreen(any(GameScreen.class));
+        } finally {
+            Gdx.files = originalFiles;
+        }
+    }
+
+    @Test
+    public void testNewGameScreenEdgeCases() {
+        Main mockMainGame = mock(Main.class);
+        mockMainGame.batch = mock(SpriteBatch.class);
+        mockMainGame.shapeRenderer = mock(com.badlogic.gdx.graphics.glutils.ShapeRenderer.class);
+
+        com.badlogic.gdx.Files originalFiles = Gdx.files;
+        try {
+            Gdx.files = spy(originalFiles);
+            com.badlogic.gdx.files.FileHandle mockFileHandle1 = mock(com.badlogic.gdx.files.FileHandle.class);
+            com.badlogic.gdx.files.FileHandle mockFileHandle2 = mock(com.badlogic.gdx.files.FileHandle.class);
+            
+            // Szimuláljuk, hogy a "save_1.json" MÁR LÉTEZIK, de a "save_2.json" még szabad
+            doReturn(mockFileHandle1).when(Gdx.files).local("saves/save_1.json");
+            when(mockFileHandle1.exists()).thenReturn(true);
+
+            doReturn(mockFileHandle2).when(Gdx.files).local("saves/save_2.json");
+            when(mockFileHandle2.exists()).thenReturn(false);
+
+            NewGameScreen newGameScreen = new NewGameScreen(mockMainGame);
+
+            // Megkeressük a pénz beviteli mezőt
+            TextField moneyField = findTextFieldByText(newGameScreen, "10000");
+            assertNotNull(moneyField, "Hiba: Nincs meg a pénz beviteli mező!");
+            
+            // Betűket írunk be számok helyett
+            moneyField.setText("betűketÍrokIde"); 
+
+            TextButton startBtn = findButtonByText(newGameScreen, "ÚJ JÁTÉK INDÍTÁSA");
+            simulateClick(startBtn);
+
+            // Ha a játék nem omlott össze a betűk miatt, és sikeresen átlépett a GameScreen-re
+            // (a háttérben megcsinálva a save_2.json-t), akkor a teszt sikeres!
+            verify(mockMainGame, times(1)).setScreen(any(GameScreen.class));
+        } finally {
+            Gdx.files = originalFiles;
+        }
+    }
+    // endregion
+
+    // region LOAD GAME SCREEN TESZTEK
+    @Test
+    public void testLoadGameScreenEmptyState() {
+        Main mockMainGame = mock(Main.class);
+        
+        com.badlogic.gdx.Files originalFiles = Gdx.files;
+        try {
+            Gdx.files = spy(originalFiles);
+            com.badlogic.gdx.files.FileHandle mockFolder = mock(com.badlogic.gdx.files.FileHandle.class);
+            
+            // Szimuláljuk, hogy a mappa létezik, de teljesen üres
+            doReturn(mockFolder).when(Gdx.files).local("saves");
+            when(mockFolder.exists()).thenReturn(true);
+            when(mockFolder.list(".json")).thenReturn(new com.badlogic.gdx.files.FileHandle[0]);
+
+            LoadGameScreen loadGameScreen = new LoadGameScreen(mockMainGame);
+
+            Label noSavesLabel = findLabelByText(loadGameScreen, "NINCSENEK MENTÉSEK");
+            assertNotNull(noSavesLabel, "Hiba: Üres mappánál nem jelent meg a 'NINCSENEK MENTÉSEK' felirat!");
+        } finally {
+            Gdx.files = originalFiles;
+        }
+    }
+
+    @Test
+    public void testLoadGameScreenBackButtons() {
+        Main mockMainGame = mock(Main.class);
+        
+        // Üres mappát adunk neki, hogy gyorsan lefusson
+        com.badlogic.gdx.Files originalFiles = Gdx.files;
+        try {
+            Gdx.files = spy(originalFiles);
+            com.badlogic.gdx.files.FileHandle mockFolder = mock(com.badlogic.gdx.files.FileHandle.class);
+            doReturn(mockFolder).when(Gdx.files).local("saves");
+            when(mockFolder.list(".json")).thenReturn(new com.badlogic.gdx.files.FileHandle[0]);
+
+            LoadGameScreen loadGameScreen = new LoadGameScreen(mockMainGame);
+
+            TextButton backBtn = findButtonByText(loadGameScreen, "KILÉPÉS A MENÜBE");
+            assertNotNull(backBtn, "Hiba: Nincs meg a nagy kilépés gomb!");
+            simulateClick(backBtn);
+            verify(mockMainGame, times(1)).setScreen(any(MainMenuScreen.class));
+
+            TextButton smallBackBtn = findButtonByText(loadGameScreen, "<-");
+            assertNotNull(smallBackBtn, "Hiba: Nincs meg a fejlécben a kis 'back' gomb!");
+            simulateClick(smallBackBtn);
+            verify(mockMainGame, times(2)).setScreen(any(MainMenuScreen.class)); // Már kétszer hívtuk meg összesen
+        } finally {
+            Gdx.files = originalFiles;
+        }
+    }
+
+    @Test
+    public void testLoadGameScreenLoadSave() {
+        Main mockMainGame = mock(Main.class);
+        mockMainGame.batch = mock(SpriteBatch.class);
+        mockMainGame.shapeRenderer = mock(com.badlogic.gdx.graphics.glutils.ShapeRenderer.class);
+
+        com.badlogic.gdx.Files originalFiles = Gdx.files;
+        try {
+            Gdx.files = spy(originalFiles);
+            
+            // Szimuláljuk a "saves" mappát és benne egy fájlt
+            com.badlogic.gdx.files.FileHandle mockFolder = mock(com.badlogic.gdx.files.FileHandle.class);
+            com.badlogic.gdx.files.FileHandle mockSaveFile = mock(com.badlogic.gdx.files.FileHandle.class);
+            
+            doReturn(mockFolder).when(Gdx.files).local("saves");
+            when(mockFolder.exists()).thenReturn(true);
+            
+            // Szimulált json tartalom
+            GameStateSave fakeSave = new GameStateSave();
+            fakeSave.playerName = "Test Player";
+            fakeSave.money = 5000;
+            String fakeJson = new Json().toJson(fakeSave);
+
+            when(mockSaveFile.name()).thenReturn("save_1.json");
+            when(mockSaveFile.readString()).thenReturn(fakeJson);
+            when(mockSaveFile.lastModified()).thenReturn(System.currentTimeMillis());
+            when(mockSaveFile.exists()).thenReturn(true);
+            
+            doReturn(mockSaveFile).when(Gdx.files).local("saves/save_1.json");
+
+            // A lista lekérésekor a mi fájlunkat adja vissza
+            when(mockFolder.list(".json")).thenReturn(new com.badlogic.gdx.files.FileHandle[]{ mockSaveFile });
+
+            LoadGameScreen loadGameScreen = new LoadGameScreen(mockMainGame);
+
+            // Megkeressük a generált "save_1.json" cimkét a listában (ez maga a slot), és rákattintunk
+            Label saveLabel = findLabelByText(loadGameScreen, "SAVE_1");
+            assertNotNull(saveLabel, "Hiba: Nem generálódott le a mentés gombja a UI-on!");
+            
+            // A kattintást a szülő Table-re (slot) kell küldenünk, mert arra van rákötve a ClickListener
+            Table slotTable = (Table) saveLabel.getParent().getParent(); 
+            simulateClick(slotTable);
+
+            TextButton loadBtn = findButtonByText(loadGameScreen, "JÁTÉKÁLLÁS BETÖLTÉSE");
+            simulateClick(loadBtn);
+
+            verify(mockMainGame, times(1)).setScreen(any(GameScreen.class));
+
+        } finally {
+            Gdx.files = originalFiles;
+        }
+    }
+
+    @Test
+    public void testLoadGameScreenDeleteSave() {
+        Main mockMainGame = mock(Main.class);
+
+        com.badlogic.gdx.Files originalFiles = Gdx.files;
+        try {
+            Gdx.files = spy(originalFiles);
+            
+            com.badlogic.gdx.files.FileHandle mockFolder = mock(com.badlogic.gdx.files.FileHandle.class);
+            com.badlogic.gdx.files.FileHandle mockSaveFile = mock(com.badlogic.gdx.files.FileHandle.class);
+            
+            doReturn(mockFolder).when(Gdx.files).local("saves");
+            when(mockFolder.exists()).thenReturn(true);
+            
+            GameStateSave fakeSave = new GameStateSave();
+            String fakeJson = new Json().toJson(fakeSave);
+
+            when(mockSaveFile.name()).thenReturn("save_2.json");
+            when(mockSaveFile.readString()).thenReturn(fakeJson);
+            when(mockSaveFile.lastModified()).thenReturn(System.currentTimeMillis());
+            
+            doReturn(mockSaveFile).when(Gdx.files).local("saves/save_2.json");
+            // A második frissítésnél (törlés után) már üres listát adunk vissza
+            when(mockFolder.list(".json")).thenReturn(
+                new com.badlogic.gdx.files.FileHandle[]{ mockSaveFile }, 
+                new com.badlogic.gdx.files.FileHandle[0] 
+            );
+
+            LoadGameScreen loadGameScreen = new LoadGameScreen(mockMainGame);
+
+            // Kiválasztjuk a slotot
+            Label saveLabel = findLabelByText(loadGameScreen, "SAVE_2");
+            Table slotTable = (Table) saveLabel.getParent().getParent(); 
+            simulateClick(slotTable);
+
+            TextButton deleteBtn = findButtonByText(loadGameScreen, "MENTÉS TÖRLÉSE");
+            simulateClick(deleteBtn);
+
+            verify(mockSaveFile, times(1)).delete();
+
+            Label noSavesLabel = findLabelByText(loadGameScreen, "NINCSENEK MENTÉSEK");
+            assertNotNull(noSavesLabel, "Hiba: Törlés után nem jelent meg az üres állapot felirata!");
+
+        } finally {
+            Gdx.files = originalFiles;
+        }
+    }
+
+    @Test
+    public void testLoadGameScreenEdgeCases() {
+        Main mockMainGame = mock(Main.class);
+        
+        // Lementjük az eredeti appot és fájlkezelőt
+        com.badlogic.gdx.Application originalApp = Gdx.app;
+        com.badlogic.gdx.Files originalFiles = Gdx.files;
+        
+        try {
+            // Lecseréljük az App-ot is, hogy le tudjuk hallgatni a hiba-logolást
+            Gdx.app = mock(com.badlogic.gdx.Application.class);
+            Gdx.files = spy(originalFiles);
+            
+            com.badlogic.gdx.files.FileHandle mockFolder = mock(com.badlogic.gdx.files.FileHandle.class);
+            com.badlogic.gdx.files.FileHandle mockCorruptFile = mock(com.badlogic.gdx.files.FileHandle.class);
+            
+            // 1. EDGE CASE: A mappa NEM LÉTEZIK (kiváltja a saveFolder.mkdirs() hívást)
+            doReturn(mockFolder).when(Gdx.files).local("saves");
+            when(mockFolder.exists()).thenReturn(false); 
+            
+            // Szimulálunk egy olvashatatlan (sérült) JSON fájlt
+            when(mockCorruptFile.name()).thenReturn("save_corrupt.json");
+            when(mockCorruptFile.readString()).thenReturn("{ ez_egy_nagyon_hibas_json_file }");
+            when(mockCorruptFile.lastModified()).thenReturn(System.currentTimeMillis());
+            when(mockCorruptFile.exists()).thenReturn(true);
+            
+            doReturn(mockCorruptFile).when(Gdx.files).local("saves/save_corrupt.json");
+            when(mockFolder.list(".json")).thenReturn(new com.badlogic.gdx.files.FileHandle[]{ mockCorruptFile });
+
+            LoadGameScreen loadGameScreen = new LoadGameScreen(mockMainGame);
+
+            verify(mockFolder, times(1)).mkdirs();
+
+            // 2. EDGE CASE: Sérült fájl kezelése
+            Label saveLabel = findLabelByText(loadGameScreen, "SAVE_CORRUPT");
+            assertNull(saveLabel, "Hiba: A sérült mentés slotja megjelent, pedig át kellett volna ugrani!");
+            
+            // A logolásnak le kellett futnia a háttérben!
+            verify(Gdx.app, times(1)).error(eq("LoadGame"), eq("Sérült mentés fájl átugrása: save_corrupt.json"));
+
+            // Mivel az egyetlen létező fájl sérült volt, a listának üresnek kell maradnia
+            Label noSavesLabel = findLabelByText(loadGameScreen, "NINCSENEK MENTÉSEK");
+            assertNotNull(noSavesLabel, "Hiba: Sérült fájl átugrása után nem jelent meg az üres állapot felirata!");
+
+        } finally {
+            Gdx.app = originalApp;
+            Gdx.files = originalFiles;
+        }
+    }
+    // endregion
+
+    // region HUD TESZTEK
+    @Test
+    public void testHudSaveButton() {
+        Player mockPlayer = mock(Player.class);
+        when(mockPlayer.getMoney()).thenReturn(5000);
+
+        Runnable mockSave = mock(Runnable.class);
+        
+        Hud hud = new Hud(1280, 720, mockPlayer, null, null, null, null, null, null, mockSave);
+
+        TextButton saveBtn = findButtonByText(hud, "MENTÉS");
+        assertNotNull(saveBtn, "Hiba: A HUD-on nem található a MENTÉS gomb!");
+        simulateClick(saveBtn);
+
+        // Ellenőrizzük, hogy rákattintás után meghívta-e a mentés parancsot
+        verify(mockSave, times(1)).run();
+    }
+
+    @Test
+    public void testHudExitToMainMenuWithConfirmation() {
+        Player mockPlayer = mock(Player.class);
+        Runnable mockMainMenu = mock(Runnable.class);
+
+        Hud hud = new Hud(1280, 720, mockPlayer, mockMainMenu, null, null, null, null, null, mock(Runnable.class));
+
+        TextButton exitMenuBtn = findButtonByText(hud, "KILÉPÉS A FÖMENÜBE");
+        simulateClick(exitMenuBtn);
+
+        TextButton confirmExitBtn = findButtonByText(hud, "KILÉPÉS MENTÉS NÉLKÜL");
+        assertNotNull(confirmExitBtn, "Hiba: Nem jelent meg a megerősítő ablak gombja!");
+        simulateClick(confirmExitBtn);
+
+        verify(mockMainMenu, times(1)).run();
+    }
+
+    @Test
+    public void testHudPauseMenuWithEscapeKey() {
+        Player mockPlayer = mock(Player.class);
+        Runnable mockPause = mock(Runnable.class);
+        Runnable mockResume = mock(Runnable.class);
+
+        // Lementjük az eredeti bemenet-figyelőt
+        com.badlogic.gdx.Input originalInput = Gdx.input;
+        try {
+            Gdx.input = mock(com.badlogic.gdx.Input.class);
+            
+            Hud hud = new Hud(1280, 720, mockPlayer, null, mockPause, mockResume, null, null, null, mock(Runnable.class));
+
+            // Szimuláljuk, mintha a játékos pont most nyomta volna meg az ESC gombot!
+            when(Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)).thenReturn(true);
+            
+            // Meghívjuk az act()-ot, mert a HUD ebben ellenőrzi a billentyűzetet
+            hud.act(0.1f);
+
+            verify(mockPause, times(1)).run();
+
+            TextButton resumeBtn = findButtonByText(hud, "VISSZA A JÁTÉKBA");
+            assertNotNull(resumeBtn, "Hiba: A szünet menü nem nyílt meg az ESC lenyomása után!");
+            simulateClick(resumeBtn);
+
+            verify(mockResume, times(1)).run();
+        } finally {
+            Gdx.input = originalInput;
+        }
+    }
+    
+    @Test
+    public void testHudSettingsModal() {
+        Player mockPlayer = mock(Player.class);
+        Hud hud = new Hud(1280, 720, mockPlayer, null, null, null, null, null, null, mock(Runnable.class));
+
+        TextButton settingsBtn = findButtonByText(hud, "BEÁLLÍTÁS");
+        simulateClick(settingsBtn);
+
+        TextButton defaultBtn = findButtonByText(hud, "ALAPÉRTELMEZETT");
+        assertNotNull(defaultBtn, "Hiba: A beállítások ablak nem nyílt meg a HUD-on!");
+        simulateClick(defaultBtn);
+
+        TextButton closeBtn = findButtonByText(hud, "BEZÁRÁS");
+        simulateClick(closeBtn);
+    }
+
+    @Test
+    public void testHudSettingsSaveAndApply() {
+        Player mockPlayer = mock(Player.class);
+        Hud hud = new Hud(1280, 720, mockPlayer, null, null, null, null, null, null, mock(Runnable.class));
+
+        com.badlogic.gdx.Graphics originalGraphics = Gdx.graphics;
+        try {
+            Gdx.graphics = mock(com.badlogic.gdx.Graphics.class);
+            when(Gdx.graphics.getDisplayMode()).thenReturn(mock(com.badlogic.gdx.Graphics.DisplayMode.class));
+            when(Gdx.graphics.getWidth()).thenReturn(1280); 
+
+            TextButton settingsBtn = findButtonByText(hud, "BEÁLLÍTÁS");
+            simulateClick(settingsBtn);
+
+            // Mivel két "MENTÉS" gomb is van a képernyőn, megkeressük mindkettőt!
+            java.util.List<TextButton> saveBtns = findAllButtonsByText(hud.getStage().getRoot(), "MENTÉS");
+            
+            // Az első (0. index) a játék mentése, a második (1. index) a beállítások mentése!
+            assertTrue(saveBtns.size() >= 2, "Hiba: Nem találtam meg mindkét MENTÉS gombot!");
+            simulateClick(saveBtns.get(1));
+
+            verify(Gdx.graphics, times(1)).setWindowedMode(1280, 720);
+
+        } finally {
+            Gdx.graphics = originalGraphics;
+        }
+    }
+
+    @Test
+    public void testHudConfirmationDialogAlternativeButtons() {
+        Player mockPlayer = mock(Player.class);
+        Runnable mockMainMenu = mock(Runnable.class);
+        Runnable mockSave = mock(Runnable.class);
+        
+        Hud hud = new Hud(1280, 720, mockPlayer, mockMainMenu, null, null, null, null, null, mockSave);
+
+        TextButton mainMenuBtn = findButtonByText(hud, "KILÉPÉS A FÖMENÜBE");
+        simulateClick(mainMenuBtn);
+
+        TextButton cancelBtn = findButtonByText(hud, "MÉGSE");
+        assertNotNull(cancelBtn, "Hiba: Nem található a MÉGSE gomb!");
+        simulateClick(cancelBtn);
+        
+        verify(mockMainMenu, never()).run();
+
+        simulateClick(mainMenuBtn);
+
+        TextButton saveAndExitBtn = findButtonByText(hud, "MENTÉS ÉS KILÉPÉS");
+        assertNotNull(saveAndExitBtn, "Hiba: Nem található a MENTÉS ÉS KILÉPÉS gomb!");
+        simulateClick(saveAndExitBtn);
+
+        verify(mockSave, times(1)).run();
+        verify(mockMainMenu, times(1)).run();
+    }
+
+    @Test
+    public void testHudTimeAdvancement() {
+        Player mockPlayer = mock(Player.class);
+        Hud hud = new Hud(1280, 720, mockPlayer, null, null, null, null, null, null, mock(Runnable.class));
+        
+        int startingDay = hud.getGameDay();
+
+        // A HUD-ban DAY_INTERVAL = 10.0f (10 másodperc alatt telik el egy nap)
+        // Szimuláljuk, hogy eltelik 11 másodperc a játékban (sebesség szorzó alapból 1x)
+        hud.act(11.0f);
+
+        assertNotEquals(startingDay, hud.getGameDay(), "Hiba: A játéknap nem lépett tovább az idő múlásával!");
+    }
+    // endregion
+
+    // region GARAGE SCREEN TESZTEK
+    @Test
+    public void testGarageScreenEmptyStateAndClose() {
+        Player mockPlayer = mock(Player.class);
+        when(mockPlayer.getMoney()).thenReturn(1000); // Kevés pénz
+        when(mockPlayer.getMyVehicles()).thenReturn(new java.util.ArrayList<>()); // Üres flotta
+        
+        Runnable mockClose = mock(Runnable.class);
+
+        Skin skin = createMockSkin();
+        
+        GarageScreen garage = new GarageScreen(skin, mockPlayer, mockClose);
+        garage.show();
+
+        Label emptyLabel = findLabelByText(garage, "A garázsod jelenleg üres.");
+        assertNotNull(emptyLabel, "Hiba: Az üres garázs felirat nem jelent meg!");
+
+        // Szimuláljuk az ESC gomb lenyomását a bezáráshoz
+        com.badlogic.gdx.Input originalInput = Gdx.input;
+        try {
+            Gdx.input = mock(com.badlogic.gdx.Input.class);
+            when(Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)).thenReturn(true);
+            
+            garage.update();
+
+            // Ellenőrizzük, hogy meghívódott-e a bezárás callback
+            verify(mockClose, times(1)).run();
+            assertFalse(garage.isVisible(), "Hiba: A garázs nem tűnt el az ESC megnyomása után!");
+        } finally {
+            Gdx.input = originalInput;
+        }
+    }
+
+    @Test
+    public void testGarageScreenBuyingVehicles() {
+        Player mockPlayer = mock(Player.class);
+        Wallet mockWallet = mock(Wallet.class); 
+        
+        when(mockPlayer.getMoney()).thenReturn(20000); 
+        when(mockPlayer.getWallet()).thenReturn(mockWallet);
+        when(mockPlayer.getMyVehicles()).thenReturn(new java.util.ArrayList<>());
+        
+        Skin skin = createMockSkin();
+        
+        GarageScreen garage = new GarageScreen(skin, mockPlayer, mock(Runnable.class));
+        garage.show();
+
+        try {
+            java.lang.reflect.Field stageField = garage.getClass().getDeclaredField("stage");
+            stageField.setAccessible(true);
+            Stage stage = (Stage) stageField.get(garage);
+            
+            java.util.List<TextButton> buyButtons = findAllButtonsByText(stage.getRoot(), "Vásárlás");
+            assertTrue(buyButtons.size() >= 2, "Hiba: Nem találtam meg a bolti Vásárlás gombokat!");
+
+            // Busz vásárlása
+            simulateClick(buyButtons.get(0));
+            verify(mockWallet, times(1)).spendMoney(5000);
+            verify(mockPlayer, times(1)).addVehicle(any(io.github.some_example_name.VehicleType.Bus.class));
+
+            // Kamion vásárlása
+            simulateClick(buyButtons.get(1));
+            verify(mockWallet, times(1)).spendMoney(7500);
+            verify(mockPlayer, times(1)).addVehicle(any(io.github.some_example_name.VehicleType.Truck.class));
+
+        } catch (Exception e) {
+            fail("Reflection hiba a Garázs tesztben: " + e.getMessage());
+        }
+    }
+
+    @Test
+    public void testGarageScreenFlotaManagement() {
+        Player mockPlayer = mock(Player.class);
+        Wallet mockWallet = mock(Wallet.class);
+        when(mockPlayer.getMoney()).thenReturn(10000); 
+        when(mockPlayer.getWallet()).thenReturn(mockWallet);
+
+        // Csinálunk egy buszt, ami kicsit sérült
+        io.github.some_example_name.VehicleType.Bus mockBus = mock(io.github.some_example_name.VehicleType.Bus.class);
+        when(mockBus.getName()).thenReturn("Teszt Busz");
+        when(mockBus.getFulfillment()).thenReturn(50); 
+        
+        when(mockBus.getRepairPrice()).thenReturn(1000);
+        when(mockBus.getBuyPrice()).thenReturn(5000);
+
+        // A játékos flottájába betesszük ezt a buszt
+        java.util.ArrayList<io.github.some_example_name.VehicleType.Vehicle> fleet = new java.util.ArrayList<>();
+        fleet.add(mockBus);
+        when(mockPlayer.getMyVehicles()).thenReturn(fleet);
+
+        Skin skin = createMockSkin();
+        
+        GarageScreen garage = new GarageScreen(skin, mockPlayer, mock(Runnable.class));
+        garage.show();
+
+        try {
+            java.lang.reflect.Field stageField = garage.getClass().getDeclaredField("stage");
+            stageField.setAccessible(true);
+            Stage stage = (Stage) stageField.get(garage);
+            
+            // Javítás Teszt
+            TextButton repairBtn = findAllButtonsByText(stage.getRoot(), "Javítás (1000$)").get(0);
+            assertNotNull(repairBtn, "Hiba: A javítás gomb nem generálódott le!");
+            simulateClick(repairBtn);
+            
+            verify(mockWallet, times(1)).spendMoney(1000);
+            verify(mockBus, times(1)).repair();
+
+            // Eladás Teszt
+            TextButton sellBtn = findAllButtonsByText(stage.getRoot(), "Eladás (3500$)").get(0);
+            assertNotNull(sellBtn, "Hiba: Az eladás gomb nem generálódott le a helyes árral!");
+            simulateClick(sellBtn);
+
+            verify(mockWallet, times(1)).addIncome(3500);
+            
+            assertTrue(fleet.isEmpty(), "Hiba: A jármű nem törlődött a flottából az eladás után!");
+
+        } catch (Exception e) {
+            fail("Reflection hiba a Garázs tesztben: " + e.getMessage());
+        }
+    }
+
+    @Test
+    public void testGarageScreenNegativeCases() {
+        Player mockPlayer = mock(Player.class);
+        Wallet mockWallet = mock(Wallet.class);
+
+        // Csóró játékos szimulálása
+        when(mockPlayer.getMoney()).thenReturn(0);
+        when(mockPlayer.getWallet()).thenReturn(mockWallet);
+
+        // Tökéletes állapotú busz szimulálása
+        io.github.some_example_name.VehicleType.Bus mockBus = mock(io.github.some_example_name.VehicleType.Bus.class);
+        when(mockBus.getName()).thenReturn("Tökéletes Busz");
+        when(mockBus.getFulfillment()).thenReturn(100); // Hibátlan!
+        when(mockBus.getRepairPrice()).thenReturn(1000);
+        when(mockBus.getBuyPrice()).thenReturn(5000);
+
+        java.util.ArrayList<io.github.some_example_name.VehicleType.Vehicle> fleet = new java.util.ArrayList<>();
+        fleet.add(mockBus);
+        when(mockPlayer.getMyVehicles()).thenReturn(fleet);
+
+        Skin skin = createMockSkin();
+        GarageScreen garage = new GarageScreen(skin, mockPlayer, mock(Runnable.class));
+        garage.show();
+
+        try {
+            java.lang.reflect.Field stageField = garage.getClass().getDeclaredField("stage");
+            stageField.setAccessible(true);
+            Stage stage = (Stage) stageField.get(garage);
+
+            // Vásárlás pénz nélkül
+            java.util.List<TextButton> buyButtons = findAllButtonsByText(stage.getRoot(), "Vásárlás");
+            simulateClick(buyButtons.get(0)); // Rákattintunk a busz vásárlásra
+            
+            verify(mockWallet, never()).spendMoney(anyInt());
+            verify(mockPlayer, never()).addVehicle(any());
+
+            // Tökéletes jármű javítása
+            TextButton repairBtn = findAllButtonsByText(stage.getRoot(), "Javítás (1000$)").get(0);
+            
+            // A gombnak tényleg le kellett tiltódnia
+            assertTrue(repairBtn.isDisabled(), "Hiba: A 100%-os busz javítás gombja nincs letiltva!");
+            
+            // Ha a játékos valahogy "kikényszerít" egy kattintást, akkor sem szabad javítania a if védelem miatt!
+            simulateClick(repairBtn);
+            verify(mockBus, never()).repair();
+
+        } catch (Exception e) {
+            fail("Reflection hiba a Garázs negatív tesztben: " + e.getMessage());
+        }
+    }
+    // endregion
+
+    // region STOP SCREEN TESZTEK
+    @Test
+    public void testStopScreenEmptyStateAndClose() {
+        Player mockPlayer = mock(Player.class);
+        Map mockMap = mock(Map.class);
+        Stop mockStop = mock(Stop.class);
+        Runnable mockClose = mock(Runnable.class);
+
+        // A Map nem ad vissza megállókat, így nem lesznek ajánlatok
+        when(mockMap.getStops()).thenReturn(new ArrayList<>());
+
+        Skin skin = createMockSkin();
+        StopScreen stopScreen = new StopScreen(skin, mockPlayer, mockStop, mockMap, mockClose);
+        stopScreen.show();
+
+        Label noOffersLabel = findLabelByText(stopScreen, "Nincsenek munkák.");
+        assertNotNull(noOffersLabel, "Hiba: Nem jelent meg a 'Nincsenek munkák.' felirat!");
+
+        // Bezárás gomb tesztelése
+        TextButton closeBtn = findButtonByText(stopScreen, "Bezár");
+        assertNotNull(closeBtn, "Hiba: Nem található a Bezár gomb!");
+        simulateClick(closeBtn);
+
+        verify(mockClose, times(1)).run();
+        assertFalse(stopScreen.isVisible(), "Hiba: A képernyő nem tűnt el a bezárás után!");
+    }
+
+    @Test
+    public void testStopScreenOfferNavigation() {
+        Player mockPlayer = mock(Player.class);
+        Map mockMap = mock(Map.class);
+        Stop mockStop = mock(Stop.class);
+
+        // Szimulálunk 3 megállót, hogy generáljon ajánlatokat
+        Tile t1 = mock(Tile.class); Tile t2 = mock(Tile.class); Tile t3 = mock(Tile.class);
+        when(mockMap.getStops()).thenReturn(new ArrayList<>(Arrays.asList(t1, t2, t3)));
+        when(mockMap.buildRouteThroughStops(any(), any(), any(), any())).thenReturn(new ArrayList<>());
+        when(mockMap.buildRouteThroughStops(any(), any(), any())).thenReturn(new ArrayList<>());
+
+        Skin skin = createMockSkin();
+        StopScreen stopScreen = new StopScreen(skin, mockPlayer, mockStop, mockMap, mock(Runnable.class));
+        stopScreen.show();
+
+        try {
+            java.lang.reflect.Field stageField = stopScreen.getClass().getDeclaredField("stage");
+            stageField.setAccessible(true);
+            Stage stage = (Stage) stageField.get(stopScreen);
+
+            // Kiválasztjuk a legelső munkát
+            java.util.List<TextButton> selectButtons = findAllButtonsByText(stage.getRoot(), "Kiválaszt");
+            assertFalse(selectButtons.isEmpty(), "Hiba: Nem generálódtak le az ajánlatok!");
+            simulateClick(selectButtons.get(0));
+
+            TextButton backBtn = findButtonByText(stopScreen, "Vissza");
+            assertNotNull(backBtn, "Hiba: Nem jelent meg a Vissza gomb a munka kiválasztása után!");
+            
+            simulateClick(backBtn);
+            
+            selectButtons = findAllButtonsByText(stage.getRoot(), "Kiválaszt");
+            assertFalse(selectButtons.isEmpty(), "Hiba: Visszalépés után nem jelentek meg újra a munkák!");
+
+        } catch (Exception e) {
+            fail("Reflection hiba a StopScreen navigációs tesztben: " + e.getMessage());
+        }
+    }
+
+    @Test
+    public void testStopScreenBusAssignmentLogic() {
+        Player mockPlayer = mock(Player.class);
+        Map mockMap = mock(Map.class);
+        Stop mockStop = mock(Stop.class);
+
+        // Szimulálunk 3 megállót
+        Tile t1 = mock(Tile.class); Tile t2 = mock(Tile.class); Tile t3 = mock(Tile.class);
+        when(mockMap.getStops()).thenReturn(new ArrayList<>(Arrays.asList(t1, t2, t3)));
+        when(mockMap.buildRouteThroughStops(any(), any(), any(), any())).thenReturn(new ArrayList<>());
+        when(mockMap.buildRouteThroughStops(any(), any(), any())).thenReturn(new ArrayList<>());
+
+        // Csinálunk 3 különböző állapotú buszt
+        io.github.some_example_name.VehicleType.Bus perfectBus = mock(io.github.some_example_name.VehicleType.Bus.class);
+        when(perfectBus.getName()).thenReturn("Tökéletes Busz");
+        when(perfectBus.getFulfillment()).thenReturn(100); // 100f helyett 100
+        when(perfectBus.hasRouteAssignment()).thenReturn(false);
+
+        io.github.some_example_name.VehicleType.Bus brokenBus = mock(io.github.some_example_name.VehicleType.Bus.class);
+        when(brokenBus.getName()).thenReturn("Rossz Busz");
+        when(brokenBus.getFulfillment()).thenReturn(30); // 30f helyett 30 (Túl alacsony)
+        when(brokenBus.hasRouteAssignment()).thenReturn(false);
+
+        io.github.some_example_name.VehicleType.Bus workingBus = mock(io.github.some_example_name.VehicleType.Bus.class);
+        when(workingBus.getName()).thenReturn("Dolgozó Busz");
+        when(workingBus.getFulfillment()).thenReturn(100); // 100f helyett 100
+        when(workingBus.hasRouteAssignment()).thenReturn(true); // Már dolgozik
+
+        when(mockPlayer.getMyVehicles()).thenReturn(new ArrayList<>(Arrays.asList(perfectBus, brokenBus, workingBus)));
+
+        Skin skin = createMockSkin();
+        StopScreen stopScreen = new StopScreen(skin, mockPlayer, mockStop, mockMap, mock(Runnable.class));
+        stopScreen.show();
+
+        try {
+            java.lang.reflect.Field stageField = stopScreen.getClass().getDeclaredField("stage");
+            stageField.setAccessible(true);
+            Stage stage = (Stage) stageField.get(stopScreen);
+
+            // Rákattintunk egy ajánlatra
+            java.util.List<TextButton> selectButtons = findAllButtonsByText(stage.getRoot(), "Kiválaszt");
+            simulateClick(selectButtons.get(0));
+
+            // Megkeressük a 3 darab "Hozzárendel" gombot
+            java.util.List<TextButton> assignButtons = findAllButtonsByText(stage.getRoot(), "Hozzárendel");
+            assertEquals(3, assignButtons.size(), "Hiba: Nem jelent meg mind a 3 buszhoz a gomb!");
+
+            assertFalse(assignButtons.get(0).isDisabled(), "Hiba: A tökéletes busz gombja le van tiltva!");
+            assertTrue(assignButtons.get(1).isDisabled(), "Hiba: A sérült busz gombja nincs letiltva!");
+            assertTrue(assignButtons.get(2).isDisabled(), "Hiba: A már dolgozó busz gombja nincs letiltva!");
+
+            // Hozzárendeljük a munkát a tökéletes buszhoz
+            simulateClick(assignButtons.get(0));
+            
+            verify(perfectBus, times(1)).assignRoute(any(io.github.some_example_name.Offer.RouteOffer.class));
+
+        } catch (Exception e) {
+            fail("Reflection hiba a StopScreen hozzárendelés tesztben: " + e.getMessage());
+        }
+    }
+
+    @Test
+    public void testStopScreenNoBusesAndEscape() {
+        Player mockPlayer = mock(Player.class);
+        Map mockMap = mock(Map.class);
+        Stop mockStop = mock(Stop.class);
+        Runnable mockClose = mock(Runnable.class);
+
+        // A térkép adjon vissza 3 megállót, hogy legyenek ajánlatok
+        Tile t1 = mock(Tile.class); Tile t2 = mock(Tile.class); Tile t3 = mock(Tile.class);
+        when(mockMap.getStops()).thenReturn(new ArrayList<>(Arrays.asList(t1, t2, t3)));
+        when(mockMap.buildRouteThroughStops(any(), any(), any(), any())).thenReturn(new ArrayList<>());
+        when(mockMap.buildRouteThroughStops(any(), any(), any())).thenReturn(new ArrayList<>());
+
+        // A játékosnak NINCS busza
+        when(mockPlayer.getMyVehicles()).thenReturn(new ArrayList<>());
+
+        Skin skin = createMockSkin();
+        StopScreen stopScreen = new StopScreen(skin, mockPlayer, mockStop, mockMap, mockClose);
+        stopScreen.show();
+
+        try {
+            java.lang.reflect.Field stageField = stopScreen.getClass().getDeclaredField("stage");
+            stageField.setAccessible(true);
+            Stage stage = (Stage) stageField.get(stopScreen);
+
+            // Kiválasztjuk az első elérhető munkát
+            java.util.List<TextButton> selectButtons = findAllButtonsByText(stage.getRoot(), "Kiválaszt");
+            simulateClick(selectButtons.get(0));
+
+            // Mivel nincs buszunk, meg kell jelennie az üzenetnek!
+            Label noBusLabel = findLabelByText(stopScreen, "Nincsenek buszok a flottában!");
+            assertNotNull(noBusLabel, "Hiba: Nem jelent meg a 'Nincsenek buszok...' felirat üres flotta esetén!");
+
+            // Teszteljük az ESC gombbal való kilépést
+            com.badlogic.gdx.Input originalInput = Gdx.input;
+            try {
+                Gdx.input = mock(com.badlogic.gdx.Input.class);
+                when(Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)).thenReturn(true);
+                
+                stopScreen.update();
+
+                verify(mockClose, times(1)).run();
+                assertFalse(stopScreen.isVisible(), "Hiba: A képernyő nem tűnt el az ESC megnyomása után!");
+            } finally {
+                Gdx.input = originalInput;
+            }
+
+        } catch (Exception e) {
+            fail("Reflection hiba a StopScreen negatív tesztben: " + e.getMessage());
+        }
+    }
+    // endregion
+
+    // region GAME SCREEN TESZTEK
+    @Test
+    public void testGameScreenRenderNormalExecution() {
+        Main mockMainGame = mock(Main.class);
+        Game2 mockGame2 = mock(Game2.class);
+        
+        // Szimuláljuk, hogy a játékos NEM akar kilépni
+        when(mockGame2.consumeMainMenuRequest()).thenReturn(false);
+
+        GameScreen gameScreen = new GameScreen(mockMainGame, mockGame2);
+        
+        // Meghívjuk a rajzoló ciklust
+        gameScreen.render(0.1f);
+
+        verify(mockGame2, times(1)).act(0.1f);
+        verify(mockGame2, times(1)).render();
+        
+        verify(mockMainGame, never()).setScreen(any());
+    }
+
+    @Test
+    public void testGameScreenRenderMainMenuRequest() {
+        Main mockMainGame = mock(Main.class);
+        Game2 mockGame2 = mock(Game2.class);
+        
+        // Szimuláljuk, hogy a HUD-on keresztül a játékos KILÉPÉST kért
+        when(mockGame2.consumeMainMenuRequest()).thenReturn(true);
+
+        GameScreen gameScreen = new GameScreen(mockMainGame, mockGame2);
+        gameScreen.render(0.1f);
+
+        verify(mockGame2, times(1)).act(0.1f);
+        verify(mockGame2, never()).render();
+        
+        // A memóriát fel kellett szabadítania és képernyőt kellett váltania
+        verify(mockGame2, times(1)).dispose();
+        verify(mockMainGame, times(1)).setScreen(any(MainMenuScreen.class));
+    }
+
+    @Test
+    public void testGameScreenResizeAndDispose() {
+        Main mockMainGame = mock(Main.class);
+        Game2 mockGame2 = mock(Game2.class);
+
+        GameScreen gameScreen = new GameScreen(mockMainGame, mockGame2);
+        
+        // Átméretezés tesztelése
+        gameScreen.resize(1920, 1080);
+        verify(mockGame2, times(1)).resize(1920, 1080);
+
+        // Memória felszabadítás (Dispose) tesztelése
+        gameScreen.dispose();
+        verify(mockGame2, times(1)).dispose();
+        
+        gameScreen.dispose();
+        verify(mockGame2, times(1)).dispose();
+    }
+    // endregion
+
+    // region MINE SCREEN TESZTEK
+    @Test
+    public void testMineScreenOfferSelectionAndNavigation() {
+        Player mockPlayer = mock(Player.class);
+        Map mockMap = mock(Map.class);
+
+        Offer mockOffer = mock(Offer.class, org.mockito.Mockito.RETURNS_DEEP_STUBS);
+        when(mockOffer.getReward()).thenReturn(5000);
+        when(mockOffer.getState()).thenReturn(OfferState.UNDELIVERED); // Választható állapot
+
+        ArrayList<Offer> offers = new ArrayList<>();
+        offers.add(mockOffer);
+
+        Skin skin = createMockSkin();
+        MineScreen mineScreen = new MineScreen(skin, mockPlayer, offers, mockMap, mock(Runnable.class), "BÁNYA");
+        mineScreen.show();
+
+        try {
+            java.lang.reflect.Field stageField = mineScreen.getClass().getDeclaredField("stage");
+            stageField.setAccessible(true);
+            Stage stage = (Stage) stageField.get(mineScreen);
+
+            java.util.List<TextButton> selectBtns = findAllButtonsByText(stage.getRoot(), "Kiválasztás");
+            assertFalse(selectBtns.isEmpty(), "Hiba: Nem jelent meg az ajánlat Kiválasztás gombja!");
+            simulateClick(selectBtns.get(0));
+
+            // Megnézzük, hogy betöltött-e a járműválasztó képernyő
+            TextButton backBtn = findButtonByText(mineScreen, "< Vissza az ajánlatokhoz");
+            assertNotNull(backBtn, "Hiba: Nem jelent meg a Vissza gomb az ajánlat kiválasztása után!");
+
+            simulateClick(backBtn);
+
+            selectBtns = findAllButtonsByText(stage.getRoot(), "Kiválasztás");
+            assertFalse(selectBtns.isEmpty(), "Hiba: Visszalépés után nem jelentek meg újra az ajánlatok!");
+
+        } catch (Exception e) {
+            fail("Reflection hiba a MineScreen navigációs tesztben: " + e.getMessage());
+        }
+    }
+
+    @Test
+    public void testMineScreenVehicleAssignmentAndRouting() {
+        Player mockPlayer = mock(Player.class);
+        Map mockMap = mock(Map.class);
+
+        Offer mockOffer = mock(Offer.class, org.mockito.Mockito.RETURNS_DEEP_STUBS);
+        when(mockOffer.getState()).thenReturn(OfferState.UNDELIVERED);
+        
+        // Szimuláljuk a térképet: sorsoljon egy gyárat és adjon egy sikeres útvonalat
+        Tile mockFactoryTile = mock(Tile.class);
+        when(mockFactoryTile.getTypeName()).thenReturn("Teszt Gyár");
+        when(mockMap.getRandomFactory()).thenReturn(mockFactoryTile);
+        when(mockOffer.getTo()).thenReturn(null, mockFactoryTile); 
+        
+        ArrayList<Vector2> validRoute = new ArrayList<>();
+        validRoute.add(new Vector2(10, 10)); // Kamu útvonal, hogy ne legyen üres
+        when(mockMap.buildPathBetween(any(), any())).thenReturn(validRoute);
+
+        ArrayList<Offer> offers = new ArrayList<>();
+        offers.add(mockOffer);
+
+        // Flotta előkészítése
+        io.github.some_example_name.VehicleType.Truck mockTruck = mock(io.github.some_example_name.VehicleType.Truck.class);
+        when(mockTruck.getName()).thenReturn("Teszt Kamion");
+        when(mockTruck.getFulfillment()).thenReturn(100);
+        when(mockTruck.hasAssignment()).thenReturn(false);
+        
+        when(mockTruck.getCategory()).thenAnswer(inv -> mockOffer.getCargoType().getRequiredVehicleCategory());
+
+        ArrayList<Vehicle> fleet = new ArrayList<>();
+        fleet.add(mockTruck);
+        when(mockPlayer.getMyVehicles()).thenReturn(fleet);
+
+        Skin skin = createMockSkin();
+        MineScreen mineScreen = new MineScreen(skin, mockPlayer, offers, mockMap, mock(Runnable.class), "BÁNYA");
+        mineScreen.show();
+
+        try {
+            java.lang.reflect.Field stageField = mineScreen.getClass().getDeclaredField("stage");
+            stageField.setAccessible(true);
+            Stage stage = (Stage) stageField.get(mineScreen);
+
+            // Kiválasztjuk az ajánlatot
+            simulateClick(findAllButtonsByText(stage.getRoot(), "Kiválasztás").get(0));
+
+            // Rákattintunk a jármű Hozzárendelés gombjára
+            java.util.List<TextButton> assignBtns = findAllButtonsByText(stage.getRoot(), "Hozzárendel");
+            assertFalse(assignBtns.isEmpty(), "Hiba: Nem jelent meg a Hozzárendel gomb!");
+            
+            TextButton assignBtn = assignBtns.get(0);
+            assertFalse(assignBtn.isDisabled(), "Hiba: A tökéletes kamion gombja indokolatlanul le van tiltva!");
+            simulateClick(assignBtn);
+
+            verify(mockMap, times(1)).getRandomFactory();
+            verify(mockOffer, times(1)).setTo(mockFactoryTile);
+            verify(mockTruck, times(1)).assignOffer(eq(mockOffer), eq(validRoute));
+
+        } catch (Exception e) {
+            fail("Reflection hiba a MineScreen assignment tesztben: " + e.getMessage());
+        }
+    }
+
+    @Test
+    public void testMineScreenNegativeCases() {
+        Player mockPlayer = mock(Player.class);
+        Map mockMap = mock(Map.class);
+
+        // --- AJÁNLATOK ELŐKÉSZÍTÉSE ---
+        // Egy már folyamatban lévő ajánlat
+        Offer mockInProgressOffer = mock(Offer.class, org.mockito.Mockito.RETURNS_DEEP_STUBS);
+        when(mockInProgressOffer.getState()).thenReturn(OfferState.IN_PROGRESS);
+        when(mockInProgressOffer.getReward()).thenReturn(1000);
+
+        // Egy jó ajánlat (választható)
+        Offer mockValidOffer = mock(Offer.class, org.mockito.Mockito.RETURNS_DEEP_STUBS);
+        when(mockValidOffer.getState()).thenReturn(OfferState.UNDELIVERED);
+        when(mockValidOffer.getReward()).thenReturn(2000);
+
+        ArrayList<Offer> offers = new ArrayList<>();
+        offers.add(mockInProgressOffer);
+        offers.add(mockValidOffer);
+
+        ArrayList<Vehicle> fleet = new ArrayList<>();
+        when(mockPlayer.getMyVehicles()).thenReturn(fleet);
+
+        Skin skin = createMockSkin();
+        MineScreen mineScreen = new MineScreen(skin, mockPlayer, offers, mockMap, mock(Runnable.class), "BÁNYA");
+        mineScreen.show();
+
+        try {
+            java.lang.reflect.Field stageField = mineScreen.getClass().getDeclaredField("stage");
+            stageField.setAccessible(true);
+            Stage stage = (Stage) stageField.get(mineScreen);
+
+            // Letiltott ajánlat gomb
+            java.util.List<TextButton> selectBtns = findAllButtonsByText(stage.getRoot(), "Kiválasztás");
+            assertEquals(2, selectBtns.size(), "Hiba: Nem 2 ajánlat jelent meg!");
+            assertTrue(selectBtns.get(0).isDisabled(), "Hiba: A folyamatban lévő ajánlat gombja nincs letiltva!");
+            
+            // Kiválasztjuk a MÁSODIK (jó) ajánlatot
+            simulateClick(selectBtns.get(1));
+
+            // Üres flotta figyelmeztetés
+            assertNotNull(findLabelByText(mineScreen, "Nincs járműved a flotta listában!"), "Hiba: Nem jelent meg az üres flotta üzenet!");
+
+            // Jármű problémák (sérült, dolgozik)
+            io.github.some_example_name.VehicleType.Truck brokenTruck = mock(io.github.some_example_name.VehicleType.Truck.class);
+            when(brokenTruck.getFulfillment()).thenReturn(30);
+            when(brokenTruck.getCategory()).thenAnswer(inv -> mockValidOffer.getCargoType().getRequiredVehicleCategory());
+            
+            io.github.some_example_name.VehicleType.Truck busyTruck = mock(io.github.some_example_name.VehicleType.Truck.class);
+            when(busyTruck.getFulfillment()).thenReturn(100);
+            when(busyTruck.hasAssignment()).thenReturn(true); // Már dolgozik
+            when(busyTruck.getCategory()).thenAnswer(inv -> mockValidOffer.getCargoType().getRequiredVehicleCategory());
+
+            fleet.add(brokenTruck);
+            fleet.add(busyTruck);
+            
+            mineScreen.refreshUI();
+
+            java.util.List<TextButton> assignBtns = findAllButtonsByText(stage.getRoot(), "Hozzárendel");
+            assertEquals(2, assignBtns.size());
+            assertTrue(assignBtns.get(0).isDisabled(), "Hiba: A sérült kamion nincs letiltva!");
+            assertTrue(assignBtns.get(1).isDisabled(), "Hiba: A dolgozó kamion nincs letiltva!");
+
+            // Nincs útvonal, belerakunk egy tökéletes kamiont
+            io.github.some_example_name.VehicleType.Truck perfectTruck = mock(io.github.some_example_name.VehicleType.Truck.class);
+            when(perfectTruck.getFulfillment()).thenReturn(100);
+            when(perfectTruck.hasAssignment()).thenReturn(false);
+            when(perfectTruck.getCategory()).thenAnswer(inv -> mockValidOffer.getCargoType().getRequiredVehicleCategory());
+            fleet.add(perfectTruck);
+            
+            mineScreen.refreshUI();
+            
+            when(mockMap.buildPathBetween(any(), any())).thenReturn(new ArrayList<>());
+            
+            assignBtns = findAllButtonsByText(stage.getRoot(), "Hozzárendel");
+            simulateClick(assignBtns.get(2));
+            
+            // Mivel nincs útvonal, a hozzárendelésnek (assignOffer) esélye sem volt lefutni!
+            verify(perfectTruck, never()).assignOffer(any(), any());
+
+        } catch (Exception e) {
+            fail("Reflection hiba a MineScreen negatív tesztben: " + e.getMessage());
+        }
+    }
+    // endregion
+
+    // region SEGÉDFÜGGVÉNYEK
+
+    /**
+     * Végigmászik a megadott képernyő összes grafikus elemén, és megkeresi
+     * azt a TextButton-t, aminek a felirata megegyezik a keresettel.
+     */
+    private TextButton findButtonByText(Object screenObj, String textToFind) {
+        try {
+            // "Kihackelük" a Stage (Színpad) objektumot a Screenből Reflection segítségével
+            java.lang.reflect.Field stageField = screenObj.getClass().getDeclaredField("stage");
+            stageField.setAccessible(true);
+            Stage stage = (Stage) stageField.get(screenObj);
+
+            return searchGroupForButton(stage.getRoot(), textToFind);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
+
+    /** Rekurzív kereső a grafikus "fán" belül */
+    private TextButton searchGroupForButton(Group group, String text) {
+        for (Actor actor : group.getChildren()) {
+            if (actor instanceof TextButton) {
+                TextButton btn = (TextButton) actor;
+                if (btn.getText().toString().equals(text)) {
+                    return btn;
+                }
+            } else if (actor instanceof Group) {
+                TextButton found = searchGroupForButton((Group) actor, text);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Végigmászik a grafikus elemeken, és megkeresi azt a szövegbeviteli mezőt (TextField),
+     * aminek a beállított tartalma megegyezik a keresettel.
+     */
+    private TextField findTextFieldByText(Object screenObj, String textToFind) {
+        try {
+            java.lang.reflect.Field stageField = screenObj.getClass().getDeclaredField("stage");
+            stageField.setAccessible(true);
+            Stage stage = (Stage) stageField.get(screenObj);
+            return searchGroupForTextField(stage.getRoot(), textToFind);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
+
+    private TextField searchGroupForTextField(Group group, String text) {
+        for (Actor actor : group.getChildren()) {
+            if (actor instanceof TextField) {
+                TextField tf = (TextField) actor;
+                if (tf.getText().equals(text)) {
+                    return tf;
+                }
+            } else if (actor instanceof Group) {
+                TextField found = searchGroupForTextField((Group) actor, text);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Szimulál egy bal egérkattintást a gombon úgy, hogy manuálisan
+     * meghívja a ClickListener-t a virtuális környezetben.
+     */
+    private void simulateClick(Actor actor) {
+        for (EventListener listener : actor.getListeners()) {
+            if (listener instanceof ClickListener) {
+                ((ClickListener) listener).clicked(null, 0, 0);
+            }
+        }
+    }
+
+    /**
+     * Végigmászik a grafikus elemeken, és megkeresi azt a szöveget (Label),
+     * aminek a felirata megegyezik a keresettel.
+     */
+    private Label findLabelByText(Object screenObj, String textToFind) {
+        try {
+            java.lang.reflect.Field stageField;
+            try {
+                stageField = screenObj.getClass().getDeclaredField("stage");
+            } catch (NoSuchFieldException e) {
+                stageField = screenObj.getClass().getSuperclass().getDeclaredField("stage");
+            }
+            stageField.setAccessible(true);
+            Stage stage = (Stage) stageField.get(screenObj);
+            return searchGroupForLabel(stage.getRoot(), textToFind);
+        } catch (Exception e) {
+            System.out.println("findLabelByText hiba a következő osztálynál: " + screenObj.getClass().getName());
+            return null;
+        }
+    }
+
+    private Label searchGroupForLabel(Group group, String text) {
+        for (Actor actor : group.getChildren()) {
+            if (actor instanceof Label) {
+                Label lbl = (Label) actor;
+                if (lbl.getText().toString().equals(text)) {
+                    return lbl;
+                }
+            } else if (actor instanceof Group) {
+                Label found = searchGroupForLabel((Group) actor, text);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Végigmászik a grafikus "fán", és listába gyűjti AZ ÖSSZES olyan gombot,
+     * aminek a felirata megegyezik a keresettel.
+     */
+    private java.util.List<TextButton> findAllButtonsByText(Group group, String text) {
+        java.util.List<TextButton> list = new java.util.ArrayList<>();
+        for (Actor actor : group.getChildren()) {
+            if (actor instanceof TextButton) {
+                TextButton btn = (TextButton) actor;
+                if (btn.getText().toString().equals(text)) {
+                    list.add(btn);
+                }
+            } else if (actor instanceof Group) {
+                list.addAll(findAllButtonsByText((Group) actor, text));
+            }
+        }
+        return list;
+    }
+
+    /**
+     * Létrehoz egy "mindenmentes" Skint, amiben benne vannak a kötelező
+     * "default" stílusok a Label és TextButton elemekhez.
+     */
+    private Skin createMockSkin() {
+        Skin skin = new Skin();
+        com.badlogic.gdx.graphics.g2d.BitmapFont font = new com.badlogic.gdx.graphics.g2d.BitmapFont();
+        skin.add("default", font);
+
+        Label.LabelStyle labelStyle = new Label.LabelStyle();
+        labelStyle.font = font;
+        labelStyle.fontColor = com.badlogic.gdx.graphics.Color.WHITE;
+        skin.add("default", labelStyle);
+
+        TextButton.TextButtonStyle btnStyle = new TextButton.TextButtonStyle();
+        btnStyle.font = font;
+        btnStyle.fontColor = com.badlogic.gdx.graphics.Color.WHITE;
+        skin.add("default", btnStyle);
+
+        return skin;
+    }
+    // endregion
+}
