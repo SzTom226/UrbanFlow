@@ -39,6 +39,7 @@ public class Hud {
     public enum ActiveModel {
         NONE,
         DEVELOPMENT,
+        NOTES,
         PAUSE,
         PAUSE_CLICKED,
         SETTINGS,
@@ -427,6 +428,11 @@ public class Hud {
         btnUndo.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { if (onUndoRequested != null) onUndoRequested.run(); }});
         btnRedo.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { if (onRedoRequested != null) onRedoRequested.run(); }});
         btnPencil.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { if (onPencilClick != null) onPencilClick.run(); }});
+        btnNotepad.addListener(new ClickListener() {
+            @Override public void clicked(InputEvent event, float x, float y) {
+                showNotesModal();
+            }
+        });
         btnGraph.addListener(new ClickListener() {
             @Override public void clicked(InputEvent event, float x, float y) {
                 showDevelopmentModal("GRAFIKON");
@@ -658,6 +664,7 @@ public class Hud {
     public void dispose() { stage.dispose(); skin.dispose(); }
 
     private void showDevelopmentModal(String title) { showModal(title, ActiveModel.DEVELOPMENT); }
+    private void showNotesModal() { showModal("JEGYZETEK", ActiveModel.NOTES); }
     private void showPauseMenuModal() { showModal("SZÜNET", ActiveModel.PAUSE); }
 
     // --- Metódus a megerősítő ablak hívásához bárhonnan ---
@@ -694,6 +701,10 @@ public class Hud {
             updateGraphTexture();
             dialogTable.add(graphInfoLabel).center().padBottom(20).row();
             dialogTable.add(graphTable).center().padBottom(20).row();
+            dialogTable.add(devActionTable).center();
+        } else if (type == ActiveModel.NOTES) {
+            modalContentLabel.setText("Jármuvek, bevételek");
+            dialogTable.add(modalContentLabel).center().padBottom(20).row();
             dialogTable.add(devActionTable).center();
         } else if (type == ActiveModel.SETTINGS) {
             loadSettings(); // Mindig a friss értéket húzzuk be
