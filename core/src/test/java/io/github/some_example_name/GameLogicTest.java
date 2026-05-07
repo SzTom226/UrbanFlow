@@ -17,8 +17,11 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Files;
 import com.badlogic.gdx.files.FileHandle;
+import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.Graphics;
+import com.badlogic.gdx.graphics.Camera;
+import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import java.util.ArrayList;
 import java.lang.reflect.Method;
@@ -285,9 +288,16 @@ public class GameLogicTest {
     @Test
     public void testGame2StateManagement() {
         Graphics originalGraphics = Gdx.graphics;
-        try {
+        
+        try (MockedConstruction<OrthographicCamera> mockCam = Mockito.mockConstruction(OrthographicCamera.class, (mock, context) -> {
+            try {
+                Field posField = Camera.class.getDeclaredField("position");
+                posField.setAccessible(true);
+                posField.set(mock, new Vector3());
+            } catch (Exception e) {}
+        })) {
             // Szimuláljuk a képernyő méretét a kamera és a HUD miatt
-            Gdx.graphics = mock(com.badlogic.gdx.Graphics.class);
+            Gdx.graphics = mock(Graphics.class);
             when(Gdx.graphics.getWidth()).thenReturn(1280);
             when(Gdx.graphics.getHeight()).thenReturn(720);
 
@@ -299,6 +309,7 @@ public class GameLogicTest {
             // Főmenü kérés tesztelése
             assertFalse(game2.consumeMainMenuRequest(), "Hiba: Kezdetben nem szabadna főmenü kérésnek lennie!");
             
+            // Meghívjuk a private requestMainMenu-t Reflection segítségével
             Method requestMenuMethod = Game2.class.getDeclaredMethod("requestMainMenu");
             requestMenuMethod.setAccessible(true);
             requestMenuMethod.invoke(game2);
@@ -333,7 +344,15 @@ public class GameLogicTest {
         Graphics originalGraphics = Gdx.graphics;
         Files originalFiles = Gdx.files;
         
-        try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
+        try (MockedConstruction<OrthographicCamera> mockCam = Mockito.mockConstruction(OrthographicCamera.class, (mock, context) -> {
+                try {
+                    Field posField = Camera.class.getDeclaredField("position");
+                    posField.setAccessible(true);
+                    posField.set(mock, new Vector3());
+                } catch (Exception e) {}
+            });
+            MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
+            
             Gdx.graphics = mock(Graphics.class);
             when(Gdx.graphics.getWidth()).thenReturn(1280);
             when(Gdx.graphics.getHeight()).thenReturn(720);
@@ -377,7 +396,16 @@ public class GameLogicTest {
     @Test
     public void testGame2LoadFromSaveLogic() {
         Graphics originalGraphics = Gdx.graphics;
-        try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
+        
+        try (MockedConstruction<OrthographicCamera> mockCam = Mockito.mockConstruction(OrthographicCamera.class, (mock, context) -> {
+                try {
+                    Field posField = Camera.class.getDeclaredField("position");
+                    posField.setAccessible(true);
+                    posField.set(mock, new Vector3());
+                } catch (Exception e) {}
+            });
+            MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
+            
             Gdx.graphics = mock(Graphics.class);
             when(Gdx.graphics.getWidth()).thenReturn(1280);
             when(Gdx.graphics.getHeight()).thenReturn(720);
