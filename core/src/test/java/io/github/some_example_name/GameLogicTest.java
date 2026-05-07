@@ -1,15 +1,28 @@
 package io.github.some_example_name;
 
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedConstruction;
 import org.mockito.Mockito;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.badlogic.gdx.utils.Json;
 import com.badlogic.gdx.utils.JsonWriter;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Files;
+import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.Graphics;
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import java.util.ArrayList;
+import java.lang.reflect.Method;
+import java.lang.reflect.Field;
 
 public class GameLogicTest {
     
@@ -264,6 +277,159 @@ public class GameLogicTest {
             }
             
             assertEquals(4, forest.getNumberOfTrees(), "Hiba: 50 növekedési fázis után el kellett volna érnie a 4 fát!");
+        }
+    }
+    // endregion
+
+    // region GAME2.JAVA TESZTEK
+    @Test
+    public void testGame2StateManagement() {
+        Graphics originalGraphics = Gdx.graphics;
+        try {
+            // Szimuláljuk a képernyő méretét a kamera és a HUD miatt
+            Gdx.graphics = mock(com.badlogic.gdx.Graphics.class);
+            when(Gdx.graphics.getWidth()).thenReturn(1280);
+            when(Gdx.graphics.getHeight()).thenReturn(720);
+
+            SpriteBatch mockBatch = mock(SpriteBatch.class);
+            ShapeRenderer mockShape = mock(ShapeRenderer.class);
+
+            Game2 game2 = new Game2(mockBatch, mockShape, "Teszt Elek", 1000, "test_save.json");
+
+            // Főmenü kérés tesztelése
+            assertFalse(game2.consumeMainMenuRequest(), "Hiba: Kezdetben nem szabadna főmenü kérésnek lennie!");
+            
+            Method requestMenuMethod = Game2.class.getDeclaredMethod("requestMainMenu");
+            requestMenuMethod.setAccessible(true);
+            requestMenuMethod.invoke(game2);
+
+            assertTrue(game2.consumeMainMenuRequest(), "Hiba: A kérés után a consume-nak true-t kell adnia!");
+            assertFalse(game2.consumeMainMenuRequest(), "Hiba: A második consume-nak már false-nak kell lennie (mert az első törli a kérést)!");
+
+            // Pause / Resume (Szüneteltetés és Folytatás) tesztelése
+            Method pauseMethod = Game2.class.getDeclaredMethod("pauseGame");
+            pauseMethod.setAccessible(true);
+            pauseMethod.invoke(game2);
+
+            Field stateField = Game2.class.getDeclaredField("gameState");
+            stateField.setAccessible(true);
+            assertEquals(GameState.PAUSED, stateField.get(game2), "Hiba: A játéknak PAUSED állapotba kellett volna kerülnie!");
+
+            Method resumeMethod = Game2.class.getDeclaredMethod("resumeGame");
+            resumeMethod.setAccessible(true);
+            resumeMethod.invoke(game2);
+
+            assertEquals(GameState.RUNNING, stateField.get(game2), "Hiba: A játéknak RUNNING állapotba kellett volna kerülnie!");
+
+        } catch(Exception e) {
+            fail("Hiba a Game2 állapot tesztben: " + e.getMessage());
+        } finally {
+            Gdx.graphics = originalGraphics;
+        }
+    }
+
+    @Test
+    public void testGame2SaveGameLogic() {
+        Graphics originalGraphics = Gdx.graphics;
+        Files originalFiles = Gdx.files;
+        
+        try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
+            Gdx.graphics = mock(Graphics.class);
+            when(Gdx.graphics.getWidth()).thenReturn(1280);
+            when(Gdx.graphics.getHeight()).thenReturn(720);
+
+            Gdx.files = mock(Files.class);
+            FileHandle mockFolder = mock(FileHandle.class);
+            FileHandle mockFile = mock(FileHandle.class);
+            
+            when(Gdx.files.local("saves")).thenReturn(mockFolder);
+            when(Gdx.files.local("saves/test_save.json")).thenReturn(mockFile);
+
+            SpriteBatch mockBatch = mock(SpriteBatch.class);
+            ShapeRenderer mockShape = mock(ShapeRenderer.class);
+
+            Game2 game2 = new Game2(mockBatch, mockShape, "Teszt Polgi", 1500, "test_save.json");
+
+            // Teszünk egy hidat a térképre, hogy lássuk, elmenti-e
+            Field mapField = Game2.class.getDeclaredField("map");
+            mapField.setAccessible(true);
+            Map map = (Map) mapField.get(game2);
+            map.placeTile(5, 5, new BridgeType1(5, 5, true, Direction.SOUTH));
+
+            game2.saveGame();
+
+            ArgumentCaptor<String> jsonCaptor = ArgumentCaptor.forClass(String.class);
+            verify(mockFile, times(1)).writeString(jsonCaptor.capture(), eq(false));
+            
+            String writtenJson = jsonCaptor.getValue();
+            assertTrue(writtenJson.contains("Teszt Polgi"), "Hiba: A mentésből hiányzik a játékos neve!");
+            assertTrue(writtenJson.contains("Bridge1"), "Hiba: A mentésből hiányzik a lerakott híd!");
+            assertTrue(writtenJson.contains("SOUTH"), "Hiba: A mentésből hiányzik a lerakott épület iránya!");
+
+        } catch(Exception e) {
+            fail("Hiba a Game2 mentés tesztben: " + e.getMessage());
+        } finally {
+            Gdx.graphics = originalGraphics;
+            Gdx.files = originalFiles;
+        }
+    }
+
+    @Test
+    public void testGame2LoadFromSaveLogic() {
+        Graphics originalGraphics = Gdx.graphics;
+        try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
+            Gdx.graphics = mock(Graphics.class);
+            when(Gdx.graphics.getWidth()).thenReturn(1280);
+            when(Gdx.graphics.getHeight()).thenReturn(720);
+
+            SpriteBatch mockBatch = mock(SpriteBatch.class);
+            ShapeRenderer mockShape = mock(ShapeRenderer.class);
+
+            Game2 game2 = new Game2(mockBatch, mockShape, "Teszt Elek", 1000, "test_save.json");
+
+            // Készítünk egy "virtuális mentést"
+            GameStateSave save = new GameStateSave();
+            save.money = 5000;
+            save.currentYear = 2027;
+            save.currentMonth = 5;
+            save.currentDay = 10;
+
+            // Hozzáadunk egy utat és egy erdőt
+            GameStateSave.TileSave roadSave = new GameStateSave.TileSave();
+            roadSave.x = 2; roadSave.y = 2; roadSave.type = "Road"; roadSave.direction = "EAST";
+            
+            GameStateSave.TileSave forestSave = new GameStateSave.TileSave();
+            forestSave.x = 3; forestSave.y = 3; forestSave.type = "Forest"; forestSave.treeCount = 3; forestSave.direction = "NORTH";
+
+            save.tiles.add(roadSave);
+            save.tiles.add(forestSave);
+
+            game2.loadFromSave(save);
+
+            // Ellenőrizzük, sikeres volt-e az építés
+            Field mapField = Game2.class.getDeclaredField("map");
+            mapField.setAccessible(true);
+            Map map = (Map) mapField.get(game2);
+
+            Tile t1 = map.getTile(2, 2);
+            assertEquals("Road", t1.getTypeName(), "Hiba: A betöltött mentés alapján itt útnak kéne lennie!");
+            assertEquals(Direction.EAST, t1.getDirection(), "Hiba: Az út iránya nem töltődött be jól!");
+
+            Tile t2 = map.getTile(3, 3);
+            assertEquals("Forest", t2.getTypeName(), "Hiba: A betöltött mentés alapján itt erdőnek kéne lennie!");
+            assertEquals(3, ((Forest)t2).getNumberOfTrees(), "Hiba: A fák száma nem töltődött be!");
+
+            // Lekérjük a játékost is, hogy a pénze is beállítódott-e
+            Field playerField = Game2.class.getDeclaredField("player");
+            playerField.setAccessible(true);
+            Player player = (Player) playerField.get(game2);
+            
+            assertEquals(5000, player.getMoney(), "Hiba: A betöltött pénzösszeg nem frissült megfelelően!");
+
+        } catch(Exception e) {
+            fail("Hiba a Game2 betöltés tesztben: " + e.getMessage());
+        } finally {
+            Gdx.graphics = originalGraphics;
         }
     }
     // endregion
