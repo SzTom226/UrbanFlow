@@ -24,6 +24,7 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.Files;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.BitmapFont.BitmapFontData;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -1134,7 +1135,10 @@ public class GameUITest {
                 } catch (Exception e) {}
             });
             MockedConstruction<Texture> mockedTex = Mockito.mockConstruction(Texture.class);
-            MockedConstruction<BitmapFont> mockedFont = Mockito.mockConstruction(BitmapFont.class)) {
+            MockedConstruction<BitmapFont> mockedFont = Mockito.mockConstruction(BitmapFont.class, (mock, context) -> {
+                BitmapFontData mockData = Mockito.mock(BitmapFontData.class);
+                Mockito.when(mock.getData()).thenReturn(mockData);
+            })) {
              
             Gdx.graphics = mock(Graphics.class);
             when(Gdx.graphics.getWidth()).thenReturn(1280);
@@ -1190,7 +1194,10 @@ public class GameUITest {
                 } catch (Exception e) {}
             });
             MockedConstruction<Texture> mockedTex = Mockito.mockConstruction(Texture.class);
-            MockedConstruction<BitmapFont> mockedFont = Mockito.mockConstruction(BitmapFont.class)) {
+            MockedConstruction<BitmapFont> mockedFont = Mockito.mockConstruction(BitmapFont.class, (mock, context) -> {
+                BitmapFontData mockData = Mockito.mock(BitmapFontData.class);
+                Mockito.when(mock.getData()).thenReturn(mockData);
+            })) {
             
             Gdx.graphics = mock(Graphics.class);
             when(Gdx.graphics.getWidth()).thenReturn(1280);
@@ -1244,7 +1251,10 @@ public class GameUITest {
                 } catch (Exception e) {}
             });
             MockedConstruction<Texture> mockedTex = Mockito.mockConstruction(Texture.class);
-            MockedConstruction<BitmapFont> mockedFont = Mockito.mockConstruction(BitmapFont.class)) {
+            MockedConstruction<BitmapFont> mockedFont = Mockito.mockConstruction(BitmapFont.class, (mock, context) -> {
+                BitmapFontData mockData = Mockito.mock(BitmapFontData.class);
+                Mockito.when(mock.getData()).thenReturn(mockData);
+            })) {
             
             Gdx.graphics = mock(Graphics.class);
             when(Gdx.graphics.getWidth()).thenReturn(1280);
