@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import com.badlogic.gdx.utils.Json;
 import com.badlogic.gdx.utils.JsonWriter;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.graphics.Texture;
 import java.util.ArrayList;
 
@@ -340,6 +341,88 @@ public class GameLogicTest {
         
         assertEquals("Grass", grass.getTypeName(), "Hiba: A típusnév nem 'Grass'!");
         assertEquals(0, grass.getCost(), "Hiba: A fű építési költségének 0-nak kell lennie!");
+    }
+    // endregion
+
+    // region INTERSECTIONHELPER.JAVA TESZTEK
+    @Test
+    public void testIntersectionHelperReset() {
+        float[] waitTimer = { 5.0f };
+        boolean[] waitedFlag = { true };
+
+        IntersectionHelper.reset(waitTimer, waitedFlag);
+
+        assertEquals(0f, waitTimer[0], 0.001f, "Hiba: A reset nem nullázta az időzítőt!");
+        assertFalse(waitedFlag[0], "Hiba: A reset nem állította false-ra a flaget!");
+    }
+
+    @Test
+    public void testIntersectionWaitNullMapOrEndOfPath() {
+        float[] waitTimer = { 0f };
+        boolean[] waitedFlag = { false };
+        java.util.ArrayList<Vector2> path = new java.util.ArrayList<>();
+        Vector2 currentTarget = new Vector2(0, 0);
+        path.add(currentTarget);
+
+        // Térkép null teszt
+        boolean canMove = IntersectionHelper.handleIntersectionWait(0.1f, currentTarget, path, 0, null, waitTimer, waitedFlag);
+        assertTrue(canMove, "Hiba: Null térkép esetén azonnal tovább kéne engednie!");
+
+        // Nincs következő célpont (útvonal vége)
+        Map mockMap = org.mockito.Mockito.mock(Map.class);
+        canMove = IntersectionHelper.handleIntersectionWait(0.1f, currentTarget, path, 0, mockMap, waitTimer, waitedFlag);
+        assertTrue(canMove, "Hiba: Ha nincs következő waypoint, nem szabadna várakoztatnia!");
+        assertTrue(waitedFlag[0], "Hiba: A flag-et át kellett volna billentenie true-ra az első vizsgálatnál!");
+    }
+
+    @Test
+    public void testIntersectionWaitNoStopNeeded() {
+        float[] waitTimer = { 0f };
+        boolean[] waitedFlag = { false };
+        java.util.ArrayList<Vector2> path = new java.util.ArrayList<>();
+        Vector2 currentTarget = new Vector2(0, 0);
+        Vector2 nextTarget = new Vector2(10, 0);
+        path.add(currentTarget);
+        path.add(nextTarget);
+
+        Map mockMap = org.mockito.Mockito.mock(Map.class);
+        org.mockito.Mockito.when(mockMap.isIntersectionStop(10f, 0f, 1, 0)).thenReturn(false);
+
+        boolean canMove = IntersectionHelper.handleIntersectionWait(0.1f, currentTarget, path, 0, mockMap, waitTimer, waitedFlag);
+        
+        assertTrue(canMove, "Hiba: Sima út esetén azonnal tovább kell engednie!");
+        assertEquals(0f, waitTimer[0], 0.001f, "Hiba: Sima út esetén nem szabadna időzítőt indítania!");
+    }
+
+    @Test
+    public void testIntersectionWaitTimerLogic() {
+        float[] waitTimer = { 0f };
+        boolean[] waitedFlag = { false };
+        java.util.ArrayList<Vector2> path = new java.util.ArrayList<>();
+        Vector2 currentTarget = new Vector2(0, 0);
+        Vector2 nextTarget = new Vector2(0, 10);
+        path.add(currentTarget);
+        path.add(nextTarget);
+
+        Map mockMap = org.mockito.Mockito.mock(Map.class);
+        // Szimuláljuk, hogy a következő csempe egy KERESZTEZŐDÉS, ahol meg kell állni
+        org.mockito.Mockito.when(mockMap.isIntersectionStop(0f, 10f, 0, 1)).thenReturn(true);
+
+        // Felismeri a kereszteződést, elindítja a stoppert (1.5f), és visszavonja a mozgást
+        boolean canMove1 = IntersectionHelper.handleIntersectionWait(0.1f, currentTarget, path, 0, mockMap, waitTimer, waitedFlag);
+        assertFalse(canMove1, "Hiba: Kereszteződésnél meg kellett volna állítania a járművet!");
+        assertEquals(1.4f, waitTimer[0], 0.001f, "Hiba: Az időzítőnek 1.5 - 0.1 = 1.4-re kellett volna csökkennie!");
+        assertTrue(waitedFlag[0], "Hiba: A flaget be kellett volna állítania!");
+
+        // Még mindig várunk (eltelik 1 másodperc)
+        boolean canMove2 = IntersectionHelper.handleIntersectionWait(1.0f, currentTarget, path, 0, mockMap, waitTimer, waitedFlag);
+        assertFalse(canMove2, "Hiba: Még nem telt le a várakozási idő (1.5s)!");
+        assertEquals(0.4f, waitTimer[0], 0.001f, "Hiba: Az időzítőnek 0.4-re kellett volna csökkennie!");
+
+        // Letelik a maradék idő
+        boolean canMove3 = IntersectionHelper.handleIntersectionWait(0.5f, currentTarget, path, 0, mockMap, waitTimer, waitedFlag);
+        assertTrue(canMove3, "Hiba: A 1.5 másodperc letelte után tovább kellett volna engednie a járművet!");
+        assertTrue(waitTimer[0] <= 0f, "Hiba: Az időzítőnek 0 vagy az alatti értékre kellett volna csökkennie!");
     }
     // endregion
 
