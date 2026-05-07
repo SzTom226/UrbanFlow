@@ -5,15 +5,53 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.badlogic.gdx.utils.Json;
 import com.badlogic.gdx.utils.JsonWriter;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import java.util.ArrayList;
 
 public class GameLogicTest {
     
-    // region DIRECTION TESZT
-    /**
-     * A Direction enum működését teszteli, különös tekintettel az óramutató
-     * járásával megegyező (clockwise) forgatásra, amit az építési módban használunk.
-     */
+    // region BRIDGE.JAVA TESZTEK
+    @Test
+    public void testBridgeAbstractBehavior() {
+        // Mivel a Bridge absztrakt, egy névtelen osztállyal (anonymous class) példányosítjuk a teszthez
+        Bridge dummyBridge = new Bridge(5, 10, true, Direction.NORTH) {
+            @Override
+            public int getMaxDistance() {
+                return 3;
+            }
+
+            @Override
+            public int getSpeedLimit() {
+                return 50;
+            }
+
+            @Override
+            public int getCost() {
+                return 1500;
+            }
+
+            // --- A Tile ősosztályból örökölt kötelező metódusok ---
+            
+            @Override
+            public String getTypeName() {
+                return "Teszt Híd";
+            }
+
+            @Override
+            public void render(SpriteBatch batch, int x, int y, int size) {}
+
+            @Override
+            public void dispose() {}
+        };
+
+        assertEquals(3, dummyBridge.getMaxDistance(), "Hiba: A getMaxDistance nem a megfelelő értéket adta vissza!");
+        assertEquals(50, dummyBridge.getSpeedLimit(), "Hiba: A getSpeedLimit nem a megfelelő értéket adta vissza!");
+        assertEquals(1500, dummyBridge.getCost(), "Hiba: A getCost nem a megfelelő értéket adta vissza!");
+        assertEquals("Teszt Híd", dummyBridge.getTypeName(), "Hiba: A getTypeName nem a megfelelő értéket adta vissza!");
+    }
+    // endregion
+
+    // region DIRECTION.JAVA TESZTEK
     @Test
     public void testClockwiseRotation() {
         Direction dir = Direction.NORTH;
@@ -32,12 +70,7 @@ public class GameLogicTest {
     }
     // endregion
 
-    // region GAME STATE SAVE TESZT
-    /**
-     * A játékállás mentését és betöltését végző mechanizmus tesztje.
-     * Megbizonyosodunk róla, hogy a JSON formátumba alakítás során nem vész el
-     * semmilyen kritikus adat (pl. pénz, dátum, lerakott épületek).
-     */
+    // region GAMESTATESAVE.JAVA TESZTEK
     @Test
     public void testJsonSerializationAndDeserialization() {
         GameStateSave originalSave = new GameStateSave();
@@ -54,20 +87,16 @@ public class GameLogicTest {
         testTile.direction = "EAST";
         originalSave.tiles.add(testTile);
 
-        // 1. Az objektumot átalakítjuk JSON szöveggé
         Json json = new Json();
         json.setOutputType(JsonWriter.OutputType.json);
         String jsonText = json.toJson(originalSave);
 
-        // 2. A generált JSON szövegből újra objektumot építünk
         GameStateSave loadedSave = json.fromJson(GameStateSave.class, jsonText);
         
         assertNotNull(loadedSave, "Hiba: A visszatöltött mentés objektum nem lehet null!");
-        
-        assertEquals("Urban Polgármester", loadedSave.playerName, "Hiba: A játékos neve elveszett vagy megsérült a mentés során!");
+        assertEquals("Urban Polgármester", loadedSave.playerName, "Hiba: A játékos neve elveszett!");
         assertEquals(25000, loadedSave.money, "Hiba: A pénzösszeg nem egyezik a mentettel!");
         assertEquals(15, loadedSave.currentDay, "Hiba: A pontos nap nem töltődött be helyesen!");
-        
         assertEquals(1, loadedSave.tiles.size(), "Hiba: Pontosan 1 lerakott csempének kellene lennie a listában!");
         
         GameStateSave.TileSave loadedTile = loadedSave.tiles.get(0);
@@ -77,26 +106,27 @@ public class GameLogicTest {
     }
     // endregion
 
-    // region PLACEMENT MODE CYCLE TESZT
-    /**
-     * Az építési módok (Road, Garage, stb.) közötti váltás logikáját teszteli.
-     * Megvizsgáljuk, hogy a Q és E gombok szimulálásakor a lista helyesen 
-     * fordul-e át a végéről az elejére és fordítva.
-     */
+    // region PLACEMENTMANAGER.JAVA TESZTEK
     private static final String[] MODES = { "ROAD", "STOP", "GARAGE", "BRIDGE1", "BRIDGE2", "BRIDGE3" };
+    private static final int MAX_HISTORY = 3;
 
     private int getNextIndex(int currentIndex, int direction) {
         return (currentIndex + direction + MODES.length) % MODES.length;
     }
 
+    private void addActionToHistory(ArrayList<String> historyStack, String action) {
+        if (historyStack.size() >= MAX_HISTORY) {
+            historyStack.remove(0);
+        }
+        historyStack.add(action);
+    }
+
     @Test
     public void testForwardCycling() {
-        // Az első elemről (0) lépünk egyet előre (+1, 'E' gomb)
         int next = getNextIndex(0, 1);
         assertEquals(1, next, "Hiba: A 0. indexről az 1-es indexre kell ugrania!");
         assertEquals("STOP", MODES[next], "Hiba: A ROAD után a STOP-nak kell következnie!");
 
-        // Ugrás a lista legvégéről (5) egyet előre (+1) -> Vissza kell térnie a legelejére (0)
         int rollover = getNextIndex(5, 1);
         assertEquals(0, rollover, "Hiba: A lista végéről vissza kell ugrania a 0. indexre!");
         assertEquals("ROAD", MODES[rollover], "Hiba: A BRIDGE3 után újra a ROAD-nak kell jönnie!");
@@ -104,17 +134,27 @@ public class GameLogicTest {
 
     @Test
     public void testBackwardCycling() {
-        // A legelejéről (0) lépünk egyet hátra (-1, 'Q' gomb) -> Ennek a lista legvégére kell ugrania!
         int rollunder = getNextIndex(0, -1);
         assertEquals(5, rollunder, "Hiba: A 0. indexről hátrafelé a lista legvégére (5) kell ugrania!");
         assertEquals("BRIDGE3", MODES[rollunder], "Hiba: A ROAD-ról hátrafele a BRIDGE3-ra kell ugrania!");
     }
+
+    @Test
+    public void testHistoryExceedsLimit() {
+        ArrayList<String> undoStack = new ArrayList<>();
+
+        addActionToHistory(undoStack, "Építés 1");
+        addActionToHistory(undoStack, "Építés 2");
+        addActionToHistory(undoStack, "Építés 3");
+        addActionToHistory(undoStack, "Építés 4"); 
+
+        assertEquals(3, undoStack.size(), "Hiba: A lista mérete soha nem haladhatja meg a 3-at!");
+        assertEquals("Építés 2", undoStack.get(0), "Hiba: A legelső elemnek az 'Építés 2'-nek kell lennie, mert az első kiszorult!");
+        assertEquals("Építés 4", undoStack.get(2), "Hiba: A legutolsó hozzáadott elemnek a lista végén kell lennie!");
+    }
     // endregion
 
-    // region PLAYER WALLET TESZT
-    /**
-     * Ez az osztály a Player és a hozzá tartozó Wallet (pénztárca) logikáját teszteli.
-     */
+    // region PLAYER.JAVA ÉS WALLET.JAVA TESZTEK
     @Test
     public void testInitialMoneySetting() {
         Player player = new Player(0, 0, "Polgármester", null, 15000);
@@ -135,12 +175,7 @@ public class GameLogicTest {
     }
     // endregion
 
-    // region TIME ACCUMULATOR TESZT
-    /**
-     * A játékidő telésének (Hud.act metódus) tisztán matematikai tesztje.
-     * Ellenőrzi, hogy a felhalmozott renderelési időből (delta) pontosan
-     * a megfelelő számú játéknap telik-e el.
-     */
+    // region HUD.JAVA TESZTEK
     private static final float DAY_INTERVAL = 10.0f;
 
     @Test
@@ -148,8 +183,6 @@ public class GameLogicTest {
         float timeAccumulator = 0f;
         int daysPassed = 0;
         
-        // Szimulálunk 25 másodpercnyi tiszta játékidőt (1x sebességen)
-        // 25 másodperc / 10 = 2 napnak kell eltelnie, és 5 maradéknak kell maradnia.
         float simulatedTimeAdded = 25.0f;
         timeAccumulator += simulatedTimeAdded;
         
@@ -167,11 +200,9 @@ public class GameLogicTest {
         float timeAccumulator = 0f;
         int daysPassed = 0;
         
-        // Szimulálunk 1 másodpercet (delta = 1.0f), de 4x-es sebességen (Quad speed)
         float delta = 1.0f;
         float speedMultiplier = 4.0f;
         
-        // Tízszer lefut a render (10 másodperc valós idő) -> 4x sebességgel ez 40 egység
         for (int i = 0; i < 10; i++) {
             timeAccumulator += (delta * speedMultiplier);
             while (timeAccumulator >= DAY_INTERVAL) {
@@ -181,41 +212,6 @@ public class GameLogicTest {
         }
         
         assertEquals(4, daysPassed, "Hiba: 4x sebességen 10 valós másodperc alatt 4 játéknapnak kell eltelnie!");
-    }
-    // endregion
-
-    // region UNDO/REDO STACK LIMIT TESZT
-    /**
-     * A PlacementManager Undo/Redo (Visszavonás/Újra) memóriájának tesztje.
-     * Garantálja, hogy a játékos nem tud a megadott limitnél (MAX_HISTORY)
-     * több lépést visszavonni, így védve a gép memóriáját.
-     */
-    private static final int MAX_HISTORY = 3;
-
-    private void addActionToHistory(ArrayList<String> historyStack, String action) {
-        if (historyStack.size() >= MAX_HISTORY) {
-            historyStack.remove(0); // A legrégebbit (legelsőt) töröljük
-        }
-        historyStack.add(action);
-    }
-
-    @Test
-    public void testHistoryExceedsLimit() {
-        ArrayList<String> undoStack = new ArrayList<>();
-
-        // Hozzáadunk 4 lépést (egygyel többet a megengedett 3-nál)
-        addActionToHistory(undoStack, "Építés 1");
-        addActionToHistory(undoStack, "Építés 2");
-        addActionToHistory(undoStack, "Építés 3");
-        addActionToHistory(undoStack, "Építés 4"); // Ennek ki kell szorítania az "Építés 1"-et!
-
-        assertEquals(3, undoStack.size(), "Hiba: A lista mérete soha nem haladhatja meg a 3-at!");
-        
-        // A legrégebbi elemnek törlődnie kellett, tehát az "Építés 2"-nek kell lennie az elsőnek
-        assertEquals("Építés 2", undoStack.get(0), "Hiba: A legelső elemnek az 'Építés 2'-nek kell lennie, mert az első kiszorult!");
-        
-        // A legújabb elemnek az utolsó helyen kell lennie
-        assertEquals("Építés 4", undoStack.get(2), "Hiba: A legutolsó hozzáadott elemnek a lista végén kell lennie!");
     }
     // endregion
 }
