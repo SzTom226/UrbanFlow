@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.invocation.InvocationOnMock;
 import org.mockito.stubbing.Answer;
+import org.mockito.Mockito;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -38,6 +39,8 @@ import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.Input;
 import java.util.Arrays;
 import java.util.ArrayList;
+import java.lang.reflect.Field;
+import java.util.List;
 import io.github.some_example_name.Offer.Offer;
 import io.github.some_example_name.VehicleType.Vehicle;
 
@@ -1291,6 +1294,219 @@ public class GameUITest {
 
         } catch (Exception e) {
             fail("Reflection hiba a MineScreen negatív tesztben: " + e.getMessage());
+        }
+    }
+    // endregion
+
+    // region CITY SCREEN TESZTEK
+    @Test
+    public void testCityScreenEmptyStateAndClose() {
+        Player mockPlayer = mock(Player.class);
+        Map mockMap = mock(Map.class);
+        City mockCity = mock(City.class);
+        Runnable mockClose = mock(Runnable.class);
+
+        // A városnak nincsenek igényei
+        when(mockCity.getCityName()).thenReturn("Teszt Város");
+        when(mockCity.getDemandOffers()).thenReturn(new ArrayList<>());
+
+        Skin skin = createMockSkin();
+        CityScreen cityScreen = new CityScreen(skin, mockPlayer, mockCity, mockMap, mockClose);
+        cityScreen.show();
+
+        assertNotNull(findLabelByText(cityScreen, "Nincsenek jelenleg kielégítetlen igények."), "Hiba: Nem jelent meg az üres állapot üzenete!");
+
+        // ESC gombbal történő bezárás ellenőrzése
+        Input originalInput = Gdx.input;
+        try {
+            Gdx.input = mock(Input.class);
+            when(Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)).thenReturn(true);
+            
+            cityScreen.update();
+
+            verify(mockClose, times(1)).run();
+            assertFalse(cityScreen.isVisible(), "Hiba: A képernyő nem tűnt el az ESC megnyomása után!");
+        } finally {
+            Gdx.input = originalInput;
+        }
+    }
+
+    @Test
+    public void testCityScreenOfferSelectionAndNavigation() {
+        Player mockPlayer = mock(Player.class);
+        Map mockMap = mock(Map.class);
+        City mockCity = mock(City.class);
+
+        // Szimulálunk egyetlen választható igényt
+        Offer mockOffer = mock(Offer.class, Mockito.RETURNS_DEEP_STUBS);
+        when(mockOffer.getState()).thenReturn(OfferState.UNDELIVERED);
+        when(mockOffer.getReward()).thenReturn(500);
+
+        ArrayList<Offer> demands = new ArrayList<>();
+        demands.add(mockOffer);
+        
+        when(mockCity.getCityName()).thenReturn("Teszt Város");
+        when(mockCity.getDemandOffers()).thenReturn(demands);
+
+        Skin skin = createMockSkin();
+        CityScreen cityScreen = new CityScreen(skin, mockPlayer, mockCity, mockMap, mock(Runnable.class));
+        cityScreen.show();
+
+        try {
+            Field stageField = cityScreen.getClass().getDeclaredField("stage");
+            stageField.setAccessible(true);
+            Stage stage = (Stage) stageField.get(cityScreen);
+
+            List<TextButton> selectBtns = findAllButtonsByText(stage.getRoot(), "Kiválaszt");
+            assertFalse(selectBtns.isEmpty(), "Hiba: Nem jelent meg a Kiválaszt gomb!");
+            simulateClick(selectBtns.get(0));
+
+            TextButton backBtn = findButtonByText(cityScreen, "Vissza");
+            assertNotNull(backBtn, "Hiba: Nem jelent meg a Vissza gomb az igény kiválasztása után!");
+            simulateClick(backBtn);
+
+            selectBtns = findAllButtonsByText(stage.getRoot(), "Kiválaszt");
+            assertFalse(selectBtns.isEmpty(), "Hiba: Visszalépés után nem jelentek meg újra az igények!");
+        } catch (Exception e) {
+            fail("Reflection hiba a CityScreen navigációs tesztben: " + e.getMessage());
+        }
+    }
+
+    @Test
+    public void testCityScreenVehicleAssignmentAndRouting() {
+        Player mockPlayer = mock(Player.class);
+        Map mockMap = mock(Map.class);
+        City mockCity = mock(City.class);
+
+        Offer mockOffer = mock(Offer.class, Mockito.RETURNS_DEEP_STUBS);
+        when(mockOffer.getState()).thenReturn(OfferState.UNDELIVERED);
+        
+        ArrayList<Offer> demands = new ArrayList<>();
+        demands.add(mockOffer);
+        when(mockCity.getCityName()).thenReturn("Teszt Város");
+        when(mockCity.getDemandOffers()).thenReturn(demands);
+
+        Factory mockFactory = mock(Factory.class);
+        when(mockMap.getNearestFactory(mockCity)).thenReturn(mockFactory);
+        
+        // Szimuláljuk, hogy a térkép talál is útvonalat a gyár és a város között
+        ArrayList<Vector2> validRoute = new ArrayList<>();
+        validRoute.add(new Vector2(5, 5));
+        when(mockMap.buildPathBetween(any(), any())).thenReturn(validRoute);
+
+        // Létrehozunk egy tökéletes kamiont, ami pont a rakománynak megfelelő kategóriájú
+        io.github.some_example_name.VehicleType.Truck mockTruck = mock(io.github.some_example_name.VehicleType.Truck.class);
+        when(mockTruck.getName()).thenReturn("Teszt Kamion");
+        when(mockTruck.getFulfillment()).thenReturn(100);
+        when(mockTruck.hasAssignment()).thenReturn(false);
+        when(mockTruck.getCategory()).thenAnswer(inv -> mockOffer.getCargoType().getRequiredVehicleCategory());
+
+        ArrayList<Vehicle> fleet = new ArrayList<>();
+        fleet.add(mockTruck);
+        when(mockPlayer.getMyVehicles()).thenReturn(fleet);
+
+        Skin skin = createMockSkin();
+        CityScreen cityScreen = new CityScreen(skin, mockPlayer, mockCity, mockMap, mock(Runnable.class));
+        cityScreen.show();
+
+        try {
+            Field stageField = cityScreen.getClass().getDeclaredField("stage");
+            stageField.setAccessible(true);
+            Stage stage = (Stage) stageField.get(cityScreen);
+
+            simulateClick(findAllButtonsByText(stage.getRoot(), "Kiválaszt").get(0));
+
+            List<TextButton> sendBtns = findAllButtonsByText(stage.getRoot(), "Küldés");
+            assertFalse(sendBtns.isEmpty(), "Hiba: Nem jelent meg a Küldés gomb!");
+            simulateClick(sendBtns.get(0));
+
+            verify(mockMap, times(1)).getNearestFactory(mockCity);
+            verify(mockMap, times(1)).buildPathBetween(mockFactory, mockCity);
+            verify(mockTruck, times(1)).assignOffer(eq(mockOffer), eq(validRoute));
+
+        } catch (Exception e) {
+            fail("Reflection hiba a CityScreen hozzárendelési tesztben: " + e.getMessage());
+        }
+    }
+
+    @Test
+    public void testCityScreenNegativeCases() {
+        Player mockPlayer = mock(Player.class);
+        Map mockMap = mock(Map.class);
+        City mockCity = mock(City.class);
+
+        // --- IGÉNYEK ELŐKÉSZÍTÉSE ---
+        Offer mockInProgressOffer = mock(Offer.class, Mockito.RETURNS_DEEP_STUBS);
+        when(mockInProgressOffer.getState()).thenReturn(OfferState.IN_PROGRESS);
+
+        Offer mockValidOffer = mock(Offer.class, Mockito.RETURNS_DEEP_STUBS);
+        when(mockValidOffer.getState()).thenReturn(OfferState.UNDELIVERED);
+
+        ArrayList<Offer> demands = new ArrayList<>();
+        demands.add(mockInProgressOffer);
+        demands.add(mockValidOffer);
+        when(mockCity.getDemandOffers()).thenReturn(demands);
+        
+        when(mockPlayer.getMyVehicles()).thenReturn(new ArrayList<>()); // Kezdetben üres flotta
+
+        Skin skin = createMockSkin();
+        CityScreen cityScreen = new CityScreen(skin, mockPlayer, mockCity, mockMap, mock(Runnable.class));
+        cityScreen.show();
+
+        try {
+            Field stageField = cityScreen.getClass().getDeclaredField("stage");
+            stageField.setAccessible(true);
+            Stage stage = (Stage) stageField.get(cityScreen);
+
+            // Letiltott (már folyamatban lévő) igény gombja
+            List<TextButton> selectBtns = findAllButtonsByText(stage.getRoot(), "Kiválaszt");
+            assertTrue(selectBtns.get(0).isDisabled(), "Hiba: A folyamatban lévő igény nincs letiltva!");
+            
+            simulateClick(selectBtns.get(1)); 
+
+            assertNotNull(findLabelByText(cityScreen, "Nincs megfelelő jármű a flottában."), "Hiba: Nem jelent meg a hiányzó flotta üzenet!");
+
+            // Jármű problémák
+            io.github.some_example_name.VehicleType.Truck brokenTruck = mock(io.github.some_example_name.VehicleType.Truck.class);
+            when(brokenTruck.getFulfillment()).thenReturn(30);
+            when(brokenTruck.getCategory()).thenAnswer(inv -> mockValidOffer.getCargoType().getRequiredVehicleCategory());
+
+            io.github.some_example_name.VehicleType.Truck busyTruck = mock(io.github.some_example_name.VehicleType.Truck.class);
+            when(busyTruck.getFulfillment()).thenReturn(100);
+            when(busyTruck.hasAssignment()).thenReturn(true); // Már dolgozik
+            when(busyTruck.getCategory()).thenAnswer(inv -> mockValidOffer.getCargoType().getRequiredVehicleCategory());
+
+            io.github.some_example_name.VehicleType.Truck perfectTruck = mock(io.github.some_example_name.VehicleType.Truck.class);
+            when(perfectTruck.getFulfillment()).thenReturn(100);
+            when(perfectTruck.hasAssignment()).thenReturn(false);
+            when(perfectTruck.getCategory()).thenAnswer(inv -> mockValidOffer.getCargoType().getRequiredVehicleCategory());
+
+            ArrayList<Vehicle> fleet = new ArrayList<>();
+            fleet.add(brokenTruck);
+            fleet.add(busyTruck);
+            fleet.add(perfectTruck);
+            when(mockPlayer.getMyVehicles()).thenReturn(fleet);
+
+            cityScreen.refreshUI();
+
+            List<TextButton> sendBtns = findAllButtonsByText(stage.getRoot(), "Küldés");
+            assertEquals(3, sendBtns.size());
+            assertTrue(sendBtns.get(0).isDisabled(), "Hiba: A sérült kamion gombja nincs letiltva!");
+            assertTrue(sendBtns.get(1).isDisabled(), "Hiba: A dolgozó kamion gombja nincs letiltva!");
+
+            // Útvonalkeresési hibák
+            when(mockMap.getNearestFactory(any())).thenReturn(null);
+            simulateClick(sendBtns.get(2));
+            verify(perfectTruck, never()).assignOffer(any(), any());
+            
+            Factory mockFactory = mock(Factory.class);
+            when(mockMap.getNearestFactory(any())).thenReturn(mockFactory);
+            when(mockMap.buildPathBetween(any(), any())).thenReturn(new ArrayList<>());
+            simulateClick(sendBtns.get(2));
+            verify(perfectTruck, never()).assignOffer(any(), any());
+
+        } catch (Exception e) {
+            fail("Reflection hiba a CityScreen negatív tesztben: " + e.getMessage());
         }
     }
     // endregion
