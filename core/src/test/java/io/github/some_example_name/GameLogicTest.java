@@ -51,6 +51,38 @@ public class GameLogicTest {
     }
     // endregion
 
+    // region BRIDGETYPES TESZTEK
+    @Test
+    public void testBridgeType1Properties() {
+        BridgeType1 bridge1 = new BridgeType1(0, 0, true, Direction.NORTH);
+        
+        assertEquals(500, bridge1.getCost(), "Hiba: A BridgeType1 árának 500-nak kell lennie!");
+        assertEquals(3, bridge1.getMaxDistance(), "Hiba: A BridgeType1 max távolságának 3-nak kell lennie!");
+        assertEquals(15, bridge1.getSpeedLimit(), "Hiba: A BridgeType1 sebességlimitjének 15-nek kell lennie!");
+        assertEquals("Bridge1", bridge1.getTypeName(), "Hiba: A BridgeType1 típusneve hibás!");
+    }
+
+    @Test
+    public void testBridgeType2Properties() {
+        BridgeType2 bridge2 = new BridgeType2(0, 0, true, Direction.EAST);
+        
+        assertEquals(1500, bridge2.getCost(), "Hiba: A BridgeType2 árának 1500-nak kell lennie!");
+        assertEquals(7, bridge2.getMaxDistance(), "Hiba: A BridgeType2 max távolságának 7-nek kell lennie!");
+        assertEquals(60, bridge2.getSpeedLimit(), "Hiba: A BridgeType2 sebességlimitjének 60-nak kell lennie!");
+        assertEquals("Bridge2", bridge2.getTypeName(), "Hiba: A BridgeType2 típusneve hibás!");
+    }
+
+    @Test
+    public void testBridgeType3Properties() {
+        BridgeType3 bridge3 = new BridgeType3(0, 0, true, Direction.SOUTH);
+        
+        assertEquals(3500, bridge3.getCost(), "Hiba: A BridgeType3 árának 3500-nak kell lennie!");
+        assertEquals(15, bridge3.getMaxDistance(), "Hiba: A BridgeType3 max távolságának 15-nek kell lennie!");
+        assertEquals(90, bridge3.getSpeedLimit(), "Hiba: A BridgeType3 sebességlimitjének 90-nek kell lennie!");
+        assertEquals("Bridge3", bridge3.getTypeName(), "Hiba: A BridgeType3 típusneve hibás!");
+    }
+    // endregion
+
     // region DIRECTION.JAVA TESZTEK
     @Test
     public void testClockwiseRotation() {
