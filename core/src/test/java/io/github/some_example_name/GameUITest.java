@@ -23,6 +23,7 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.Files;
 import com.badlogic.gdx.files.FileHandle;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -1126,13 +1127,15 @@ public class GameUITest {
         Graphics originalGraphics = Gdx.graphics;
         
         try (MockedConstruction<OrthographicCamera> mockCam = Mockito.mockConstruction(OrthographicCamera.class, (mock, context) -> {
-            try {
-                Field posField = Camera.class.getDeclaredField("position");
-                posField.setAccessible(true);
-                posField.set(mock, new Vector3());
-            } catch (Exception e) {}
-        })) {
-            // Szimuláljuk a képernyő méretét a kamera és a HUD miatt
+                try {
+                    Field posField = Camera.class.getDeclaredField("position");
+                    posField.setAccessible(true);
+                    posField.set(mock, new Vector3());
+                } catch (Exception e) {}
+            });
+            MockedConstruction<Texture> mockedTex = Mockito.mockConstruction(Texture.class);
+            MockedConstruction<BitmapFont> mockedFont = Mockito.mockConstruction(BitmapFont.class)) {
+             
             Gdx.graphics = mock(Graphics.class);
             when(Gdx.graphics.getWidth()).thenReturn(1280);
             when(Gdx.graphics.getHeight()).thenReturn(720);
@@ -1186,18 +1189,19 @@ public class GameUITest {
                     posField.set(mock, new Vector3());
                 } catch (Exception e) {}
             });
-            MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
+            MockedConstruction<Texture> mockedTex = Mockito.mockConstruction(Texture.class);
+            MockedConstruction<BitmapFont> mockedFont = Mockito.mockConstruction(BitmapFont.class)) {
             
             Gdx.graphics = mock(Graphics.class);
             when(Gdx.graphics.getWidth()).thenReturn(1280);
             when(Gdx.graphics.getHeight()).thenReturn(720);
 
-            Gdx.files = mock(Files.class);
+            Gdx.files = spy(originalFiles);
             FileHandle mockFolder = mock(FileHandle.class);
             FileHandle mockFile = mock(FileHandle.class);
             
-            when(Gdx.files.local("saves")).thenReturn(mockFolder);
-            when(Gdx.files.local("saves/test_save.json")).thenReturn(mockFile);
+            doReturn(mockFolder).when(Gdx.files).local("saves");
+            doReturn(mockFile).when(Gdx.files).local("saves/test_save.json");
 
             SpriteBatch mockBatch = mock(SpriteBatch.class);
             ShapeRenderer mockShape = mock(ShapeRenderer.class);
@@ -1239,7 +1243,8 @@ public class GameUITest {
                     posField.set(mock, new Vector3());
                 } catch (Exception e) {}
             });
-            MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
+            MockedConstruction<Texture> mockedTex = Mockito.mockConstruction(Texture.class);
+            MockedConstruction<BitmapFont> mockedFont = Mockito.mockConstruction(BitmapFont.class)) {
             
             Gdx.graphics = mock(Graphics.class);
             when(Gdx.graphics.getWidth()).thenReturn(1280);
@@ -1257,7 +1262,6 @@ public class GameUITest {
             save.currentMonth = 5;
             save.currentDay = 10;
 
-            // Hozzáadunk egy utat és egy erdőt
             GameStateSave.TileSave roadSave = new GameStateSave.TileSave();
             roadSave.x = 2; roadSave.y = 2; roadSave.type = "Road"; roadSave.direction = "EAST";
             
@@ -1269,7 +1273,6 @@ public class GameUITest {
 
             game2.loadFromSave(save);
 
-            // Ellenőrizzük, sikeres volt-e az építés
             Field mapField = Game2.class.getDeclaredField("map");
             mapField.setAccessible(true);
             Map map = (Map) mapField.get(game2);
@@ -1282,7 +1285,6 @@ public class GameUITest {
             assertEquals("Forest", t2.getTypeName(), "Hiba: A betöltött mentés alapján itt erdőnek kéne lennie!");
             assertEquals(3, ((Forest)t2).getNumberOfTrees(), "Hiba: A fák száma nem töltődött be!");
 
-            // Lekérjük a játékost is, hogy a pénze is beállítódott-e
             Field playerField = Game2.class.getDeclaredField("player");
             playerField.setAccessible(true);
             Player player = (Player) playerField.get(game2);
