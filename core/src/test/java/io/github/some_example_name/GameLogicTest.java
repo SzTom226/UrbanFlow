@@ -130,8 +130,8 @@ public class GameLogicTest {
         assertEquals(1, steelCount, "Hiba: A kód alapján 1 acél keresletnek (Steel) kell lennie!");
         
         for (io.github.some_example_name.Offer.Offer offer : demands) {
-            assertNull(offer.getTo(), "Hiba: Egy demand offer célállomásának (to) null-nak kell lennie!");
-            assertEquals(city, offer.getFrom(), "Hiba: A forrásnak (from) magának a városnak kell lennie!");
+            assertNull(offer.getFrom(), "Hiba: Egy kereslet (demand) forrásának (from) null-nak kell lennie!");
+            assertEquals(city, offer.getTo(), "Hiba: A célállomásnak (to) magának a városnak kell lennie!");
         }
     }
     // endregion
