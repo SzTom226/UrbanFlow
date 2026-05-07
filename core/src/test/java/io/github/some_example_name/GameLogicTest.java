@@ -304,6 +304,33 @@ public class GameLogicTest {
     }
     // endregion
 
+    // region GARAGE.JAVA TESZTEK
+    @Test
+    public void testGarageProperties() {
+        try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
+            Garage garage = new Garage(1, 1, true, Direction.NORTH);
+            
+            assertEquals("Garage", garage.getTypeName(), "Hiba: A típusnév nem 'Garage'!");
+            assertEquals(1500, garage.getCost(), "Hiba: A Garázs építési költségének 1500-nak kell lennie!");
+        }
+    }
+
+    @Test
+    public void testGarageAvailableVehiclesInitialization() {
+        try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
+            // Létrehozunk egy garázst, ami a kód alapján garantálja a statikus lista inicializálását
+            Garage garage = new Garage(0, 0, true, Direction.EAST);
+            
+            ArrayList<io.github.some_example_name.VehicleType.Vehicle> vehicles = Garage.getAvailableVehicles();
+            
+            assertNotNull(vehicles, "Hiba: Az elérhető járművek listája nem lehet null a konstruktor lefutása után!");
+            
+            // Mivel a járművek hozzáadása jelenleg ki van kommentezve a kódban, a listának üresnek kell lennie
+            assertTrue(vehicles.isEmpty(), "Hiba: A kód alapján a listának jelenleg üresnek kell lennie induláskor!");
+        }
+    }
+    // endregion
+
     // region PLACEMENTMANAGER.JAVA TESZTEK
     private static final String[] MODES = { "ROAD", "STOP", "GARAGE", "BRIDGE1", "BRIDGE2", "BRIDGE3" };
     private static final int MAX_HISTORY = 3;
