@@ -92,6 +92,50 @@ public class GameLogicTest {
     }
     // endregion
 
+    // region CITY.JAVA TESZTEK
+    @Test
+    public void testCityPropertiesAndName() {
+        Texture mockTexture = Mockito.mock(Texture.class);
+        
+        // Létrehozunk egy várost a (5, 10) koordinátákon
+        City city = new City(5, 10, true, Direction.NORTH, mockTexture);
+        
+        assertEquals("Város (5,10)", city.getCityName(), "Hiba: A város neve nem a koordináták alapján generálódott!");
+        assertEquals("City", city.getTypeName(), "Hiba: A típusnév nem 'City'!");
+        assertEquals(0, city.getCost(), "Hiba: A város építési költségének 0-nak kell lennie!");
+    }
+
+    @Test
+    public void testCityDemandOffersGeneration() {
+        Texture mockTexture = Mockito.mock(Texture.class);
+        City city = new City(2, 3, true, Direction.SOUTH, mockTexture);
+        
+        // Lekérjük a generált ajánlatokat
+        ArrayList<io.github.some_example_name.Offer.Offer> demands = city.getDemandOffers();
+        
+        assertNotNull(demands, "Hiba: Az ajánlatok listája null!");
+        assertEquals(3, demands.size(), "Hiba: Induláskor pontosan 3 ajánlatnak kell lennie a városban!");
+        
+        int paperCount = 0;
+        int steelCount = 0;
+        for (io.github.some_example_name.Offer.Offer offer : demands) {
+            if (offer.getCargoType() instanceof io.github.some_example_name.Offer.Paper) {
+                paperCount++;
+            } else if (offer.getCargoType() instanceof io.github.some_example_name.Offer.Steel) {
+                steelCount++;
+            }
+        }
+        
+        assertEquals(2, paperCount, "Hiba: A kód alapján 2 papír keresletnek (Paper) kell lennie!");
+        assertEquals(1, steelCount, "Hiba: A kód alapján 1 acél keresletnek (Steel) kell lennie!");
+        
+        for (io.github.some_example_name.Offer.Offer offer : demands) {
+            assertNull(offer.getTo(), "Hiba: Egy demand offer célállomásának (to) null-nak kell lennie!");
+            assertEquals(city, offer.getFrom(), "Hiba: A forrásnak (from) magának a városnak kell lennie!");
+        }
+    }
+    // endregion
+
     // region DIRECTION.JAVA TESZTEK
     @Test
     public void testClockwiseRotation() {
