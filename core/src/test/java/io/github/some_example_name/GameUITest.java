@@ -1127,7 +1127,8 @@ public class GameUITest {
     public void testGame2StateManagement() {
         Graphics originalGraphics = Gdx.graphics;
         
-        try (MockedConstruction<OrthographicCamera> mockCam = Mockito.mockConstruction(OrthographicCamera.class, (mock, context) -> {
+        try (
+            MockedConstruction<OrthographicCamera> mockCam = Mockito.mockConstruction(OrthographicCamera.class, (mock, context) -> {
                 try {
                     Field posField = Camera.class.getDeclaredField("position");
                     posField.setAccessible(true);
@@ -1135,11 +1136,12 @@ public class GameUITest {
                 } catch (Exception e) {}
             });
             MockedConstruction<Texture> mockedTex = Mockito.mockConstruction(Texture.class);
-            MockedConstruction<BitmapFont> mockedFont = Mockito.mockConstruction(BitmapFont.class, (mock, context) -> {
-                BitmapFontData mockData = Mockito.mock(BitmapFontData.class);
-                Mockito.when(mock.getData()).thenReturn(mockData);
-            })) {
-             
+            MockedConstruction<Hud> mockHud = Mockito.mockConstruction(Hud.class, (mock, context) -> {
+                Stage mockStage = mock(Stage.class);
+                when(mock.getStage()).thenReturn(mockStage);
+            });
+            MockedConstruction<GarageScreen> mockGarage = Mockito.mockConstruction(GarageScreen.class)
+        ) {
             Gdx.graphics = mock(Graphics.class);
             when(Gdx.graphics.getWidth()).thenReturn(1280);
             when(Gdx.graphics.getHeight()).thenReturn(720);
@@ -1157,9 +1159,9 @@ public class GameUITest {
             requestMenuMethod.invoke(game2);
 
             assertTrue(game2.consumeMainMenuRequest(), "Hiba: A kérés után a consume-nak true-t kell adnia!");
-            assertFalse(game2.consumeMainMenuRequest(), "Hiba: A második consume-nak már false-nak kell lennie (mert az első törli a kérést)!");
+            assertFalse(game2.consumeMainMenuRequest(), "Hiba: A második consume-nak már false-nak kell lennie!");
 
-            // Pause / Resume (Szüneteltetés és Folytatás) tesztelése
+            // Pause / Resume tesztelése
             Method pauseMethod = Game2.class.getDeclaredMethod("pauseGame");
             pauseMethod.setAccessible(true);
             pauseMethod.invoke(game2);
@@ -1186,7 +1188,8 @@ public class GameUITest {
         Graphics originalGraphics = Gdx.graphics;
         Files originalFiles = Gdx.files;
         
-        try (MockedConstruction<OrthographicCamera> mockCam = Mockito.mockConstruction(OrthographicCamera.class, (mock, context) -> {
+        try (
+            MockedConstruction<OrthographicCamera> mockCam = Mockito.mockConstruction(OrthographicCamera.class, (mock, context) -> {
                 try {
                     Field posField = Camera.class.getDeclaredField("position");
                     posField.setAccessible(true);
@@ -1194,11 +1197,12 @@ public class GameUITest {
                 } catch (Exception e) {}
             });
             MockedConstruction<Texture> mockedTex = Mockito.mockConstruction(Texture.class);
-            MockedConstruction<BitmapFont> mockedFont = Mockito.mockConstruction(BitmapFont.class, (mock, context) -> {
-                BitmapFontData mockData = Mockito.mock(BitmapFontData.class);
-                Mockito.when(mock.getData()).thenReturn(mockData);
-            })) {
-            
+            MockedConstruction<Hud> mockHud = Mockito.mockConstruction(Hud.class, (mock, context) -> {
+                Stage mockStage = mock(Stage.class);
+                when(mock.getStage()).thenReturn(mockStage);
+            });
+            MockedConstruction<GarageScreen> mockGarage = Mockito.mockConstruction(GarageScreen.class)
+        ) {
             Gdx.graphics = mock(Graphics.class);
             when(Gdx.graphics.getWidth()).thenReturn(1280);
             when(Gdx.graphics.getHeight()).thenReturn(720);
@@ -1243,7 +1247,8 @@ public class GameUITest {
     public void testGame2LoadFromSaveLogic() {
         Graphics originalGraphics = Gdx.graphics;
         
-        try (MockedConstruction<OrthographicCamera> mockCam = Mockito.mockConstruction(OrthographicCamera.class, (mock, context) -> {
+        try (
+            MockedConstruction<OrthographicCamera> mockCam = Mockito.mockConstruction(OrthographicCamera.class, (mock, context) -> {
                 try {
                     Field posField = Camera.class.getDeclaredField("position");
                     posField.setAccessible(true);
@@ -1251,11 +1256,12 @@ public class GameUITest {
                 } catch (Exception e) {}
             });
             MockedConstruction<Texture> mockedTex = Mockito.mockConstruction(Texture.class);
-            MockedConstruction<BitmapFont> mockedFont = Mockito.mockConstruction(BitmapFont.class, (mock, context) -> {
-                BitmapFontData mockData = Mockito.mock(BitmapFontData.class);
-                Mockito.when(mock.getData()).thenReturn(mockData);
-            })) {
-            
+            MockedConstruction<Hud> mockHud = Mockito.mockConstruction(Hud.class, (mock, context) -> {
+                Stage mockStage = mock(Stage.class);
+                when(mock.getStage()).thenReturn(mockStage);
+            });
+            MockedConstruction<GarageScreen> mockGarage = Mockito.mockConstruction(GarageScreen.class)
+        ) {
             Gdx.graphics = mock(Graphics.class);
             when(Gdx.graphics.getWidth()).thenReturn(1280);
             when(Gdx.graphics.getHeight()).thenReturn(720);
