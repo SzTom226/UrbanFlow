@@ -1511,6 +1511,217 @@ public class GameUITest {
     }
     // endregion
 
+    // region FACTORY SCREEN TESZTEK
+    @Test
+    public void testFactoryScreenEmptyStateAndClose() {
+        Player mockPlayer = mock(Player.class);
+        Factory mockFactory = mock(Factory.class);
+        Map mockMap = mock(Map.class);
+        Runnable mockClose = mock(Runnable.class);
+
+        // Szimuláljuk, hogy a térképen nincsenek városok (vagy nincsenek igények)
+        when(mockMap.getCities()).thenReturn(new ArrayList<>());
+        when(mockFactory.getX()).thenReturn(10);
+        when(mockFactory.getY()).thenReturn(15);
+
+        Skin skin = createMockSkin();
+        FactoryScreen factoryScreen = new FactoryScreen(skin, mockPlayer, mockFactory, mockMap, mockClose);
+        factoryScreen.show();
+
+        assertNotNull(findLabelByText(factoryScreen, "Jelenleg nincs elérhető városi igény."), "Hiba: Nem jelent meg az üres állapot üzenete!");
+
+        Input originalInput = Gdx.input;
+        try {
+            Gdx.input = mock(Input.class);
+            when(Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)).thenReturn(true);
+            
+            factoryScreen.update();
+
+            verify(mockClose, times(1)).run();
+            assertFalse(factoryScreen.isVisible(), "Hiba: A képernyő nem tűnt el az ESC megnyomása után!");
+        } finally {
+            Gdx.input = originalInput;
+        }
+    }
+
+    @Test
+    public void testFactoryScreenOfferSelectionAndNavigation() {
+        Player mockPlayer = mock(Player.class);
+        Factory mockFactory = mock(Factory.class);
+        Map mockMap = mock(Map.class);
+        City mockCity = mock(City.class);
+
+        when(mockCity.getCityName()).thenReturn("Teszt Város");
+
+        Offer mockOffer = mock(Offer.class, Mockito.RETURNS_DEEP_STUBS);
+        when(mockOffer.getState()).thenReturn(OfferState.UNDELIVERED);
+        when(mockOffer.getReward()).thenReturn(500);
+        when(mockOffer.getTo()).thenReturn(mockCity);
+
+        ArrayList<Offer> demands = new ArrayList<>();
+        demands.add(mockOffer);
+        when(mockCity.getDemandOffers()).thenReturn(demands);
+        
+        ArrayList<City> cities = new ArrayList<>();
+        cities.add(mockCity);
+        when(mockMap.getCities()).thenReturn(cities);
+
+        Skin skin = createMockSkin();
+        FactoryScreen factoryScreen = new FactoryScreen(skin, mockPlayer, mockFactory, mockMap, mock(Runnable.class));
+        factoryScreen.show();
+
+        try {
+            Field stageField = factoryScreen.getClass().getDeclaredField("stage");
+            stageField.setAccessible(true);
+            Stage stage = (Stage) stageField.get(factoryScreen);
+
+            List<TextButton> selectBtns = findAllButtonsByText(stage.getRoot(), "Kiválaszt");
+            assertFalse(selectBtns.isEmpty(), "Hiba: Nem jelent meg a Kiválaszt gomb!");
+            simulateClick(selectBtns.get(0));
+
+            TextButton backBtn = findButtonByText(factoryScreen, "Vissza");
+            assertNotNull(backBtn, "Hiba: Nem jelent meg a Vissza gomb az igény kiválasztása után!");
+            simulateClick(backBtn);
+
+            selectBtns = findAllButtonsByText(stage.getRoot(), "Kiválaszt");
+            assertFalse(selectBtns.isEmpty(), "Hiba: Visszalépés után nem jelentek meg újra az igények!");
+        } catch (Exception e) {
+            fail("Reflection hiba a FactoryScreen navigációs tesztben: " + e.getMessage());
+        }
+    }
+
+    @Test
+    public void testFactoryScreenVehicleAssignmentAndRouting() {
+        Player mockPlayer = mock(Player.class);
+        Factory mockFactory = mock(Factory.class);
+        Map mockMap = mock(Map.class);
+        City mockCity = mock(City.class);
+
+        when(mockCity.getCityName()).thenReturn("Teszt Város");
+
+        Offer mockOffer = mock(Offer.class, Mockito.RETURNS_DEEP_STUBS);
+        when(mockOffer.getState()).thenReturn(OfferState.UNDELIVERED);
+        when(mockOffer.getTo()).thenReturn(mockCity);
+        
+        ArrayList<Offer> demands = new ArrayList<>();
+        demands.add(mockOffer);
+        when(mockCity.getDemandOffers()).thenReturn(demands);
+        
+        ArrayList<City> cities = new ArrayList<>();
+        cities.add(mockCity);
+        when(mockMap.getCities()).thenReturn(cities);
+
+        ArrayList<Vector2> validRoute = new ArrayList<>();
+        validRoute.add(new Vector2(5, 5));
+        when(mockMap.buildPathBetween(any(), any())).thenReturn(validRoute);
+
+        io.github.some_example_name.VehicleType.Truck mockTruck = mock(io.github.some_example_name.VehicleType.Truck.class);
+        when(mockTruck.getName()).thenReturn("Teszt Kamion");
+        when(mockTruck.getFulfillment()).thenReturn(100);
+        when(mockTruck.hasAssignment()).thenReturn(false);
+        when(mockTruck.getCategory()).thenAnswer(inv -> mockOffer.getCargoType().getRequiredVehicleCategory());
+
+        ArrayList<Vehicle> fleet = new ArrayList<>();
+        fleet.add(mockTruck);
+        when(mockPlayer.getMyVehicles()).thenReturn(fleet);
+
+        Skin skin = createMockSkin();
+        FactoryScreen factoryScreen = new FactoryScreen(skin, mockPlayer, mockFactory, mockMap, mock(Runnable.class));
+        factoryScreen.show();
+
+        try {
+            Field stageField = factoryScreen.getClass().getDeclaredField("stage");
+            stageField.setAccessible(true);
+            Stage stage = (Stage) stageField.get(factoryScreen);
+
+            simulateClick(findAllButtonsByText(stage.getRoot(), "Kiválaszt").get(0));
+
+            List<TextButton> sendBtns = findAllButtonsByText(stage.getRoot(), "Küldés");
+            assertFalse(sendBtns.isEmpty(), "Hiba: Nem jelent meg a Küldés gomb!");
+            simulateClick(sendBtns.get(0));
+
+            verify(mockMap, times(1)).buildPathBetween(mockFactory, mockCity);
+            verify(mockTruck, times(1)).assignOffer(eq(mockOffer), eq(validRoute));
+
+        } catch (Exception e) {
+            fail("Reflection hiba a FactoryScreen hozzárendelési tesztben: " + e.getMessage());
+        }
+    }
+
+    @Test
+    public void testFactoryScreenNegativeCases() {
+        Player mockPlayer = mock(Player.class);
+        Factory mockFactory = mock(Factory.class);
+        Map mockMap = mock(Map.class);
+        City mockCity = mock(City.class);
+
+        when(mockCity.getCityName()).thenReturn("Teszt Város");
+
+        Offer mockValidOffer = mock(Offer.class, Mockito.RETURNS_DEEP_STUBS);
+        when(mockValidOffer.getState()).thenReturn(OfferState.UNDELIVERED);
+        when(mockValidOffer.getTo()).thenReturn(mockCity);
+
+        ArrayList<Offer> demands = new ArrayList<>();
+        demands.add(mockValidOffer);
+        when(mockCity.getDemandOffers()).thenReturn(demands);
+        
+        ArrayList<City> cities = new ArrayList<>();
+        cities.add(mockCity);
+        when(mockMap.getCities()).thenReturn(cities);
+        
+        when(mockPlayer.getMyVehicles()).thenReturn(new ArrayList<>());
+
+        Skin skin = createMockSkin();
+        FactoryScreen factoryScreen = new FactoryScreen(skin, mockPlayer, mockFactory, mockMap, mock(Runnable.class));
+        factoryScreen.show();
+
+        try {
+            Field stageField = factoryScreen.getClass().getDeclaredField("stage");
+            stageField.setAccessible(true);
+            Stage stage = (Stage) stageField.get(factoryScreen);
+
+            List<TextButton> selectBtns = findAllButtonsByText(stage.getRoot(), "Kiválaszt");
+            simulateClick(selectBtns.get(0)); 
+
+            assertNotNull(findLabelByText(factoryScreen, "Nincs megfelelő teherautód."), "Hiba: Nem jelent meg a hiányzó flotta üzenet!");
+
+            io.github.some_example_name.VehicleType.Truck brokenTruck = mock(io.github.some_example_name.VehicleType.Truck.class);
+            when(brokenTruck.getFulfillment()).thenReturn(30);
+            when(brokenTruck.getCategory()).thenAnswer(inv -> mockValidOffer.getCargoType().getRequiredVehicleCategory());
+
+            io.github.some_example_name.VehicleType.Truck busyTruck = mock(io.github.some_example_name.VehicleType.Truck.class);
+            when(busyTruck.getFulfillment()).thenReturn(100);
+            when(busyTruck.hasAssignment()).thenReturn(true);
+            when(busyTruck.getCategory()).thenAnswer(inv -> mockValidOffer.getCargoType().getRequiredVehicleCategory());
+
+            io.github.some_example_name.VehicleType.Truck perfectTruck = mock(io.github.some_example_name.VehicleType.Truck.class);
+            when(perfectTruck.getFulfillment()).thenReturn(100);
+            when(perfectTruck.hasAssignment()).thenReturn(false);
+            when(perfectTruck.getCategory()).thenAnswer(inv -> mockValidOffer.getCargoType().getRequiredVehicleCategory());
+
+            ArrayList<Vehicle> fleet = new ArrayList<>();
+            fleet.add(brokenTruck);
+            fleet.add(busyTruck);
+            fleet.add(perfectTruck);
+            when(mockPlayer.getMyVehicles()).thenReturn(fleet);
+
+            factoryScreen.refreshUI();
+
+            List<TextButton> sendBtns = findAllButtonsByText(stage.getRoot(), "Küldés");
+            assertEquals(3, sendBtns.size());
+            assertTrue(sendBtns.get(0).isDisabled(), "Hiba: A sérült kamion gombja nincs letiltva!");
+            assertTrue(sendBtns.get(1).isDisabled(), "Hiba: A dolgozó kamion gombja nincs letiltva!");
+
+            when(mockMap.buildPathBetween(any(), any())).thenReturn(new ArrayList<>());
+            simulateClick(sendBtns.get(2));
+            verify(perfectTruck, never()).assignOffer(any(), any());
+
+        } catch (Exception e) {
+            fail("Reflection hiba a FactoryScreen negatív tesztben: " + e.getMessage());
+        }
+    }
+    // endregion
+
     // region SEGÉDFÜGGVÉNYEK
 
     /**
