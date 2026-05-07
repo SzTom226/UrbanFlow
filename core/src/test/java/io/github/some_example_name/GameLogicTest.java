@@ -331,6 +331,18 @@ public class GameLogicTest {
     }
     // endregion
 
+    // region GRASS.JAVA TESZTEK
+    @Test
+    public void testGrassProperties() {
+        Texture mockTexture = Mockito.mock(Texture.class);
+        
+        Grass grass = new Grass(0, 0, true, Direction.NORTH, mockTexture);
+        
+        assertEquals("Grass", grass.getTypeName(), "Hiba: A típusnév nem 'Grass'!");
+        assertEquals(0, grass.getCost(), "Hiba: A fű építési költségének 0-nak kell lennie!");
+    }
+    // endregion
+
     // region PLACEMENTMANAGER.JAVA TESZTEK
     private static final String[] MODES = { "ROAD", "STOP", "GARAGE", "BRIDGE1", "BRIDGE2", "BRIDGE3" };
     private static final int MAX_HISTORY = 3;
