@@ -204,6 +204,38 @@ public class GameLogicTest {
     }
     // endregion
 
+    // region FARM.JAVA TESZTEK
+    @Test
+    public void testFarmProperties() {
+        Texture mockTexture = Mockito.mock(Texture.class);
+        
+        Farm farm = new Farm(10, 10, true, Direction.NORTH, mockTexture);
+        
+        assertEquals("Farm", farm.getTypeName(), "Hiba: A típusnév nem 'Farm'!");
+        assertEquals(0, farm.getCost(), "Hiba: A farm építési költségének 0-nak kell lennie!");
+    }
+
+    @Test
+    public void testFarmOffersGeneration() {
+        Texture mockTexture = Mockito.mock(Texture.class);
+        Farm farm = new Farm(3, 4, true, Direction.SOUTH, mockTexture);
+        
+        // Lekérjük a generált KÍNÁLATI ajánlatokat
+        java.util.ArrayList<io.github.some_example_name.Offer.Offer> offers = farm.getAvailableOffers();
+        
+        assertNotNull(offers, "Hiba: Az ajánlatok listája null!");
+        assertEquals(4, offers.size(), "Hiba: Induláskor pontosan 4 ajánlatnak kell lennie a farmon!");
+        
+        for (io.github.some_example_name.Offer.Offer offer : offers) {
+            // Minden rakománynak Produce (termény) típusúnak kell lennie
+            assertTrue(offer.getCargoType() instanceof io.github.some_example_name.Offer.Produce, "Hiba: Egy farm ajánlatának Produce típusúnak kell lennie!");
+            
+            assertEquals(farm, offer.getFrom(), "Hiba: Egy farmos ajánlat forrásának (from) magának a farmnak kell lennie!");
+            assertNull(offer.getTo(), "Hiba: A célállomásnak (to) null-nak kell lennie, amíg nem rendelnek hozzá várost!");
+        }
+    }
+    // endregion
+
     // region GAMESTATESAVE.JAVA TESZTEK
     @Test
     public void testJsonSerializationAndDeserialization() {
