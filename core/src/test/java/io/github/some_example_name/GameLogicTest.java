@@ -221,7 +221,7 @@ public class GameLogicTest {
         Farm farm = new Farm(3, 4, true, Direction.SOUTH, mockTexture);
         
         // Lekérjük a generált KÍNÁLATI ajánlatokat
-        java.util.ArrayList<io.github.some_example_name.Offer.Offer> offers = farm.getAvailableOffers();
+        ArrayList<io.github.some_example_name.Offer.Offer> offers = farm.getAvailableOffers();
         
         assertNotNull(offers, "Hiba: Az ajánlatok listája null!");
         assertEquals(4, offers.size(), "Hiba: Induláskor pontosan 4 ajánlatnak kell lennie a farmon!");
@@ -232,6 +232,38 @@ public class GameLogicTest {
             
             assertEquals(farm, offer.getFrom(), "Hiba: Egy farmos ajánlat forrásának (from) magának a farmnak kell lennie!");
             assertNull(offer.getTo(), "Hiba: A célállomásnak (to) null-nak kell lennie, amíg nem rendelnek hozzá várost!");
+        }
+    }
+    // endregion
+
+    // region FOREST.JAVA TESZTEK
+    @Test
+    public void testForestPropertiesAndInitialState() {
+        try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
+            Forest forest = new Forest(0, 0, true, 2, Direction.NORTH);
+            
+            assertEquals("Forest", forest.getTypeName(), "Hiba: A típusnév nem 'Forest'!");
+            assertEquals(0, forest.getCost(), "Hiba: A Forest építési költségének 0-nak kell lennie!");
+            assertEquals(2, forest.getNumberOfTrees(), "Hiba: Az induló fák száma nem megfelelő!");
+        }
+    }
+
+    @Test
+    public void testForestGrowLogic() {
+        try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
+            // Indítunk egy erdőt 1 fával
+            Forest forest = new Forest(0, 0, true, 1, Direction.NORTH);
+            
+            assertEquals(1, forest.getNumberOfTrees(), "Hiba: Az erdőnek 1 fával kellett volna indulnia!");
+            
+            // Mivel a növekedés esélye 50% (rnd.nextFloat() < 0.5f) és a maximum 4 fa,
+            // ha 50-szer meghívjuk a grow() metódust, statisztikailag szinte garantált, hogy eléri a maximumot.
+            for (int i = 0; i < 50; i++) {
+                forest.grow();
+                assertTrue(forest.getNumberOfTrees() <= 4, "Hiba: A fák száma meghaladta a maximális 4-et!");
+            }
+            
+            assertEquals(4, forest.getNumberOfTrees(), "Hiba: 50 növekedési fázis után el kellett volna érnie a 4 fát!");
         }
     }
     // endregion
