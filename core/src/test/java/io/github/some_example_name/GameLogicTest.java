@@ -153,6 +153,14 @@ public class GameLogicTest {
         dir = dir.rotateClockwise();
         assertEquals(Direction.NORTH, dir, "Hiba: Nyugatról egy teljes kör után újra Északra kell mutatnia!");
     }
+
+    @Test
+    public void testToRotation() {
+        assertEquals(0f, Direction.NORTH.toRotation(), 0.001f, "Hiba: Észak (NORTH) forgatási szögének 0 foknak kell lennie!");
+        assertEquals(90f, Direction.EAST.toRotation(), 0.001f, "Hiba: Kelet (EAST) forgatási szögének 90 foknak kell lennie!");
+        assertEquals(180f, Direction.SOUTH.toRotation(), 0.001f, "Hiba: Dél (SOUTH) forgatási szögének 180 foknak kell lennie!");
+        assertEquals(270f, Direction.WEST.toRotation(), 0.001f, "Hiba: Nyugat (WEST) forgatási szögének 270 foknak kell lennie!");
+    }
     // endregion
 
     // region GAMESTATESAVE.JAVA TESZTEK
