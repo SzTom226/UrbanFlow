@@ -48,6 +48,8 @@ import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.Graphics;
 import com.badlogic.gdx.Input;
+import com.badlogic.gdx.*;
+import com.badlogic.gdx.audio.*;
 import java.util.Arrays;
 import java.util.ArrayList;
 import java.lang.reflect.Field;
@@ -1923,6 +1925,152 @@ public class GameUITest {
 
         } catch (Exception e) {
             fail("Reflection hiba a FactoryScreen negatív tesztben: " + e.getMessage());
+        }
+    }
+    // endregion
+
+    // region MAIN.JAVA TESZTEK
+    @Test
+    public void testMainCreateAndWindowedMode() {
+        Application originalApp = Gdx.app;
+        Audio originalAudio = Gdx.audio;
+        Files originalFiles = Gdx.files;
+        Graphics originalGraphics = Gdx.graphics;
+
+        try (
+            MockedConstruction<SpriteBatch> mockBatch = Mockito.mockConstruction(SpriteBatch.class);
+            MockedConstruction<ShapeRenderer> mockShape = Mockito.mockConstruction(ShapeRenderer.class);
+            MockedConstruction<MainMenuScreen> mockMenu = Mockito.mockConstruction(MainMenuScreen.class)
+        ) {
+            Gdx.app = mock(Application.class);
+            Gdx.audio = mock(Audio.class);
+            Gdx.files = mock(Files.class);
+            Gdx.graphics = mock(Graphics.class);
+
+            // Beállítások mockolása
+            Preferences mockPrefs = mock(Preferences.class);
+            when(Gdx.app.getPreferences("UrbanFlowSettings")).thenReturn(mockPrefs);
+            when(mockPrefs.getFloat("music_volume", 100f)).thenReturn(50f);
+            when(mockPrefs.getFloat("max_fps", 60f)).thenReturn(144f);
+            when(mockPrefs.getBoolean("fullscreen", false)).thenReturn(false);
+
+            // Audio mockolása
+            FileHandle mockMusicFile = mock(FileHandle.class);
+            Music mockMusic = mock(Music.class);
+            when(Gdx.files.internal("background_music.mp3")).thenReturn(mockMusicFile);
+            when(Gdx.audio.newMusic(mockMusicFile)).thenReturn(mockMusic);
+
+            Main main = new Main();
+            main.create();
+
+            // Zene ellenőrzése
+            verify(mockMusic, times(1)).setLooping(true);
+            verify(mockMusic, times(1)).setVolume(0.5f);
+            verify(mockMusic, times(1)).play();
+
+            // Grafikai beállítások ellenőrzése
+            verify(Gdx.graphics, times(1)).setForegroundFPS(144);
+            verify(Gdx.graphics, times(1)).setWindowedMode(1280, 720);
+            verify(Gdx.graphics, never()).setFullscreenMode(any());
+
+            // Screen beállítás ellenőrzése
+            assertNotNull(main.getScreen(), "Hiba: A create() nem állította be a kezdőképernyőt!");
+
+        } finally {
+            Gdx.app = originalApp;
+            Gdx.audio = originalAudio;
+            Gdx.files = originalFiles;
+            Gdx.graphics = originalGraphics;
+        }
+    }
+
+    @Test
+    public void testMainCreateFullscreenMode() {
+        Application originalApp = Gdx.app;
+        Audio originalAudio = Gdx.audio;
+        Files originalFiles = Gdx.files;
+        Graphics originalGraphics = Gdx.graphics;
+
+        try (
+            MockedConstruction<SpriteBatch> mockBatch = Mockito.mockConstruction(SpriteBatch.class);
+            MockedConstruction<ShapeRenderer> mockShape = Mockito.mockConstruction(ShapeRenderer.class);
+            MockedConstruction<MainMenuScreen> mockMenu = Mockito.mockConstruction(MainMenuScreen.class)
+        ) {
+            Gdx.app = mock(Application.class);
+            Gdx.audio = mock(Audio.class);
+            Gdx.files = mock(Files.class);
+            Gdx.graphics = mock(Graphics.class);
+
+            Preferences mockPrefs = mock(Preferences.class);
+            when(Gdx.app.getPreferences("UrbanFlowSettings")).thenReturn(mockPrefs);
+            when(mockPrefs.getBoolean("fullscreen", false)).thenReturn(true);
+
+            Graphics.DisplayMode mockMode = mock(Graphics.DisplayMode.class);
+            when(Gdx.graphics.getDisplayMode()).thenReturn(mockMode);
+
+            Music mockMusic = mock(Music.class);
+            when(Gdx.audio.newMusic(any())).thenReturn(mockMusic);
+
+            Main main = new Main();
+            main.create();
+
+            verify(Gdx.graphics, times(1)).setFullscreenMode(mockMode);
+            verify(Gdx.graphics, never()).setWindowedMode(anyInt(), anyInt());
+
+        } finally {
+            Gdx.app = originalApp;
+            Gdx.audio = originalAudio;
+            Gdx.files = originalFiles;
+            Gdx.graphics = originalGraphics;
+        }
+    }
+
+    @Test
+    public void testMainSetMusicVolumeAndDispose() {
+        Application originalApp = Gdx.app;
+        Audio originalAudio = Gdx.audio;
+        Files originalFiles = Gdx.files;
+        Graphics originalGraphics = Gdx.graphics;
+
+        try (
+            MockedConstruction<SpriteBatch> mockBatch = Mockito.mockConstruction(SpriteBatch.class);
+            MockedConstruction<ShapeRenderer> mockShape = Mockito.mockConstruction(ShapeRenderer.class);
+            MockedConstruction<MainMenuScreen> mockMenu = Mockito.mockConstruction(MainMenuScreen.class)
+        ) {
+            Gdx.app = mock(Application.class);
+            Gdx.audio = mock(Audio.class);
+            Gdx.files = mock(Files.class);
+            Gdx.graphics = mock(Graphics.class);
+            
+            Preferences mockPrefs = mock(Preferences.class);
+            when(Gdx.app.getPreferences(anyString())).thenReturn(mockPrefs);
+
+            Music mockMusic = mock(Music.class);
+            when(Gdx.audio.newMusic(any())).thenReturn(mockMusic);
+
+            Main main = new Main();
+            main.create();
+
+            // Zene módosítása menet közben
+            main.setMusicVolume(0.8f);
+            verify(mockMusic, times(1)).setVolume(0.8f);
+
+            // Dispose tesztelése
+            main.dispose();
+            
+            assertEquals(1, mockBatch.constructed().size());
+            verify(mockBatch.constructed().get(0), times(1)).dispose();
+            
+            assertEquals(1, mockShape.constructed().size());
+            verify(mockShape.constructed().get(0), times(1)).dispose();
+            
+            verify(mockMusic, times(1)).dispose();
+
+        } finally {
+            Gdx.app = originalApp;
+            Gdx.audio = originalAudio;
+            Gdx.files = originalFiles;
+            Gdx.graphics = originalGraphics;
         }
     }
     // endregion
