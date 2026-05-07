@@ -163,6 +163,47 @@ public class GameLogicTest {
     }
     // endregion
 
+    // region FACTORY.JAVA TESZTEK
+    @Test
+    public void testFactoryProperties() {
+        Texture mockTexture = Mockito.mock(Texture.class);
+        
+        Factory factory = new Factory(5, 5, true, Direction.EAST, mockTexture);
+        
+        assertEquals("Factory", factory.getTypeName(), "Hiba: A típusnév nem 'Factory'!");
+        assertEquals(0, factory.getCost(), "Hiba: A gyár építési költségének 0-nak kell lennie!");
+    }
+
+    @Test
+    public void testFactoryOffersGeneration() {
+        Texture mockTexture = Mockito.mock(Texture.class);
+        Factory factory = new Factory(2, 2, true, Direction.WEST, mockTexture);
+        
+        // Lekérjük a generált KÍNÁLATI ajánlatokat
+        java.util.ArrayList<io.github.some_example_name.Offer.Offer> offers = factory.getAvailableOffers();
+        
+        assertNotNull(offers, "Hiba: Az ajánlatok listája null!");
+        assertEquals(3, offers.size(), "Hiba: Induláskor pontosan 3 ajánlatnak kell lennie a gyárban!");
+        
+        int paperCount = 0;
+        int steelCount = 0;
+        for (io.github.some_example_name.Offer.Offer offer : offers) {
+            if (offer.getCargoType() instanceof io.github.some_example_name.Offer.Paper) {
+                paperCount++;
+            } else if (offer.getCargoType() instanceof io.github.some_example_name.Offer.Steel) {
+                steelCount++;
+            }
+            
+            // Mivel ez egy Gyár, ő a feladó (from) és a cél (to) null
+            assertEquals(factory, offer.getFrom(), "Hiba: Egy gyári ajánlat forrásának (from) magának a gyárnak kell lennie!");
+            assertNull(offer.getTo(), "Hiba: A célállomásnak (to) null-nak kell lennie, amíg nem rendelnek hozzá várost!");
+        }
+        
+        assertEquals(2, paperCount, "Hiba: A kód alapján 2 papír (Paper) ajánlatnak kell lennie!");
+        assertEquals(1, steelCount, "Hiba: A kód alapján 1 acél (Steel) ajánlatnak kell lennie!");
+    }
+    // endregion
+
     // region GAMESTATESAVE.JAVA TESZTEK
     @Test
     public void testJsonSerializationAndDeserialization() {
