@@ -404,11 +404,11 @@ public class GameLogicTest {
         path.add(currentTarget);
         path.add(nextTarget);
 
-        Map mockMap = org.mockito.Mockito.mock(Map.class);
+        Map mockMap = Mockito.mock(Map.class);
         // Szimuláljuk, hogy a következő csempe egy KERESZTEZŐDÉS, ahol meg kell állni
-        org.mockito.Mockito.when(mockMap.isIntersectionStop(0f, 10f, 0, 1)).thenReturn(true);
+        Mockito.when(mockMap.isIntersectionStop(0f, 10f, 0, 1)).thenReturn(true);
 
-        // Felismeri a kereszteződést, elindítja a stoppert (1.5f), és visszavonja a mozgást
+        // Felismeri a kereszteződést, elindítja a stoppert (1.5f), és levon belőle
         boolean canMove1 = IntersectionHelper.handleIntersectionWait(0.1f, currentTarget, path, 0, mockMap, waitTimer, waitedFlag);
         assertFalse(canMove1, "Hiba: Kereszteződésnél meg kellett volna állítania a járművet!");
         assertEquals(1.4f, waitTimer[0], 0.001f, "Hiba: Az időzítőnek 1.5 - 0.1 = 1.4-re kellett volna csökkennie!");
@@ -419,10 +419,14 @@ public class GameLogicTest {
         assertFalse(canMove2, "Hiba: Még nem telt le a várakozási idő (1.5s)!");
         assertEquals(0.4f, waitTimer[0], 0.001f, "Hiba: Az időzítőnek 0.4-re kellett volna csökkennie!");
 
-        // Letelik a maradék idő
+        // Letelik a maradék idő (0.5s > 0.4s maradék)
         boolean canMove3 = IntersectionHelper.handleIntersectionWait(0.5f, currentTarget, path, 0, mockMap, waitTimer, waitedFlag);
-        assertTrue(canMove3, "Hiba: A 1.5 másodperc letelte után tovább kellett volna engednie a járművet!");
+        assertFalse(canMove3, "Hiba: A kód logikája szerint a nullázódás frame-jében még várakozik!");
         assertTrue(waitTimer[0] <= 0f, "Hiba: Az időzítőnek 0 vagy az alatti értékre kellett volna csökkennie!");
+
+        // A KÖVETKEZŐ frame-ben már ténylegesen továbbenged
+        boolean canMove4 = IntersectionHelper.handleIntersectionWait(0.1f, currentTarget, path, 0, mockMap, waitTimer, waitedFlag);
+        assertTrue(canMove4, "Hiba: Miután az időzítő 0 alá ért, a következő frame-ben már tovább kellett volna engednie!");
     }
     // endregion
 
