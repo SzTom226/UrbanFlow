@@ -1,5 +1,6 @@
 package io.github.some_example_name;
 
+import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedConstruction;
 import org.mockito.Mockito;
@@ -934,6 +935,36 @@ public class GameLogicTest {
         
         player.getWallet().addIncome(200);
         assertEquals(800, player.getMoney(), "Hiba: 600 + 200 esetén pontosan 800-nak kell lennie a számlán!");
+    }
+
+    @Test
+    public void testWalletOverspending() {
+        Player player = new Player(0, 0, "Csóró", null, 500);
+        
+        // Megpróbálunk többet költeni (600), mint amennyi van (500)
+        player.getWallet().spendMoney(600);
+        
+        // A pénznek érintetlennek kell maradnia, nem mehet mínuszba!
+        assertEquals(500, player.getMoney(), "Hiba: A rendszer levonta a pénzt, pedig nem volt belőle elég a tranzakcióhoz!");
+    }
+
+    @Test
+    public void testPlayerVehicleManagement() {
+        Player player = new Player(0, 0, "Flotta Menedzser", null, 1000);
+        io.github.some_example_name.VehicleType.Vehicle mockVehicle = Mockito.mock(io.github.some_example_name.VehicleType.Vehicle.class);
+        
+        player.addVehicle(mockVehicle);
+        assertEquals(1, player.getMyVehicles().size(), "Hiba: A jármű nem adódott hozzá a listához!");
+        assertTrue(player.getMyVehicles().contains(mockVehicle), "Hiba: A lista nem a megfelelő járművet tartalmazza!");
+        
+        player.removeVehicle(mockVehicle);
+        assertTrue(player.getMyVehicles().isEmpty(), "Hiba: A jármű nem törlődött a listából!");
+
+        Mockito.verify(mockVehicle, Mockito.times(1)).dispose();
+        
+        Assertions.assertDoesNotThrow(() -> {
+            player.removeVehicle(null);
+        }, "Hiba: Null jármű eltávolításakor kivételt dobott a program!");
     }
     // endregion
 
