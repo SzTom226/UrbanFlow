@@ -229,6 +229,8 @@ public class GameLogicTest {
 
             io.github.some_example_name.Offer.Offer mockOffer = Mockito.mock(io.github.some_example_name.Offer.Offer.class);
             
+            Mockito.when(mockOffer.getState()).thenReturn(io.github.some_example_name.OfferState.IN_PROGRESS);
+
             // Az ajánlat felvételi pontja (deliveryPath) messze van
             ArrayList<Vector2> deliveryPath = new ArrayList<>(Arrays.asList(new Vector2(150, 150)));
             
