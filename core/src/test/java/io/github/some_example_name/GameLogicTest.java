@@ -12,7 +12,9 @@ import io.github.some_example_name.VehicleType.Car;
 
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.*;
 import java.util.ArrayList;
 
 public class GameLogicTest {
@@ -763,6 +765,40 @@ public class GameLogicTest {
         assertTrue(hasSteel, "Hiba: Hiányzik az acél (Steel) rakomány az ajánlatok közül!");
         assertTrue(hasWood, "Hiba: Hiányzik a fa (Wood) rakomány az ajánlatok közül!");
         assertTrue(hasPaper, "Hiba: Hiányzik a papír (Paper) rakomány az ajánlatok közül!");
+    }
+    // endregion
+
+    // region MINIMAP.JAVA TESZTEK
+    @Test
+    public void testMinimapUpdateAndClickLogic() {
+        Graphics originalGraphics = Gdx.graphics;
+        try {
+            Gdx.graphics = Mockito.mock(Graphics.class);
+            Mockito.when(Gdx.graphics.getHeight()).thenReturn(800);
+
+            Minimap minimap = new Minimap();
+            
+            minimap.update(1000, 800);
+
+            // isClicked tesztek
+            assertTrue(minimap.isClicked(855, 475), "Hiba: A minimap közepére kattintva true-t kéne adnia!");
+            
+            // Kattintás a minimapon kívülre
+            assertFalse(minimap.isClicked(100, 100), "Hiba: A minimapon kívüli kattintást nem kéne érzékelnie!");
+
+            // getMapPositionFromClick tesztek
+            Vector2 posBL = minimap.getMapPositionFromClick(730, 600);
+            assertEquals(0f, posBL.x, 0.1f, "Hiba: A bal alsó sarok X koordinátája 0 kéne legyen!");
+            assertEquals(0f, posBL.y, 0.1f, "Hiba: A bal alsó sarok Y koordinátája 0 kéne legyen!");
+
+            // Kattintás a jobb felső sarkába
+            Vector2 posTR = minimap.getMapPositionFromClick(980, 350);
+            assertEquals(1200f, posTR.x, 0.1f, "Hiba: A jobb felső sarok X koordinátája 1200 kéne legyen!");
+            assertEquals(1200f, posTR.y, 0.1f, "Hiba: A jobb felső sarok Y koordinátája 1200 kéne legyen!");
+
+        } finally {
+            Gdx.graphics = originalGraphics;
+        }
     }
     // endregion
 
