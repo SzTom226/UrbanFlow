@@ -73,6 +73,36 @@ public class GameLogicTest {
     }
     // endregion
 
+    // region SPECIFIC CARGOTYPE TESZTEK (Iron, Wood, Passenger, stb.)
+    @Test
+    public void testSpecificCargoTypes() {
+        // Alapanyagok és utasok példányosítása (mennyiség, ár)
+        io.github.some_example_name.Offer.Iron iron = new io.github.some_example_name.Offer.Iron(10, 500);
+        io.github.some_example_name.Offer.Paper paper = new io.github.some_example_name.Offer.Paper(20, 300);
+        io.github.some_example_name.Offer.Produce produce = new io.github.some_example_name.Offer.Produce(30, 400);
+        io.github.some_example_name.Offer.Steel steel = new io.github.some_example_name.Offer.Steel(40, 800);
+        io.github.some_example_name.Offer.Wood wood = new io.github.some_example_name.Offer.Wood(50, 200);
+        
+        io.github.some_example_name.Offer.Passenger passenger = new io.github.some_example_name.Offer.Passenger(5, 1000);
+
+        // Kötelező járműkategóriák ellenőrzése
+        assertEquals(io.github.some_example_name.VehicleType.VehicleCategory.TRUCK, iron.getRequiredVehicleCategory(), "Hiba: A vas (Iron) szállítása teherautót (TRUCK) igényel!");
+        assertEquals(io.github.some_example_name.VehicleType.VehicleCategory.TRUCK, paper.getRequiredVehicleCategory(), "Hiba: A papír (Paper) szállítása teherautót (TRUCK) igényel!");
+        assertEquals(io.github.some_example_name.VehicleType.VehicleCategory.TRUCK, produce.getRequiredVehicleCategory(), "Hiba: A termény (Produce) szállítása teherautót (TRUCK) igényel!");
+        assertEquals(io.github.some_example_name.VehicleType.VehicleCategory.TRUCK, steel.getRequiredVehicleCategory(), "Hiba: Az acél (Steel) szállítása teherautót (TRUCK) igényel!");
+        assertEquals(io.github.some_example_name.VehicleType.VehicleCategory.TRUCK, wood.getRequiredVehicleCategory(), "Hiba: A fa (Wood) szállítása teherautót (TRUCK) igényel!");
+        
+        assertEquals(io.github.some_example_name.VehicleType.VehicleCategory.BUS, passenger.getRequiredVehicleCategory(), "Hiba: Az utasok (Passenger) szállítása buszt (BUS) igényel!");
+
+        // Értékek (quantity, price) megfelelő átadásának ellenőrzése az ősosztályok felé
+        assertEquals(10, iron.getQuantity(), "Hiba: A mennyiség nem adódott át megfelelően az ősosztálynak!");
+        assertEquals(500, iron.getPrice(), "Hiba: Az ár nem adódott át megfelelően az ősosztálynak!");
+        
+        assertEquals(5, passenger.getQuantity(), "Hiba: A mennyiség nem adódott át megfelelően az ősosztálynak!");
+        assertEquals(1000, passenger.getPrice(), "Hiba: Az ár nem adódott át megfelelően az ősosztálynak!");
+    }
+    // endregion
+
     // region BRIDGE.JAVA TESZTEK
     @Test
     public void testBridgeAbstractBehavior() {
