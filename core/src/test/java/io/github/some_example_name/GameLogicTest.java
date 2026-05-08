@@ -1,7 +1,6 @@
 package io.github.some_example_name;
 
 import org.junit.jupiter.api.*;
-import org.junit.jupiter.api.Test;
 import org.mockito.MockedConstruction;
 import org.mockito.Mockito;
 import static org.junit.jupiter.api.Assertions.*;
@@ -1005,6 +1004,40 @@ public class GameLogicTest {
         }
         
         assertEquals(4, daysPassed, "Hiba: 4x sebességen 10 valós másodperc alatt 4 játéknapnak kell eltelnie!");
+    }
+    // endregion
+
+    // region ROAD.JAVA TESZTEK
+    @Test
+    public void testRoadProperties() {
+        try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
+            
+            Road road = new Road(0, 0, true, Direction.NORTH, null);
+
+            assertEquals("Road", road.getTypeName(), "Hiba: A típusnév nem 'Road'!");
+            assertEquals(250, road.getCost(), "Hiba: Az út építési költsége pontosan 250 kell, hogy legyen!");
+            assertEquals(RoadVariant.STRAIGHT, road.getVariant(), "Hiba: Az út alapértelmezett variánsa STRAIGHT kell, hogy legyen!");
+        }
+    }
+
+    @Test
+    public void testRoadVariantUpdating() {
+        try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
+            
+            Road road = new Road(0, 0, true, Direction.NORTH, null);
+
+            // Frissítjük a variánst és az irányt (pl. egy T-kereszteződésre, ami Nyugatra néz)
+            road.updateVariant(RoadVariant.T_JUNCTION, Direction.WEST);
+
+            assertEquals(RoadVariant.T_JUNCTION, road.getVariant(), "Hiba: A variáns nem frissült T_JUNCTION-re!");
+            assertEquals(Direction.WEST, road.getDirection(), "Hiba: Az irány nem frissült WEST-re!");
+            
+            // Újabb frissítés (pl. a játékos melléépít, és 4-es kereszteződés lesz belőle)
+            road.updateVariant(RoadVariant.CROSS, Direction.SOUTH);
+            
+            assertEquals(RoadVariant.CROSS, road.getVariant(), "Hiba: A variáns nem frissült CROSS-ra!");
+            assertEquals(Direction.SOUTH, road.getDirection(), "Hiba: Az irány nem frissült SOUTH-ra!");
+        }
     }
     // endregion
 }
