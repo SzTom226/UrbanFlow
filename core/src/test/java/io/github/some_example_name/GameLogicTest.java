@@ -335,10 +335,11 @@ public class GameLogicTest {
             Mockito.when(mockMap.getSpeedLimitAt(Mockito.anyFloat(), Mockito.anyFloat())).thenReturn(-1);
             
             truck.update(1.0f);
+            truck.update(1.0f);
 
             Mockito.verify(mockWallet, Mockito.times(1)).addIncome(1500);
             Mockito.verify(mockOffer, Mockito.times(1)).setState(io.github.some_example_name.OfferState.UNDELIVERED);
-            assertEquals(97, truck.getFulfillment(), "Hiba: A jármű állapota nem romlott megfelelően a mozgás során!");
+            assertEquals(94, truck.getFulfillment(), "Hiba: A jármű állapota nem romlott megfelelően a mozgás során!");
         }
     }
     // endregion
