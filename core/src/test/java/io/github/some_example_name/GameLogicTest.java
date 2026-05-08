@@ -12,9 +12,10 @@ import io.github.some_example_name.VehicleType.Car;
 
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Vector2;
-import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.*;
+import com.badlogic.gdx.math.*;
 import java.util.ArrayList;
 
 public class GameLogicTest {
@@ -847,6 +848,72 @@ public class GameLogicTest {
         assertEquals(3, undoStack.size(), "Hiba: A lista mérete soha nem haladhatja meg a 3-at!");
         assertEquals("Építés 2", undoStack.get(0), "Hiba: A legelső elemnek az 'Építés 2'-nek kell lennie, mert az első kiszorult!");
         assertEquals("Építés 4", undoStack.get(2), "Hiba: A legutolsó hozzáadott elemnek a lista végén kell lennie!");
+    }
+
+    @Test
+    public void testPlacementManagerBuildingAndCosts() {
+        Input originalInput = Gdx.input;
+        Graphics originalGraphics = Gdx.graphics;
+        
+        try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
+            Gdx.input = Mockito.mock(Input.class);
+            Gdx.graphics = Mockito.mock(Graphics.class);
+            Mockito.when(Gdx.graphics.getHeight()).thenReturn(800);
+            Mockito.when(Gdx.graphics.getWidth()).thenReturn(1000);
+            
+            Map mockMap = Mockito.mock(Map.class);
+            Player mockPlayer = Mockito.mock(Player.class);
+            Wallet mockWallet = Mockito.mock(Wallet.class);
+            Mockito.when(mockPlayer.getWallet()).thenReturn(mockWallet);
+            
+            OrthographicCamera mockCam = Mockito.mock(OrthographicCamera.class);
+            Mockito.when(mockCam.unproject(
+                Mockito.any(Vector3.class), 
+                Mockito.anyFloat(), Mockito.anyFloat(), 
+                Mockito.anyFloat(), Mockito.anyFloat()
+            )).thenReturn(new Vector3(160f, 160f, 0f));
+            
+            PlacementManager pm = new PlacementManager(mockMap, mockPlayer, mockCam);
+            
+            // -- Sikeres útépítés normál fűre ---
+            pm.setMode(PlacementMode.ROAD);
+            Mockito.when(mockMap.canPlaceTile(5, 5, PlacementMode.ROAD)).thenReturn(true);
+            Mockito.when(mockMap.getTile(5, 5)).thenReturn(new Grass(5, 5, true, Direction.NORTH, null));
+            Mockito.when(mockPlayer.getMoney()).thenReturn(5000);
+            Mockito.when(mockMap.getDeforestationCost(5, 5)).thenReturn(0);
+            
+            Mockito.when(Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)).thenReturn(true);
+            
+            pm.handleInput(0, 0, 30f);
+            
+            // Az út alapára 100. Ellenőrizzük a levonást és a lerakást
+            Mockito.verify(mockWallet, Mockito.times(1)).spendMoney(100);
+            Mockito.verify(mockMap, Mockito.times(1)).placeTile(Mockito.eq(5), Mockito.eq(5), Mockito.any(Road.class));
+            
+            // --- Építés erdőre (Extra költség hozzáadódik!) ---
+            Mockito.clearInvocations(mockMap, mockWallet);
+            Mockito.when(mockMap.getDeforestationCost(5, 5)).thenReturn(300); 
+            
+            pm.handleInput(0, 0, 30f);
+            
+            Mockito.verify(mockWallet, Mockito.times(1)).spendMoney(400);
+            Mockito.verify(mockMap, Mockito.times(1)).placeTile(Mockito.eq(5), Mockito.eq(5), Mockito.any(Road.class));
+
+            // --- Nincs elég pénz ---
+            Mockito.clearInvocations(mockMap, mockWallet);
+            Mockito.when(mockPlayer.getMoney()).thenReturn(50);
+            Mockito.when(mockMap.getDeforestationCost(5, 5)).thenReturn(0); 
+            
+            pm.handleInput(0, 0, 30f);
+            
+            // Mivel csórók vagyunk, NEM vonhat le pénzt, és NEM építhet!
+            Mockito.verify(mockWallet, Mockito.never()).spendMoney(Mockito.anyInt());
+            Mockito.verify(mockMap, Mockito.never()).placeTile(Mockito.anyInt(), Mockito.anyInt(), Mockito.any(Tile.class));
+            
+        } finally {
+            Gdx.input = originalInput;
+            Gdx.graphics = originalGraphics;
+        }
     }
     // endregion
 
