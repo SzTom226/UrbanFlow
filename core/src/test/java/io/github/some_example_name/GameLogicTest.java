@@ -1053,4 +1053,30 @@ public class GameLogicTest {
         }
     }
     // endregion
+
+    // region TILE.JAVA TESZTEK
+    @Test
+    public void testTileBaseProperties() {
+        Tile testTile = new Tile(10, 15, false, Direction.SOUTH) {
+            @Override
+            public String getTypeName() { return "TestTile"; }
+
+            @Override
+            public void render(com.badlogic.gdx.graphics.g2d.SpriteBatch batch, int screenX, int screenY, int tileSize) {
+            }
+
+            @Override
+            public void dispose() {
+            }
+
+            @Override
+            public int getCost() { return 0; }
+        };
+
+        assertEquals(10, testTile.getX(), "Hiba: A getX() nem a megadott X koordinátát adta vissza!");
+        assertEquals(15, testTile.getY(), "Hiba: A getY() nem a megadott Y koordinátát adta vissza!");
+        assertFalse(testTile.isEditable(), "Hiba: Az isEditable() nem a megfelelő logikai értéket adta vissza!");
+        assertEquals(Direction.SOUTH, testTile.getDirection(), "Hiba: A getDirection() nem a megfelelő irányt adta vissza!");
+    }
+    // endregion
 }
