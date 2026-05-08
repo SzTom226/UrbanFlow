@@ -307,8 +307,11 @@ public class GameLogicTest {
 
     @Test
     public void testTruckDeliveryAndUpdateLogic() {
+        Application originalApp = Gdx.app;
+        
         try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
-            
+            Gdx.app = Mockito.mock(Application.class);
+
             io.github.some_example_name.Player mockPlayer = Mockito.mock(io.github.some_example_name.Player.class);
             io.github.some_example_name.Wallet mockWallet = Mockito.mock(io.github.some_example_name.Wallet.class);
             mockPlayer.wallet = mockWallet; 
@@ -340,6 +343,8 @@ public class GameLogicTest {
             Mockito.verify(mockWallet, Mockito.times(1)).addIncome(1500);
             Mockito.verify(mockOffer, Mockito.times(1)).setState(io.github.some_example_name.OfferState.UNDELIVERED);
             assertEquals(94, truck.getFulfillment(), "Hiba: A jármű állapota nem romlott megfelelően a mozgás során!");
+        } finally {
+            Gdx.app = originalApp;
         }
     }
     // endregion
