@@ -103,6 +103,55 @@ public class GameLogicTest {
     }
     // endregion
 
+    // region ROUTEOFFER.JAVA TESZTEK
+    @Test
+    public void testRouteOfferBaseProperties() {
+        ArrayList<Vector2> mockRoute = new ArrayList<>();
+        ArrayList<Vector2> mockStops = new ArrayList<>();
+        
+        // Létrehozunk egy ajánlatot
+        io.github.some_example_name.Offer.RouteOffer offer = new io.github.some_example_name.Offer.RouteOffer(
+            "Teszt Járat", mockRoute, mockStops, 200, 3
+        );
+        
+        assertEquals("Teszt Járat", offer.getName(), "Hiba: A név nem egyezik!");
+        assertEquals(mockRoute, offer.getRoute(), "Hiba: Az útvonal lista nem egyezik!");
+        assertEquals(mockStops, offer.getStopPoints(), "Hiba: A megállók listája nem egyezik!");
+        assertEquals(200, offer.getRewardPerLoop(), "Hiba: A körönkénti jutalom nem megfelelő!");
+        assertEquals(3, offer.getMaxLoops(), "Hiba: A maximum körök száma nem megfelelő!");
+        
+        assertEquals(io.github.some_example_name.OfferState.UNDELIVERED, offer.getState(), "Hiba: Az alapértelmezett állapot UNDELIVERED kell, hogy legyen!");
+        assertEquals(0, offer.getCompletedLoops(), "Hiba: Létrehozáskor 0 teljesített körnek kell lennie!");
+    }
+
+    @Test
+    public void testRouteOfferLogic() {
+        io.github.some_example_name.Offer.RouteOffer offer = new io.github.some_example_name.Offer.RouteOffer(
+            "Teszt Járat", new ArrayList<>(), new ArrayList<>(), 200, 3
+        );
+        
+        // Állapotváltozás tesztelése
+        offer.setState(io.github.some_example_name.OfferState.IN_PROGRESS);
+        assertEquals(io.github.some_example_name.OfferState.IN_PROGRESS, offer.getState(), "Hiba: A setState() nem frissítette az állapotot!");
+        
+        // Kezdeti logika
+        assertFalse(offer.isComplete(), "Hiba: 0 körrel nem lehet kész az ajánlat!");
+        assertEquals(0, offer.getTotalReward(), "Hiba: 0 körrel a teljes jutalom is 0 kell, hogy legyen!");
+        
+        // Növeljük a körök számát 1-gyel
+        offer.incrementCompletedLoops();
+        assertEquals(1, offer.getCompletedLoops(), "Hiba: Az incrementCompletedLoops() nem növelte meg a körök számát!");
+        assertEquals(200, offer.getTotalReward(), "Hiba: 1 kör után a jutalom 1 * 200 = 200 kell, hogy legyen!");
+        assertFalse(offer.isComplete(), "Hiba: 1 körrel (a 3-ból) még mindig nem lehet kész!");
+        
+        // Manuálisan beállítjuk a maximum (vagy a feletti) körszámra
+        offer.setCompletedLoops(3);
+        assertEquals(3, offer.getCompletedLoops(), "Hiba: A setCompletedLoops() nem állította be a kért értéket!");
+        assertEquals(600, offer.getTotalReward(), "Hiba: 3 kör után a jutalom 3 * 200 = 600 kell, hogy legyen!");
+        assertTrue(offer.isComplete(), "Hiba: Ha elértük a maximum körök számát, az isComplete()-nek true-t kell adnia!");
+    }
+    // endregion
+
     // region BRIDGE.JAVA TESZTEK
     @Test
     public void testBridgeAbstractBehavior() {
