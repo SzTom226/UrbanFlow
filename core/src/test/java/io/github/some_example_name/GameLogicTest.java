@@ -247,6 +247,65 @@ public class GameLogicTest {
     }
     // endregion
 
+    // region SPECIFIC VEHICLES TESZTEK (Bus, Truck, Car)
+    @Test
+    public void testTruckPropertiesAndLogic() {
+        try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
+            io.github.some_example_name.Player mockPlayer = Mockito.mock(io.github.some_example_name.Player.class);
+            io.github.some_example_name.Wallet mockWallet = Mockito.mock(io.github.some_example_name.Wallet.class);
+            mockPlayer.wallet = mockWallet;
+
+            ArrayList<Vector2> startPath = new ArrayList<>(Arrays.asList(new Vector2(0, 0)));
+            io.github.some_example_name.VehicleType.Truck truck = new io.github.some_example_name.VehicleType.Truck(startPath, mockPlayer);
+
+            assertEquals(io.github.some_example_name.VehicleType.VehicleCategory.TRUCK, truck.getCategory(), "Hiba: A Truck kategóriája TRUCK kell legyen!");
+            assertEquals("Ifa", truck.getName(), "Hiba: A kamion neve Ifa kell legyen az alapértelmezés szerint!");
+            assertEquals(5000, truck.getBuyPrice(), "Hiba: A kamion alapára 5000 kell legyen!");
+        }
+    }
+
+    @Test
+    public void testBusRouteAssignment() {
+        try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
+            io.github.some_example_name.Player mockPlayer = Mockito.mock(io.github.some_example_name.Player.class);
+            ArrayList<Vector2> startPath = new ArrayList<>(Arrays.asList(new Vector2(0, 0)));
+            io.github.some_example_name.VehicleType.Bus bus = new io.github.some_example_name.VehicleType.Bus(startPath, mockPlayer);
+
+            assertEquals(io.github.some_example_name.VehicleType.VehicleCategory.BUS, bus.getCategory(), "Hiba: A Bus kategóriája BUS kell legyen!");
+            assertEquals("Városi Busz", bus.getName(), "Hiba: A busz neve hibás!");
+
+            // Busz útvonal hozzárendelésének tesztelése
+            io.github.some_example_name.Offer.RouteOffer mockRoute = Mockito.mock(io.github.some_example_name.Offer.RouteOffer.class);
+            ArrayList<Vector2> routePoints = new ArrayList<>(Arrays.asList(new Vector2(100, 100)));
+            ArrayList<Vector2> stops = new ArrayList<>(Arrays.asList(new Vector2(100, 100)));
+
+            Mockito.when(mockRoute.getRoute()).thenReturn(routePoints);
+            Mockito.when(mockRoute.getStopPoints()).thenReturn(stops);
+
+            bus.assignRoute(mockRoute);
+
+            // Ellenőrizzük, hogy a busz sikeresen átvette-e a járatot
+            assertTrue(bus.hasRouteAssignment(), "Hiba: A busznak rendelkeznie kellene a hozzárendelt útvonallal!");
+            assertEquals(mockRoute, bus.getAssignedRoute(), "Hiba: Nem a megfelelő RouteOffer lett beállítva a busznak!");
+            
+            // Ellenőrizzük, hogy az ajánlat státusza IN_PROGRESS-re változott-e
+            Mockito.verify(mockRoute, Mockito.times(1)).setState(io.github.some_example_name.OfferState.IN_PROGRESS);
+        }
+    }
+
+    @Test
+    public void testCarInitialization() {
+        try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
+            io.github.some_example_name.Map mockMap = Mockito.mock(io.github.some_example_name.Map.class);
+            ArrayList<Vector2> startPath = new ArrayList<>(Arrays.asList(new Vector2(50, 50)));
+
+            io.github.some_example_name.VehicleType.Car car = new io.github.some_example_name.VehicleType.Car(startPath, mockMap);
+
+            assertNotNull(car, "Hiba: A Car objektum nem jött létre sikeresen!");
+        }
+    }
+    // endregion
+
     // region BRIDGE.JAVA TESZTEK
     @Test
     public void testBridgeAbstractBehavior() {
