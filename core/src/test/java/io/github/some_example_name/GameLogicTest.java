@@ -53,6 +53,26 @@ public class GameLogicTest {
     }
     // endregion
 
+    // region CARGOTYPE.JAVA TESZTEK
+    @Test
+    public void testCargoTypeBaseProperties() {
+        io.github.some_example_name.Offer.CargoType testCargo = new io.github.some_example_name.Offer.CargoType(100, 500) {
+            @Override
+            public io.github.some_example_name.VehicleType.VehicleCategory getRequiredVehicleCategory() {
+                return io.github.some_example_name.VehicleType.VehicleCategory.TRUCK;
+            }
+        };
+
+        assertEquals(100, testCargo.getQuantity(), "Hiba: A getQuantity() nem a megadott kezdeti mennyiséget adta vissza!");
+        assertEquals(500, testCargo.getPrice(), "Hiba: A getPrice() nem a megadott árat adta vissza!");
+        
+        assertEquals(io.github.some_example_name.VehicleType.VehicleCategory.TRUCK, testCargo.getRequiredVehicleCategory(), "Hiba: A kötelező járműkategória nem egyezik!");
+
+        testCargo.setQuantity(150);
+        assertEquals(150, testCargo.getQuantity(), "Hiba: A setQuantity() nem frissítette a mennyiséget!");
+    }
+    // endregion
+
     // region BRIDGE.JAVA TESZTEK
     @Test
     public void testBridgeAbstractBehavior() {
