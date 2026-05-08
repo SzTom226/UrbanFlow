@@ -7,6 +7,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.badlogic.gdx.utils.Json;
 import com.badlogic.gdx.utils.JsonWriter;
+
+import io.github.some_example_name.VehicleType.Car;
+
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.graphics.Texture;
@@ -613,6 +616,80 @@ public class GameLogicTest {
             
             assertFalse(multiStopRoute.isEmpty(), "Hiba: A több megállós útvonal nem lehet üres!");
             assertTrue(multiStopRoute.size() >= 2, "Hiba: Nem generálódott le megfelelően a láncolt útvonal!");
+        }
+    }
+
+    @Test
+    public void testMapBridgePlacementLimits() {
+        try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
+            Map map = new Map();
+            
+            // Építünk egy "folyót" a 0. sorba és egy utat az 1. sorba
+            for(int i = 0; i < 6; i++) {
+                map.placeTile(i, 0, new Water(i, 0, false, Direction.NORTH));
+            }
+            map.placeTile(0, 1, new Road(0, 1, true, Direction.NORTH, null));
+            
+            // Különböző hídtípusok keverésének tiltása
+            map.placeTile(0, 0, new BridgeType1(0, 0, true, Direction.EAST));
+            boolean canMix = map.canPlaceTile(1, 0, PlacementMode.BRIDGE2);
+            assertFalse(canMix, "Hiba: A térképnek tiltania kéne a különböző típusú hidak összeépítését!");
+            
+            // A Bridge1 hosszkorlátjának tesztelése
+            map.placeTile(1, 0, new BridgeType1(1, 0, true, Direction.EAST));
+            map.placeTile(2, 0, new BridgeType1(2, 0, true, Direction.EAST));
+            boolean canPlaceFourth = map.canPlaceTile(3, 0, PlacementMode.BRIDGE1);
+            assertFalse(canPlaceFourth, "Hiba: A Bridge1 nem lehet hosszabb 3 csempénél!");
+        }
+    }
+
+    @Test
+    public void testMapNpcCarSpawning() {
+        try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
+            Map map = new Map();
+            
+            ArrayList<Car> npcs = map.getNpcCars();
+            
+            assertEquals(5, npcs.size(), "Hiba: Pontosan 5 NPC autónak kellene generálódnia a térképen érvényes útvonallal!");
+        }
+    }
+
+    @Test
+    public void testMapPauseAndResumeLogic() {
+        try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
+            Map map = new Map();
+            
+            map.StopMap();
+            
+            int forestCountBefore = 0;
+            for (Tile[] row : map.getAllTiles()) {
+                for (Tile t : row) {
+                    if (t instanceof Forest) forestCountBefore++;
+                }
+            }
+            
+            map.update(5.0f);
+            
+            int forestCountAfter = 0;
+            for (Tile[] row : map.getAllTiles()) {
+                for (Tile t : row) {
+                    if (t instanceof Forest) forestCountAfter++;
+                }
+            }
+            
+            assertEquals(forestCountBefore, forestCountAfter, "Hiba: Szüneteltetett térképen nem szabadna az erdőnek terjednie!");
+            
+            map.resumeMap();
+            map.update(5.0f);
+            
+            int forestCountFinal = 0;
+            for (Tile[] row : map.getAllTiles()) {
+                for (Tile t : row) {
+                    if (t instanceof Forest) forestCountFinal++;
+                }
+            }
+            
+            assertTrue(forestCountFinal > forestCountAfter, "Hiba: A resumeMap() után a térkép frissítésének ismét el kellett volna indulnia!");
         }
     }
     // endregion
