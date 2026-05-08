@@ -11,7 +11,6 @@ import com.badlogic.gdx.utils.JsonWriter;
 import io.github.some_example_name.VehicleType.Car;
 
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.*;
@@ -886,8 +885,8 @@ public class GameLogicTest {
             
             pm.handleInput(0, 0, 30f);
             
-            // Az út alapára 100. Ellenőrizzük a levonást és a lerakást
-            Mockito.verify(mockWallet, Mockito.times(1)).spendMoney(100);
+            // Az út alapára 250. Ellenőrizzük a levonást és a lerakást
+            Mockito.verify(mockWallet, Mockito.times(1)).spendMoney(250);
             Mockito.verify(mockMap, Mockito.times(1)).placeTile(Mockito.eq(5), Mockito.eq(5), Mockito.any(Road.class));
             
             // --- Építés erdőre (Extra költség hozzáadódik!) ---
@@ -896,7 +895,7 @@ public class GameLogicTest {
             
             pm.handleInput(0, 0, 30f);
             
-            Mockito.verify(mockWallet, Mockito.times(1)).spendMoney(400);
+            Mockito.verify(mockWallet, Mockito.times(1)).spendMoney(550);
             Mockito.verify(mockMap, Mockito.times(1)).placeTile(Mockito.eq(5), Mockito.eq(5), Mockito.any(Road.class));
 
             // --- Nincs elég pénz ---
