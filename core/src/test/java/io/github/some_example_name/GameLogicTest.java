@@ -1079,4 +1079,17 @@ public class GameLogicTest {
         assertEquals(Direction.SOUTH, testTile.getDirection(), "Hiba: A getDirection() nem a megfelelő irányt adta vissza!");
     }
     // endregion
+
+    // region WATER.JAVA TESZTEK
+    @Test
+    public void testWaterProperties() {
+        try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
+            
+            Water water = new Water(5, 5, false, Direction.NORTH);
+
+            assertEquals("Water", water.getTypeName(), "Hiba: A típusnév nem 'Water'!");
+            assertEquals(0, water.getCost(), "Hiba: A víz (mint alapterület) költségének 0-nak kell lennie!");
+        }
+    }
+    // endregion
 }
