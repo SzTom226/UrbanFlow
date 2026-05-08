@@ -304,6 +304,43 @@ public class GameLogicTest {
             assertNotNull(car, "Hiba: A Car objektum nem jött létre sikeresen!");
         }
     }
+
+    @Test
+    public void testTruckDeliveryAndUpdateLogic() {
+        try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
+            
+            io.github.some_example_name.Player mockPlayer = Mockito.mock(io.github.some_example_name.Player.class);
+            io.github.some_example_name.Wallet mockWallet = Mockito.mock(io.github.some_example_name.Wallet.class);
+            mockPlayer.wallet = mockWallet; 
+
+            io.github.some_example_name.Map mockMap = Mockito.mock(io.github.some_example_name.Map.class);
+            
+            // A kamion a (0,0)-ról indul, és a (10,0)-ra tart
+            ArrayList<Vector2> path = new ArrayList<>(Arrays.asList(
+                new Vector2(0, 0),
+                new Vector2(10, 0)
+            ));
+
+            io.github.some_example_name.VehicleType.Truck truck = new io.github.some_example_name.VehicleType.Truck(path, mockPlayer);
+            truck.setMap(mockMap);
+            
+            // Megbízás hozzárendelése
+            io.github.some_example_name.Offer.Offer mockOffer = Mockito.mock(io.github.some_example_name.Offer.Offer.class);
+            Mockito.when(mockOffer.getReward()).thenReturn(1500);
+            Mockito.when(mockOffer.getState()).thenReturn(io.github.some_example_name.OfferState.IN_PROGRESS);
+            
+            truck.assignOffer(mockOffer, path);
+
+            // Mozgás szimulációja
+            Mockito.when(mockMap.getSpeedLimitAt(Mockito.anyFloat(), Mockito.anyFloat())).thenReturn(-1);
+            
+            truck.update(1.0f);
+
+            Mockito.verify(mockWallet, Mockito.times(1)).addIncome(1500);
+            Mockito.verify(mockOffer, Mockito.times(1)).setState(io.github.some_example_name.OfferState.UNDELIVERED);
+            assertEquals(97, truck.getFulfillment(), "Hiba: A jármű állapota nem romlott megfelelően a mozgás során!");
+        }
+    }
     // endregion
 
     // region BRIDGE.JAVA TESZTEK
