@@ -1040,4 +1040,17 @@ public class GameLogicTest {
         }
     }
     // endregion
+
+    // region STOP.JAVA TESZTEK
+    @Test
+    public void testStopProperties() {
+        try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
+            
+            Stop stop = new Stop(10, 10, true, Direction.NORTH);
+
+            assertEquals("Stop", stop.getTypeName(), "Hiba: A típusnév nem 'Stop'!");
+            assertEquals(700, stop.getCost(), "Hiba: A megálló építési költségének 700-nak kell lennie!");
+        }
+    }
+    // endregion
 }
