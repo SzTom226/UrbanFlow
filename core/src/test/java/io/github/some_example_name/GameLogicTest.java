@@ -436,7 +436,7 @@ public class GameLogicTest {
         try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
             Map map = new Map();
             
-            // Készítünk egy célpontot (pl. egy várost) a (0, 0) koordinátára
+            // Készítünk egy célpontot a (0, 0) koordinátára
             Tile target = new Grass(0, 0, true, Direction.NORTH, null);
             
             // Lerakunk egy gyárat nagyon közel (2, 0) és egyet nagyon távol (30, 30)
@@ -457,9 +457,9 @@ public class GameLogicTest {
         try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
             Map map = new Map();
             
+            // Megtisztítunk egy sarkot a default map-en, hogy biztosan fű legyen
             map.placeTile(0, 0, new Grass(0, 0, true, Direction.NORTH, null));
             map.placeTile(1, 0, new Grass(1, 0, true, Direction.NORTH, null));
-            map.placeTile(0, 1, new Water(0, 1, false, Direction.NORTH));
             
             // Út lerakása fűre
             assertFalse(map.canPlaceTile(0, 0, PlacementMode.ROAD), "Hiba: Nem szabadna utat lerakni, ha nincs mellette másik út!");
@@ -467,13 +467,17 @@ public class GameLogicTest {
             // Szimuláljuk, hogy (1,0)-ra lerakunk egy utat
             map.placeTile(1, 0, new Road(1, 0, true, Direction.NORTH, null));
             
-            // Most már le kéne tudni rakni a (0,0)-ra is utat, mert van szomszédja
+            // Most már le kéne tudni rakni a (0,0)-ra is utat, mert az (1,0) a KÖZVETLEN szomszédja
             assertTrue(map.canPlaceTile(0, 0, PlacementMode.ROAD), "Hiba: Ha van szomszédos út, le kéne tudni rakni a következőt!");
             
             // Híd lerakása fűre
             assertFalse(map.canPlaceTile(0, 0, PlacementMode.BRIDGE1), "Hiba: Hidat csak vízre lehet építeni!");
             
-            // Híd lerakása vízre (0, 1), ami mellett ott van a (0,0) fű és az (1,0) út
+            // Csinálunk egy folyót a (0, 1)-re. És betesszük az utat a (0, 0)-ra.
+            map.placeTile(0, 1, new Water(0, 1, false, Direction.NORTH));
+            map.placeTile(0, 0, new Road(0, 0, true, Direction.NORTH, null));
+            
+            // Mivel a (0, 1) Víz mellett közvetlenül ott van a (0,0) út
             assertTrue(map.canPlaceTile(0, 1, PlacementMode.BRIDGE1), "Hiba: Vízre le kéne tudni rakni a hidat, ha van szomszédos út!");
         }
     }
@@ -483,23 +487,19 @@ public class GameLogicTest {
         try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
             Map map = new Map();
             
-            map.placeTile(0, 0, new Road(0, 0, true, Direction.EAST, null));
-            map.placeTile(1, 0, new Road(1, 0, true, Direction.EAST, null));
-            map.placeTile(2, 0, new Road(2, 0, true, Direction.EAST, null));
-            map.placeTile(3, 0, new Road(3, 0, true, Direction.EAST, null));
+            // A generált alap térképen biztosan van út a (15, 0) és a (15, 10) között (Függőleges főút)
+            ArrayList<Vector2> path = map.buildPathBetweenCoords(15, 0, 15, 10);
+            assertFalse(path.isEmpty(), "Hiba: Az útvonalkereső (BFS) nem talált utat az alap térkép egyenes szakaszán!");
             
-            ArrayList<Vector2> path = map.buildPathBetweenCoords(0, 0, 3, 0);
+            // Körbefalazzuk a bal felső sarkot vízzel
+            map.placeTile(0, 39, new Grass(0, 39, true, Direction.NORTH, null)); // A Cél
+            map.placeTile(1, 39, new Water(1, 39, false, Direction.NORTH));      // Vízfal jobb oldalról
+            map.placeTile(0, 38, new Water(0, 38, false, Direction.NORTH));      // Vízfal alulról
+            map.placeTile(1, 38, new Water(1, 38, false, Direction.NORTH));      // Vízfal átlósan
             
-            assertFalse(path.isEmpty(), "Hiba: Az útvonalkereső (BFS) nem talált utat az egyenes szakaszon!");
-            
-            // Teszt: Nincs út! (Körbekerítjük vízzel a (0,1) és (3,1) koordinátákat)
-            map.placeTile(0, 1, new Water(0, 1, false, Direction.NORTH));
-            map.placeTile(1, 1, new Water(1, 1, false, Direction.NORTH));
-            map.placeTile(2, 1, new Water(2, 1, false, Direction.NORTH));
-            map.placeTile(3, 1, new Water(3, 1, false, Direction.NORTH));
-            
-            ArrayList<Vector2> noPath = map.buildPathBetweenCoords(0, 1, 3, 1);
-            assertTrue(noPath.isEmpty(), "Hiba: Vízben (ahol nincs út/híd) is adott vissza útvonalat az algoritmus!");
+            // Megpróbálunk a térkép közepéről eljutni az elzárt sarokba
+            ArrayList<Vector2> noPath = map.buildPathBetweenCoords(15, 15, 0, 39);
+            assertTrue(noPath.isEmpty(), "Hiba: Olyan helyre is talált utat az algoritmus, ami vízzel van elzárva!");
         }
     }
 
