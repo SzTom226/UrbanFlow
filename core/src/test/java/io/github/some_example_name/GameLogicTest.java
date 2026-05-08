@@ -529,6 +529,92 @@ public class GameLogicTest {
             assertEquals(RoadVariant.CROSS, centerRoad.getVariant(), "Hiba: A Map algoritmus nem ismerte fel a 4-es kereszteződést!");
         }
     }
+
+    @Test
+    public void testMapSpreadingAndDeforestation() {
+        try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
+            Map map = new Map();
+            
+            // ERDŐIRTÁS ÁRÁNAK TESZTELÉSE
+            Forest forest = new Forest(2, 2, true, 3, Direction.NORTH);
+            map.placeTile(2, 2, forest);
+            
+            assertEquals(300, map.getDeforestationCost(2, 2), "Hiba: 3 fa kivágásának 300-ba kell kerülnie!");
+            
+            map.placeTile(3, 3, new Grass(3, 3, true, Direction.NORTH, null));
+            assertEquals(0, map.getDeforestationCost(3, 3), "Hiba: Fű kivágása 0-ba kerül!");
+
+            // TERJESZKEDÉS (SPREADING) TESZTELÉSE
+            int forestCountBefore = 0;
+            int cityCountBefore = 0;
+            for (Tile[] row : map.getAllTiles()) {
+                for (Tile t : row) {
+                    if (t instanceof Forest) forestCountBefore++;
+                    if (t instanceof City) cityCountBefore++;
+                }
+            }
+
+            map.update(2.1f);
+
+            int forestCountAfter = 0;
+            int cityCountAfter = 0;
+            for (Tile[] row : map.getAllTiles()) {
+                for (Tile t : row) {
+                    if (t instanceof Forest) forestCountAfter++;
+                    if (t instanceof City) cityCountAfter++;
+                }
+            }
+
+            assertTrue(forestCountAfter > forestCountBefore, "Hiba: Az erdőknek terjeszkedniük kellett volna 2 másodperc után!");
+            assertTrue(cityCountAfter > cityCountBefore, "Hiba: A városnak terjeszkednie kellett volna 2 másodperc után!");
+        }
+    }
+
+    @Test
+    public void testMapSpeedLimitLookup() {
+        try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
+            Map map = new Map();
+            
+            // Szimulálunk egy Hidat (sebességkorlátos) és egy Utat
+            BridgeType1 mockBridge = Mockito.mock(BridgeType1.class);
+            Mockito.when(mockBridge.getSpeedLimit()).thenReturn(50);
+            
+            map.placeTile(5, 5, mockBridge);
+            map.placeTile(6, 6, new Road(6, 6, true, Direction.NORTH, null));
+
+            int speedLimit = map.getSpeedLimitAt(165f, 165f);
+            assertEquals(50, speedLimit, "Hiba: Nem adta vissza a híd sebességkorlátját a világkoordináta alapján!");
+
+            int noLimit = map.getSpeedLimitAt(195f, 195f);
+            assertEquals(-1, noLimit, "Hiba: Sima út esetén -1-et kell visszaadnia!");
+            
+            int outOfBounds = map.getSpeedLimitAt(-50f, -50f);
+            assertEquals(-1, outOfBounds, "Hiba: Térképen kívüli koordinátára -1 a helyes válasz!");
+        }
+    }
+
+    @Test
+    public void testMapRouteThroughMultipleStops() {
+        try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
+            Map map = new Map();
+            
+            // Csinálunk egy vízszintes utat a bal felső sarokba
+            map.placeTile(0, 39, new Road(0, 39, true, Direction.EAST, null));
+            map.placeTile(1, 39, new Road(1, 39, true, Direction.EAST, null));
+            map.placeTile(2, 39, new Road(2, 39, true, Direction.EAST, null));
+
+            // Létrehozunk 3 megállót ezen az úton
+            Stop stop1 = new Stop(0, 39, true, Direction.NORTH);
+            Stop stop2 = new Stop(1, 39, true, Direction.NORTH);
+            Stop stop3 = new Stop(2, 39, true, Direction.NORTH);
+
+            // Lekérjük az összekötött útvonalat
+            ArrayList<Vector2> multiStopRoute = map.buildRouteThroughStops(stop1, stop2, stop3);
+            
+            assertFalse(multiStopRoute.isEmpty(), "Hiba: A több megállós útvonal nem lehet üres!");
+            assertTrue(multiStopRoute.size() >= 2, "Hiba: Nem generálódott le megfelelően a láncolt útvonal!");
+        }
+    }
     // endregion
 
     // region PLACEMENTMANAGER.JAVA TESZTEK
