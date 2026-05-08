@@ -15,7 +15,8 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.*;
 import com.badlogic.gdx.math.*;
-import java.util.ArrayList;
+
+import java.util.*;
 
 public class GameLogicTest {
     
@@ -149,6 +150,98 @@ public class GameLogicTest {
         assertEquals(3, offer.getCompletedLoops(), "Hiba: A setCompletedLoops() nem állította be a kért értéket!");
         assertEquals(600, offer.getTotalReward(), "Hiba: 3 kör után a jutalom 3 * 200 = 600 kell, hogy legyen!");
         assertTrue(offer.isComplete(), "Hiba: Ha elértük a maximum körök számát, az isComplete()-nek true-t kell adnia!");
+    }
+    // endregion
+
+    // region VEHICLE.JAVA TESZTEK
+    @Test
+    public void testVehicleFulfillmentAndRepair() {
+        try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
+            io.github.some_example_name.VehicleType.Vehicle vehicle = new io.github.some_example_name.VehicleType.Vehicle("Teszt Jármű", null, "dummy.png", 100f, 5000, 1000) {
+                @Override public void update(float deltaTime) {}
+                @Override public io.github.some_example_name.VehicleType.VehicleCategory getCategory() {
+                    return io.github.some_example_name.VehicleType.VehicleCategory.CAR;
+                }
+            };
+
+            // Alapértékek
+            assertEquals(100, vehicle.getFulfillment(), "Hiba: A jármű állapotának kezdetben 100%-nak kell lennie!");
+            assertEquals(0, vehicle.getRepairPrice(), "Hiba: A 100%-os jármű javítási költsége 0 kell, hogy legyen!");
+
+            // Állapotromlás tesztelése
+            vehicle.lowerFulfillment();
+            assertEquals(95, vehicle.getFulfillment(), "Hiba: A lowerFulfillment() nem csökkentette 5-tel az állapotot!");
+
+            // Javítási költség kalkulációja
+            assertEquals(50, vehicle.getRepairPrice(), "Hiba: A javítási költség számítása hibás!");
+
+            // Állapotromlás tesztelése (lebegőpontos, kerekítéssel)
+            vehicle.lowerFulfillment(10.4f);
+            assertEquals(85, vehicle.getFulfillment(), "Hiba: A lowerFulfillment(float) nem megfelelően kerekített/vont le!");
+
+            // Javítás
+            vehicle.repair();
+            assertEquals(100, vehicle.getFulfillment(), "Hiba: A repair() után a jármű állapotának 100%-nak kell lennie!");
+        }
+    }
+
+    @Test
+    public void testVehicleSpeedUpdateLogic() {
+        try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
+                class TestVehicle extends io.github.some_example_name.VehicleType.Vehicle {
+                public TestVehicle() {
+                    super("Teszt Jármű", null, "dummy.png", 100f, 5000, 1000);
+                }
+                @Override public void update(float deltaTime) {}
+                @Override public io.github.some_example_name.VehicleType.VehicleCategory getCategory() { return null; }
+                
+                public void callUpdateSpeed() {
+                    this.updateSpeedForCurrentTile();
+                }
+            };
+
+            TestVehicle vehicle = new TestVehicle();
+            Map mockMap = Mockito.mock(Map.class);
+            vehicle.setMap(mockMap);
+            // Beállítjuk a jármű pozícióját (0,0)
+            vehicle.setPath(new ArrayList<>(Arrays.asList(new Vector2(0, 0))));
+
+            // Sebességkorlátozás nélküli eset
+            Mockito.when(mockMap.getSpeedLimitAt(0, 0)).thenReturn(-1);
+            vehicle.callUpdateSpeed();
+            Mockito.verify(mockMap, Mockito.atLeastOnce()).getSpeedLimitAt(0, 0);
+        }
+    }
+
+    @Test
+    public void testVehicleOfferAssignment() {
+        try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
+            io.github.some_example_name.VehicleType.Vehicle vehicle = new io.github.some_example_name.VehicleType.Vehicle("Teszt Jármű", null, "dummy.png", 100f, 5000, 1000) {
+                @Override public void update(float deltaTime) {}
+                @Override public io.github.some_example_name.VehicleType.VehicleCategory getCategory() { return null; }
+            };
+
+            Map mockMap = Mockito.mock(Map.class);
+            vehicle.setMap(mockMap);
+            
+            // Jármű a (0,0) pozíción van
+            vehicle.setPath(new ArrayList<>(Arrays.asList(new Vector2(0, 0))));
+
+            io.github.some_example_name.Offer.Offer mockOffer = Mockito.mock(io.github.some_example_name.Offer.Offer.class);
+            
+            // Az ajánlat felvételi pontja (deliveryPath) messze van
+            ArrayList<Vector2> deliveryPath = new ArrayList<>(Arrays.asList(new Vector2(150, 150)));
+            
+            // Szimuláljuk, hogy a térkép talál útvonalat a járműtől a felvételi pontig
+            ArrayList<Vector2> pathToStart = new ArrayList<>(Arrays.asList(new Vector2(0,0), new Vector2(150,150)));
+            Mockito.when(mockMap.buildPathBetweenCoords(0, 0, 5, 5)).thenReturn(pathToStart);
+
+            vehicle.assignOffer(mockOffer, deliveryPath);
+
+            assertTrue(vehicle.hasAssignment(), "Hiba: A járműnek rendelkeznie kéne aktív megbízással!");
+            assertEquals(mockOffer, vehicle.getAssignedOffer(), "Hiba: Nem a megfelelő ajánlat lett hozzárendelve!");
+            Mockito.verify(mockOffer, Mockito.times(1)).setState(io.github.some_example_name.OfferState.IN_PROGRESS);
+        }
     }
     // endregion
 
