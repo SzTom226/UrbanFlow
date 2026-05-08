@@ -430,6 +430,107 @@ public class GameLogicTest {
     }
     // endregion
 
+    // region MAP.JAVA TESZTEK
+    @Test
+    public void testMapNearestFactory() {
+        try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
+            Map map = new Map();
+            
+            // Készítünk egy célpontot (pl. egy várost) a (0, 0) koordinátára
+            Tile target = new Grass(0, 0, true, Direction.NORTH, null);
+            
+            // Lerakunk egy gyárat nagyon közel (2, 0) és egyet nagyon távol (30, 30)
+            Factory closeFactory = new Factory(2, 0, true, Direction.NORTH, null);
+            Factory farFactory = new Factory(30, 30, true, Direction.NORTH, null);
+            map.placeTile(2, 0, closeFactory);
+            map.placeTile(30, 30, farFactory);
+            
+            Factory nearest = map.getNearestFactory(target);
+            
+            assertNotNull(nearest, "Hiba: A térkép nem talált egyetlen gyárat sem!");
+            assertEquals(closeFactory, nearest, "Hiba: A térkép algoritmusa nem a legközelebbi gyárat adta vissza!");
+        }
+    }
+
+    @Test
+    public void testMapPlacementLogic() {
+        try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
+            Map map = new Map();
+            
+            map.placeTile(0, 0, new Grass(0, 0, true, Direction.NORTH, null));
+            map.placeTile(1, 0, new Grass(1, 0, true, Direction.NORTH, null));
+            map.placeTile(0, 1, new Water(0, 1, false, Direction.NORTH));
+            
+            // Út lerakása fűre
+            assertFalse(map.canPlaceTile(0, 0, PlacementMode.ROAD), "Hiba: Nem szabadna utat lerakni, ha nincs mellette másik út!");
+            
+            // Szimuláljuk, hogy (1,0)-ra lerakunk egy utat
+            map.placeTile(1, 0, new Road(1, 0, true, Direction.NORTH, null));
+            
+            // Most már le kéne tudni rakni a (0,0)-ra is utat, mert van szomszédja
+            assertTrue(map.canPlaceTile(0, 0, PlacementMode.ROAD), "Hiba: Ha van szomszédos út, le kéne tudni rakni a következőt!");
+            
+            // Híd lerakása fűre
+            assertFalse(map.canPlaceTile(0, 0, PlacementMode.BRIDGE1), "Hiba: Hidat csak vízre lehet építeni!");
+            
+            // Híd lerakása vízre (0, 1), ami mellett ott van a (0,0) fű és az (1,0) út
+            assertTrue(map.canPlaceTile(0, 1, PlacementMode.BRIDGE1), "Hiba: Vízre le kéne tudni rakni a hidat, ha van szomszédos út!");
+        }
+    }
+
+    @Test
+    public void testMapPathfindingAlgorithm() {
+        try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
+            Map map = new Map();
+            
+            map.placeTile(0, 0, new Road(0, 0, true, Direction.EAST, null));
+            map.placeTile(1, 0, new Road(1, 0, true, Direction.EAST, null));
+            map.placeTile(2, 0, new Road(2, 0, true, Direction.EAST, null));
+            map.placeTile(3, 0, new Road(3, 0, true, Direction.EAST, null));
+            
+            ArrayList<Vector2> path = map.buildPathBetweenCoords(0, 0, 3, 0);
+            
+            assertFalse(path.isEmpty(), "Hiba: Az útvonalkereső (BFS) nem talált utat az egyenes szakaszon!");
+            
+            // Teszt: Nincs út! (Körbekerítjük vízzel a (0,1) és (3,1) koordinátákat)
+            map.placeTile(0, 1, new Water(0, 1, false, Direction.NORTH));
+            map.placeTile(1, 1, new Water(1, 1, false, Direction.NORTH));
+            map.placeTile(2, 1, new Water(2, 1, false, Direction.NORTH));
+            map.placeTile(3, 1, new Water(3, 1, false, Direction.NORTH));
+            
+            ArrayList<Vector2> noPath = map.buildPathBetweenCoords(0, 1, 3, 1);
+            assertTrue(noPath.isEmpty(), "Hiba: Vízben (ahol nincs út/híd) is adott vissza útvonalat az algoritmus!");
+        }
+    }
+
+    @Test
+    public void testMapRoadVariantAutoUpdating() {
+        try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
+            Map map = new Map();
+            
+            // Tisztítunk egy 3x3-as területet, mindenhol fű lesz
+            for(int r = 0; r < 3; r++) {
+                for(int c = 0; c < 3; c++) {
+                    map.placeTile(c, r, new Grass(c, r, true, Direction.NORTH, null));
+                }
+            }
+            
+            // Lerakjuk a középső utat
+            Road centerRoad = new Road(1, 1, true, Direction.NORTH, null);
+            map.placeTile(1, 1, centerRoad);
+            
+            // Rakunk köré pontosan 4 darab utat
+            map.placeTile(1, 2, new Road(1, 2, true, Direction.NORTH, null)); // Észak
+            map.placeTile(1, 0, new Road(1, 0, true, Direction.NORTH, null)); // Dél
+            map.placeTile(2, 1, new Road(2, 1, true, Direction.NORTH, null)); // Kelet
+            map.placeTile(0, 1, new Road(0, 1, true, Direction.NORTH, null)); // Nyugat
+            
+            // A placeTile metódus frissíti a környező utakat.
+            assertEquals(RoadVariant.CROSS, centerRoad.getVariant(), "Hiba: A Map algoritmus nem ismerte fel a 4-es kereszteződést!");
+        }
+    }
+    // endregion
+
     // region PLACEMENTMANAGER.JAVA TESZTEK
     private static final String[] MODES = { "ROAD", "STOP", "GARAGE", "BRIDGE1", "BRIDGE2", "BRIDGE3" };
     private static final int MAX_HISTORY = 3;
