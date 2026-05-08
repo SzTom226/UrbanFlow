@@ -22,6 +22,7 @@ public class GameLogicTest {
     public void testOfferPropertiesAndState() {
         Tile mockFrom = Mockito.mock(Tile.class);
         Tile mockTo = Mockito.mock(Tile.class);
+        Tile mockNewTo = Mockito.mock(Tile.class);
         io.github.some_example_name.Offer.CargoType mockCargo = Mockito.mock(io.github.some_example_name.Offer.CargoType.class);
         
         Mockito.when(mockCargo.getPrice()).thenReturn(500);
@@ -37,9 +38,16 @@ public class GameLogicTest {
         assertEquals(500, offer.getReward(), "Hiba: A jutalomnak meg kell egyeznie a rakomány árával!");
         
         assertEquals(OfferState.UNDELIVERED, offer.getState(), "Hiba: Új ajánlatnak UNDELIVERED állapotban kéne lennie!");
-        
         offer.setState(OfferState.IN_PROGRESS);
         assertEquals(OfferState.IN_PROGRESS, offer.getState(), "Hiba: Az állapot nem frissült IN_PROGRESS-re!");
+
+        // Célállomás módosítása
+        offer.setTo(mockNewTo);
+        assertEquals(mockNewTo, offer.getTo(), "Hiba: A setTo() nem módosította a célállomást!");
+
+        assertEquals(0, offer.getLastCompleted(), "Hiba: A lastCompleted alapértéke 0 kell, hogy legyen!");
+        offer.setLastCompleted(42);
+        assertEquals(42, offer.getLastCompleted(), "Hiba: A setLastCompleted() nem mentette el a beállított értéket!");
     }
     // endregion
 
