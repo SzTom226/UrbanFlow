@@ -17,6 +17,32 @@ import java.util.ArrayList;
 
 public class GameLogicTest {
     
+    // region OFFER.JAVA TESZTEK
+    @Test
+    public void testOfferPropertiesAndState() {
+        Tile mockFrom = Mockito.mock(Tile.class);
+        Tile mockTo = Mockito.mock(Tile.class);
+        io.github.some_example_name.Offer.CargoType mockCargo = Mockito.mock(io.github.some_example_name.Offer.CargoType.class);
+        
+        Mockito.when(mockCargo.getPrice()).thenReturn(500);
+
+        io.github.some_example_name.Offer.Offer offer = new io.github.some_example_name.Offer.Offer(mockCargo, mockFrom, mockTo, 10);
+
+        // Alapértékek ellenőrzése
+        assertEquals(mockCargo, offer.getCargoType(), "Hiba: Nem megfelelő a rakomány típusa!");
+        assertEquals(mockFrom, offer.getFrom(), "Hiba: Nem megfelelő az indulási hely!");
+        assertEquals(mockTo, offer.getTo(), "Hiba: Nem megfelelő a célállomás!");
+        assertEquals(10, offer.getFrequency(), "Hiba: Nem megfelelő a gyakoriság!");
+        
+        assertEquals(500, offer.getReward(), "Hiba: A jutalomnak meg kell egyeznie a rakomány árával!");
+        
+        assertEquals(OfferState.UNDELIVERED, offer.getState(), "Hiba: Új ajánlatnak UNDELIVERED állapotban kéne lennie!");
+        
+        offer.setState(OfferState.IN_PROGRESS);
+        assertEquals(OfferState.IN_PROGRESS, offer.getState(), "Hiba: Az állapot nem frissült IN_PROGRESS-re!");
+    }
+    // endregion
+
     // region BRIDGE.JAVA TESZTEK
     @Test
     public void testBridgeAbstractBehavior() {
@@ -691,6 +717,44 @@ public class GameLogicTest {
             
             assertTrue(forestCountFinal > forestCountAfter, "Hiba: A resumeMap() után a térkép frissítésének ismét el kellett volna indulnia!");
         }
+    }
+    // endregion
+
+    // region MINE.JAVA TESZTEK
+    @Test
+    public void testMineProperties() {
+        Texture mockTexture = Mockito.mock(Texture.class);
+        
+        Mine mine = new Mine(0, 0, false, Direction.NORTH, mockTexture);
+        
+        assertEquals("Mine", mine.getTypeName(), "Hiba: A típusnév nem 'Mine'!");
+        assertEquals(0, mine.getCost(), "Hiba: A bánya építési költségének 0-nak kell lennie!");
+    }
+
+    @Test
+    public void testMineOffers() {
+        Texture mockTexture = Mockito.mock(Texture.class);
+        Mine mine = new Mine(0, 0, false, Direction.NORTH, mockTexture);
+        
+        ArrayList<io.github.some_example_name.Offer.Offer> offers = mine.getAvailableOffers();
+        
+        assertNotNull(offers, "Hiba: Az ajánlatok listája nem lehet null!");
+        assertEquals(4, offers.size(), "Hiba: A bányának pontosan 4 alapértelmezett ajánlatot kell tartalmaznia!");
+        
+        // Ellenőrizzük, hogy a megfelelő rakománytípusok jöttek-e létre
+        boolean hasIron = false, hasSteel = false, hasWood = false, hasPaper = false;
+        
+        for (io.github.some_example_name.Offer.Offer offer : offers) {
+            if (offer.getCargoType() instanceof io.github.some_example_name.Offer.Iron) hasIron = true;
+            if (offer.getCargoType() instanceof io.github.some_example_name.Offer.Steel) hasSteel = true;
+            if (offer.getCargoType() instanceof io.github.some_example_name.Offer.Wood) hasWood = true;
+            if (offer.getCargoType() instanceof io.github.some_example_name.Offer.Paper) hasPaper = true;
+        }
+        
+        assertTrue(hasIron, "Hiba: Hiányzik a vas (Iron) rakomány az ajánlatok közül!");
+        assertTrue(hasSteel, "Hiba: Hiányzik az acél (Steel) rakomány az ajánlatok közül!");
+        assertTrue(hasWood, "Hiba: Hiányzik a fa (Wood) rakomány az ajánlatok közül!");
+        assertTrue(hasPaper, "Hiba: Hiányzik a papír (Paper) rakomány az ajánlatok közül!");
     }
     // endregion
 
