@@ -124,6 +124,9 @@ public class Hud {
 
     private boolean escConsumed = false;
 
+    private final Table gameOverOverlay;
+    private final Label gameOverLabel;
+
     public Hud(
         float width,
         float height,
@@ -182,6 +185,13 @@ public class Hud {
         modalTextStyle.font = skin.getFont("modal-text-font");
         modalTextStyle.fontColor = Color.BLACK;
         skin.add("modal-text", modalTextStyle);
+
+        Label.LabelStyle gameOverTitleStyle = new Label.LabelStyle();
+        BitmapFont gameOverFont = new BitmapFont();
+        gameOverFont.getData().setScale(2.0f);
+        gameOverTitleStyle.font = gameOverFont;
+        gameOverTitleStyle.fontColor = Color.RED;
+        skin.add("game-over-title", gameOverTitleStyle);
 
         TextButton.TextButtonStyle btnStyle = new TextButton.TextButtonStyle();
         btnStyle.up = skin.newDrawable("white", Color.valueOf("#EEEEEE"));
@@ -420,6 +430,35 @@ public class Hud {
         borderTable.add(dialogTable);
         modalRoot.add(borderTable).center();
 
+        // GAME OVER
+
+        gameOverOverlay = new Table();
+        gameOverOverlay.setFillParent(true);
+        gameOverOverlay.setBackground(skin.newDrawable("white", 0f, 0f, 0f, 0.85f));
+        gameOverOverlay.setVisible(false);
+
+        Table gameOverDialog = new Table();
+        gameOverDialog.setBackground(skin.newDrawable("white", Color.valueOf("#808080")));
+        gameOverDialog.pad(60);
+
+        gameOverLabel = new Label("GAME OVER", skin, "game-over-title");
+
+        Label subLabel = new Label("Csödbe vitted az országot!", skin, "modal-text");
+        subLabel.setColor(Color.LIGHT_GRAY);
+
+        TextButton btnGameOverSaveExit = new TextButton("MENTÉS ÉS KILÉPÉS", skin);
+        TextButton btnGameOverExit = new TextButton("KILÉPÉS MENTÉS NÉLKÜL", skin);
+
+        Table gameOverButtons = new Table();
+        gameOverButtons.add(btnGameOverSaveExit).width(260).height(55).padRight(15);
+        gameOverButtons.add(btnGameOverExit).width(260).height(55);
+
+        gameOverDialog.add(gameOverLabel).center().padBottom(20).row();
+        gameOverDialog.add(subLabel).center().padBottom(40).row();
+        gameOverDialog.add(gameOverButtons).center();
+
+        gameOverOverlay.add(gameOverDialog).center();
+
         dialogTable.addListener(new ClickListener() {
             @Override public void clicked(InputEvent event, float x, float y) { event.stop(); }
         });
@@ -588,10 +627,27 @@ public class Hud {
             @Override public void clicked(InputEvent event, float x, float y) { hideActiveModal(true); }
         });
 
+        // GAME OVER események
+
+        btnGameOverSaveExit.addListener(new ClickListener() {
+            @Override public void clicked(InputEvent event, float x, float y) {
+                if (onSaveRequested != null) onSaveRequested.run();
+                if (onMainMenuClick != null) onMainMenuClick.run();
+            }
+        });
+
+        btnGameOverExit.addListener(new ClickListener() {
+            @Override public void clicked(InputEvent event, float x, float y) {
+                if (onMainMenuClick != null) onMainMenuClick.run();
+            }
+        });
+
         stage.addActor(bottomHud);
         stage.addActor(modalOverlay);
         stage.addActor(modalRoot);
+        stage.addActor(gameOverOverlay);
     }
+
 
     // --- BEÁLLÍTÁS METÓDUSOK ---
     private void loadSettings() {
@@ -872,6 +928,13 @@ public class Hud {
         } else {
             return new ImageButton(skin, "default");
         }
+    }
+
+    public void showGameOver() {
+        gameOverOverlay.setVisible(true);
+        bottomHud.setTouchable(Touchable.disabled);
+        modalOverlay.setVisible(false);
+        modalRoot.setVisible(false);
     }
 
     public void setGameSpeed(float multiplier) {

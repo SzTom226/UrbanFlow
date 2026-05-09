@@ -16,10 +16,6 @@ public class Wallet {
     }
 
     public void spendMoney(int amount) {
-        if (amount <= money) {
-            money -= amount;
-        } else {
-            System.out.println("Not enough money in the wallet!");
-        }
+        money -= amount;
     }
 }

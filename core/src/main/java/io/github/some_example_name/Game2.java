@@ -295,6 +295,13 @@ public class Game2 {
     }
     
     public void act(float delta) {
+        if (gameState != GameState.GAME_OVER && player.getMoney() < 0) {
+            gameState = GameState.GAME_OVER;
+            map.StopMap();
+            hud.showGameOver();
+            return;
+        }
+
         // Minden járműnek beállítjuk a map-et
         for (Vehicle v : player.getMyVehicles()) {
             v.setMap(map);
