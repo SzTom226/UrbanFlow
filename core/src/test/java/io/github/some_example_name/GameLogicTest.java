@@ -1194,16 +1194,17 @@ public class GameLogicTest {
             Mockito.verify(mockWallet, Mockito.times(1)).spendMoney(550);
             Mockito.verify(mockMap, Mockito.times(1)).placeTile(Mockito.eq(5), Mockito.eq(5), Mockito.any(Road.class));
 
-            // --- Nincs elég pénz ---
+            // --- Nincs elég pénz, de mégis lerak (game over logika kezeli) ---
             Mockito.clearInvocations(mockMap, mockWallet);
             Mockito.when(mockPlayer.getMoney()).thenReturn(50);
-            Mockito.when(mockMap.getDeforestationCost(5, 5)).thenReturn(0); 
-            
+            Mockito.when(mockMap.getDeforestationCost(5, 5)).thenReturn(0);
+
             pm.handleInput(0, 0, 30f);
             
-            // Mivel csórók vagyunk, NEM vonhat le pénzt, és NEM építhet!
-            Mockito.verify(mockWallet, Mockito.never()).spendMoney(Mockito.anyInt());
-            Mockito.verify(mockMap, Mockito.never()).placeTile(Mockito.anyInt(), Mockito.anyInt(), Mockito.any(Tile.class));
+            // Mivel csórók vagyunk (de nagy a karizmánk ;) ), ezért megpróbálhatjuk letenni az utat, viszont mivel nincs elég pénzünk, ezért csődbe visszük az országot és vége a játéknak!
+            Mockito.verify(mockWallet, Mockito.times(1)).spendMoney(250);
+            Mockito.verify(mockMap, Mockito.times(1)).placeTile(
+            Mockito.eq(5), Mockito.eq(5), Mockito.any(Road.class));
             
         } finally {
             Gdx.input = originalInput;
@@ -1239,8 +1240,8 @@ public class GameLogicTest {
         // Megpróbálunk többet költeni (600), mint amennyi van (500)
         player.getWallet().spendMoney(600);
         
-        // A pénznek érintetlennek kell maradnia, nem mehet mínuszba!
-        assertEquals(500, player.getMoney(), "Hiba: A rendszer levonta a pénzt, pedig nem volt belőle elég a tranzakcióhoz!");
+        // A pénznek le kell vonódnia, csak így lehet game over!
+        assertEquals(-100, player.getMoney(), "Hiba: A rendszer nem vonta le a pénzt, pedig a game over miatt negatívba is mehet!");
     }
 
     @Test
