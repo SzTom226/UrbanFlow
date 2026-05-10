@@ -1315,6 +1315,83 @@ public class GameUITest {
             Gdx.graphics = originalGraphics;
         }
     }
+
+    @Test
+    public void testVehicleLoadingFromSave() {
+        Graphics originalGraphics = Gdx.graphics;
+        try (
+            MockedConstruction<OrthographicCamera> mockCam = Mockito.mockConstruction(OrthographicCamera.class);
+            MockedConstruction<Texture> mockedTex = Mockito.mockConstruction(Texture.class);
+            MockedConstruction<Hud> mockHud = Mockito.mockConstruction(Hud.class, (mock, context) -> {
+                Stage mockStage = Mockito.mock(Stage.class);
+                Mockito.when(mock.getStage()).thenReturn(mockStage);
+            });
+            MockedConstruction<GarageScreen> mockGarage = Mockito.mockConstruction(GarageScreen.class)
+        ) {
+            Gdx.graphics = Mockito.mock(Graphics.class);
+            Mockito.when(Gdx.graphics.getWidth()).thenReturn(1280);
+            Mockito.when(Gdx.graphics.getHeight()).thenReturn(720);
+
+            SpriteBatch mockBatch = Mockito.mock(SpriteBatch.class);
+            ShapeRenderer mockShape = Mockito.mock(ShapeRenderer.class);
+
+            Game2 game2 = new Game2(mockBatch, mockShape, "Flotta Menedzser", 1000, "test_save.json");
+
+            // Készítünk egy "virtuális mentést", benne két járművel
+            GameStateSave save = new GameStateSave();
+            save.money = 5000;
+            
+            GameStateSave.VehicleSave busSave = new GameStateSave.VehicleSave();
+            busSave.type = "BUS";
+            busSave.x = 100f;
+            busSave.y = 200f;
+            busSave.fulfillment = 85;
+
+            GameStateSave.VehicleSave truckSave = new GameStateSave.VehicleSave();
+            truckSave.type = "TRUCK";
+            truckSave.x = 300f;
+            truckSave.y = 400f;
+            truckSave.fulfillment = 40;
+
+            save.vehicles.add(busSave);
+            save.vehicles.add(truckSave);
+
+            game2.loadFromSave(save);
+
+            // Kinyerjük a játékost és ellenőrizzük a flottát
+            Field playerField = Game2.class.getDeclaredField("player");
+            playerField.setAccessible(true);
+            Player player = (Player) playerField.get(game2);
+
+            ArrayList<Vehicle> vehicles = player.getMyVehicles();
+            assertEquals(2, vehicles.size(), "Hiba: Pontosan 2 járműnek kell lennie a betöltés után a flottában!");
+
+            boolean foundBus = false;
+            boolean foundTruck = false;
+
+            for(Vehicle v : vehicles) {
+                if (v instanceof io.github.some_example_name.VehicleType.Bus) {
+                    foundBus = true;
+                    assertEquals(100f, v.getPosition().x, "A busz X koordinátája hibás!");
+                    assertEquals(200f, v.getPosition().y, "A busz Y koordinátája hibás!");
+                    assertEquals(85, v.getFulfillment(), "A busz állapota nem töltődött be megfelelően!");
+                } else if (v instanceof io.github.some_example_name.VehicleType.Truck) {
+                    foundTruck = true;
+                    assertEquals(300f, v.getPosition().x, "A kamion X koordinátája hibás!");
+                    assertEquals(400f, v.getPosition().y, "A kamion Y koordinátája hibás!");
+                    assertEquals(40, v.getFulfillment(), "A kamion állapota nem töltődött be megfelelően!");
+                }
+            }
+
+            assertTrue(foundBus, "Hiba: A mentett Busz egyáltalán nem jött létre!");
+            assertTrue(foundTruck, "Hiba: A mentett Kamion egyáltalán nem jött létre!");
+
+        } catch(Exception e) {
+            fail("Hiba a Jármű betöltés tesztben: " + e.getMessage());
+        } finally {
+            Gdx.graphics = originalGraphics;
+        }
+    }
     // endregion
 
     // region MINE SCREEN TESZTEK
