@@ -21,6 +21,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Slider;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.ui.ImageButton;
+import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
@@ -28,6 +29,7 @@ import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.utils.viewport.StretchViewport;
 
+import io.github.some_example_name.VehicleType.Vehicle;
 import java.util.ArrayList;
 import java.util.List;
 import java.time.LocalDate;
@@ -236,6 +238,12 @@ public class Hud {
         checkStyle.font = skin.getFont("modal-text-font");
         checkStyle.fontColor = Color.BLACK;
         skin.add("default", checkStyle);
+
+        // --- ScrollPane stílus ---
+        ScrollPane.ScrollPaneStyle scrollStyle = new ScrollPane.ScrollPaneStyle();
+        scrollStyle.background = skin.newDrawable("white", 0.2f, 0.2f, 0.2f, 1.0f);
+        scrollStyle.corner = skin.newDrawable("white", Color.DARK_GRAY);
+        skin.add("default", scrollStyle);
 
         // --- FPS Számláló ---
         Label.LabelStyle fpsStyle = new Label.LabelStyle();
@@ -720,7 +728,7 @@ public class Hud {
     public void dispose() { stage.dispose(); skin.dispose(); }
 
     private void showDevelopmentModal(String title) { showModal(title, ActiveModel.DEVELOPMENT); }
-    private void showNotesModal() { showModal("JEGYZETEK", ActiveModel.NOTES); }
+    private void showNotesModal() { showModal("JÁRMUVEK", ActiveModel.NOTES); }
     private void showPauseMenuModal() { showModal("SZÜNET", ActiveModel.PAUSE); }
 
     // --- Metódus a megerősítő ablak hívásához bárhonnan ---
@@ -759,8 +767,46 @@ public class Hud {
             dialogTable.add(graphTable).center().padBottom(20).row();
             dialogTable.add(devActionTable).center();
         } else if (type == ActiveModel.NOTES) {
-            modalContentLabel.setText("Jármuvek, bevételek");
+            modalContentLabel.setText("Jármuvek");
             dialogTable.add(modalContentLabel).center().padBottom(20).row();
+
+            Table notesContent = new Table();
+            notesContent.defaults().left().padBottom(10);
+
+            ArrayList<Vehicle> vehicles = player.getMyVehicles();
+            if (vehicles.isEmpty()) {
+                notesContent.add(new Label("Jelenleg nincs járműved.", skin)).center().row();
+            } else {
+                notesContent.add(new Label("Flottád összesen: " + vehicles.size() + " jármu", skin)).colspan(2).left().padBottom(15).row();
+                for (Vehicle v : vehicles) {
+                    String status = "Szabad";
+                    
+                    // Bus speciális kezelése (RouteOffer)
+                    if (v instanceof io.github.some_example_name.VehicleType.Bus) {
+                        io.github.some_example_name.VehicleType.Bus bus = (io.github.some_example_name.VehicleType.Bus) v;
+                        if (bus.hasRouteAssignment()) {
+                            io.github.some_example_name.Offer.RouteOffer route = bus.getAssignedRoute();
+                            status = "Foglalt: " + route.getName();
+                        }
+                    }
+                    // Teherautó és más járművek (Offer)
+                    else if (v.hasAssignment() && v.getAssignedOffer() != null) {
+                        String destination = v.getAssignedOffer().getTo() != null
+                            ? v.getAssignedOffer().getTo().getTypeName()
+                            : "Ismeretlen";
+                        status = "Foglalt: " + destination + "ba/be";
+                    }
+                    
+                    String line = v.getName() + " (" + v.getCategory().name() + ") - "
+                        + (int)v.getFulfillment() + "% - " + status;
+                    notesContent.add(new Label(line, skin)).left().expandX().colspan(2).row();
+                }
+            }
+
+            ScrollPane scrollPane = new ScrollPane(notesContent, skin);
+            scrollPane.setFadeScrollBars(false);
+            scrollPane.setScrollbarsOnTop(true);
+            dialogTable.add(scrollPane).width(560).height(280).center().padBottom(20).row();
             dialogTable.add(devActionTable).center();
         } else if (type == ActiveModel.SETTINGS) {
             loadSettings(); // Mindig a friss értéket húzzuk be
