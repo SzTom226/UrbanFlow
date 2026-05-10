@@ -1320,7 +1320,13 @@ public class GameUITest {
     public void testVehicleLoadingFromSave() {
         Graphics originalGraphics = Gdx.graphics;
         try (
-            MockedConstruction<OrthographicCamera> mockCam = Mockito.mockConstruction(OrthographicCamera.class);
+            MockedConstruction<OrthographicCamera> mockCam = Mockito.mockConstruction(OrthographicCamera.class, (mock, context) -> {
+                try {
+                    Field posField = Camera.class.getDeclaredField("position");
+                    posField.setAccessible(true);
+                    posField.set(mock, new Vector3());
+                } catch (Exception e) {}
+            });
             MockedConstruction<Texture> mockedTex = Mockito.mockConstruction(Texture.class);
             MockedConstruction<Hud> mockHud = Mockito.mockConstruction(Hud.class, (mock, context) -> {
                 Stage mockStage = Mockito.mock(Stage.class);
