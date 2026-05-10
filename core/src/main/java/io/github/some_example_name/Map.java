@@ -620,14 +620,12 @@ public class Map {
 
     private ArrayList<Tile> listAvailableCityTiles(City city) {
         ArrayList<Tile> available = new ArrayList<>();
-        for (int i = -1; i <= 1; i++) {
-            for (int j = -1; j <= 1; j++) {
-                if (i == 0 && j == 0) continue;
-                int actCol = city.x + i;
-                int actRow = city.y + j;
-                if (actCol >= 0 && actCol < COLS && actRow >= 0 && actRow < ROWS) {
-                    if (tiles[actRow][actCol] instanceof Grass) available.add(tiles[actRow][actCol]);
-                }
+        int[][] neighbours = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        for (int[] delta : neighbours) {
+            int actCol = city.x + delta[0];
+            int actRow = city.y + delta[1];
+            if (actCol >= 0 && actCol < COLS && actRow >= 0 && actRow < ROWS) {
+                if (tiles[actRow][actCol] instanceof Grass) available.add(tiles[actRow][actCol]);
             }
         }
         return available;
@@ -639,6 +637,9 @@ public class Map {
         java.util.Collections.shuffle(cityTiles);
 
         for (City city : cityTiles) {
+            if (!city.hasReceivedDelivery()) continue;
+            if (!hasRoadNeighbour(city.getX(), city.getY())) continue;
+
             ArrayList<Tile> availableTiles = listAvailableCityTiles(city);
             if (!availableTiles.isEmpty()) {
                 int rndNum = rnd.nextInt(availableTiles.size());

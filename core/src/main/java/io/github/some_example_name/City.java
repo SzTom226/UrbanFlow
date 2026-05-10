@@ -13,6 +13,7 @@ public class City extends Tile {
     private Texture cityTexture;
     private ArrayList<Offer> demandOffers;
     private String name;
+    private int completedDeliveries = 0;
     private Random rnd = new Random();
 
     public City(int x, int y, boolean editable, Direction dir, Texture cityTexture) {
@@ -31,6 +32,14 @@ public class City extends Tile {
 
     public ArrayList<Offer> getDemandOffers() {
         return demandOffers;
+    }
+
+    public void markDeliveryCompleted() {
+        completedDeliveries++;
+    }
+
+    public boolean hasReceivedDelivery() {
+        return completedDeliveries > 0;
     }
 
     public String getCityName() {

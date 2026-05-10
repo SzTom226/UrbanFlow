@@ -43,6 +43,9 @@ public class Truck extends Vehicle {
                     this.currentTargetIndex = 0;
                 } else {
                     if (player != null && assignedOffer != null) {
+                        if (assignedOffer.getTo() instanceof io.github.some_example_name.City) {
+                            ((io.github.some_example_name.City) assignedOffer.getTo()).markDeliveryCompleted();
+                        }
                         player.wallet.addIncome(assignedOffer.getReward());
                         assignedOffer.setState(OfferState.UNDELIVERED);
                         Gdx.app.log("Truck", "Kiszállítás kész, jutalom: " + assignedOffer.getReward());
