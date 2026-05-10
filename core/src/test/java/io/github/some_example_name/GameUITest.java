@@ -1398,6 +1398,69 @@ public class GameUITest {
             Gdx.graphics = originalGraphics;
         }
     }
+
+    @Test
+    public void testGameOverTriggeredWhenMoneyIsNegative() {
+        Graphics originalGraphics = Gdx.graphics;
+        try (
+            MockedConstruction<OrthographicCamera> mockCam = Mockito.mockConstruction(OrthographicCamera.class, (mock, context) -> {
+                try {
+                    Field posField = Camera.class.getDeclaredField("position");
+                    posField.setAccessible(true);
+                    posField.set(mock, new Vector3());
+                } catch (Exception e) {}
+            });
+            MockedConstruction<Texture> mockedTex = Mockito.mockConstruction(Texture.class);
+            MockedConstruction<Hud> mockHud = Mockito.mockConstruction(Hud.class, (mock, context) -> {
+                Stage mockStage = Mockito.mock(Stage.class);
+                Mockito.when(mock.getStage()).thenReturn(mockStage);
+            });
+            MockedConstruction<GarageScreen> mockGarage = Mockito.mockConstruction(GarageScreen.class)
+        ) {
+            Gdx.graphics = Mockito.mock(Graphics.class);
+            Mockito.when(Gdx.graphics.getWidth()).thenReturn(1280);
+            Mockito.when(Gdx.graphics.getHeight()).thenReturn(720);
+
+            SpriteBatch mockBatch = Mockito.mock(SpriteBatch.class);
+            ShapeRenderer mockShape = Mockito.mock(ShapeRenderer.class);
+
+            // Játék indítása 1000 kezdőtőkével
+            Game2 game2 = new Game2(mockBatch, mockShape, "Csőd Elek", 1000, "test_save.json");
+
+            Field playerField = Game2.class.getDeclaredField("player");
+            playerField.setAccessible(true);
+            Player player = (Player) playerField.get(game2);
+
+            Field hudField = Game2.class.getDeclaredField("hud");
+            hudField.setAccessible(true);
+            Hud hud = (Hud) hudField.get(game2);
+
+            Field mapField = Game2.class.getDeclaredField("map");
+            mapField.setAccessible(true);
+            Map map = (Map) mapField.get(game2);
+
+            // Készítünk egy "Kémet" (Spy) a Map-ről, hogy le tudjuk hallgatni a metódushívásokat rajta
+            Map spyMap = Mockito.spy(map);
+            mapField.set(game2, spyMap);
+            
+            player.getWallet().spendMoney(1500);
+            assertTrue(player.getMoney() < 0, "Hiba: A pénznek negatívnak kell lennie a teszthez!");
+
+            game2.act(1.0f);
+
+            Mockito.verify(spyMap, Mockito.times(1)).StopMap();
+            Mockito.verify(hud, Mockito.times(1)).showGameOver();
+
+            Field stateField = Game2.class.getDeclaredField("gameState");
+            stateField.setAccessible(true);
+            assertEquals(GameState.GAME_OVER, stateField.get(game2), "Hiba: A játék állapota nem váltott GAME_OVER-re!");
+
+        } catch (Exception e) {
+            fail("Hiba a Game Over tesztben: " + e.getMessage());
+        } finally {
+            Gdx.graphics = originalGraphics;
+        }
+    }
     // endregion
 
     // region MINE SCREEN TESZTEK
