@@ -30,66 +30,75 @@ public class Minimap {
     public void render(Map map, SpriteBatch batch, ShapeRenderer shapeRenderer, OrthographicCamera mainCamera, ArrayList<Vehicle> vehicles) {
         float miniTileSize = this.width / Map.COLS;
 
-        // 1. ELMENTJÜK A RÉGI MÁTRIXOT (Hogy ne rontsuk el a játék többi részét)
         Matrix4 oldBatchMatrix = batch.getProjectionMatrix().cpy();
         Matrix4 oldShapeMatrix = shapeRenderer.getProjectionMatrix().cpy();
 
-        // 2. ÁTVÁLTUNK PIXEL KOORDINÁTÁKRA
         batch.setProjectionMatrix(uiMatrix);
         shapeRenderer.setProjectionMatrix(uiMatrix);
 
-        // 3. TILE-OK RAJZOLÁSA
+        // 1. TILE-OK RAJZOLÁSA
         batch.begin();
         map.renderMinimap(batch, miniTileSize, this.x, this.y);
         batch.end();
 
-        // 3.5. JÁRMŰVEK RAJZOLÁSA A MINIMAPON
+        float scale = miniTileSize / Map.TILE_SIZE;
+
+        // 2. JÁTÉKOS JÁRMŰVEI
         if (vehicles != null && !vehicles.isEmpty()) {
-            float scale = miniTileSize / Map.TILE_SIZE;
             batch.begin();
             for (Vehicle v : vehicles) {
                 Vector2 vPos = v.getPosition();
                 float miniX = this.x + (vPos.x * scale);
                 float miniY = this.y + (vPos.y * scale);
-                
-                // Rajzolunk egy kis kört vagy pontot a járműhöz
-                // Az eredeti render metódus helyett egyszerűbb megoldást használunk
-                float vehicleSize = 8f; // Kis méret a minimapon
-                batch.draw(v.getTexture(), miniX - vehicleSize/2, miniY - vehicleSize/2, vehicleSize/2, vehicleSize/2,
-                          vehicleSize, vehicleSize, 1, 1, v.getRotation() - 90, 0, 0, 
-                          v.getTexture().getWidth(), v.getTexture().getHeight(), false, false);
+                float vehicleSize = 8f;
+                batch.draw(v.getTexture(),
+                    miniX - vehicleSize / 2, miniY - vehicleSize / 2,
+                    vehicleSize / 2, vehicleSize / 2,
+                    vehicleSize, vehicleSize,
+                    1, 1, v.getRotation() - 90,
+                    0, 0, v.getTexture().getWidth(), v.getTexture().getHeight(),
+                    false, false);
             }
             batch.end();
         }
 
-        // 4. KERET ÉS VIEWPORT JELZŐ (Sárga téglalap)
+        // 3. NPC JÁRMŰVEK
+        ArrayList<io.github.some_example_name.VehicleType.Car> npcCars = map.getNpcCars();
+        if (npcCars != null && !npcCars.isEmpty()) {
+            batch.begin();
+            for (io.github.some_example_name.VehicleType.Car car : npcCars) {
+                Vector2 carPos = car.getPosition();
+                float miniX = this.x + (carPos.x * scale);
+                float miniY = this.y + (carPos.y * scale);
+                float carSize = 8f;
+                batch.draw(car.getTexture(),
+                    miniX - carSize / 2, miniY - carSize / 2,
+                    carSize / 2, carSize / 2,
+                    carSize, carSize,
+                    1, 1, car.getRotation() - 90,
+                    0, 0, car.getTexture().getWidth(), car.getTexture().getHeight(),
+                    false, false);
+            }
+            batch.end();
+        }
+
+        // 4. KERET ÉS VIEWPORT JELZŐ
         shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
-        
-        // Külső fehér keret
-        shapeRenderer.setColor(Color.WHITE);
         shapeRenderer.rect(x, y, width, height);
 
-        // Sárga téglalap (kamera nézet)
-        shapeRenderer.setColor(Color.YELLOW);
-        
         float worldSizeW = Map.COLS * Map.TILE_SIZE;
         float worldSizeH = Map.ROWS * Map.TILE_SIZE;
         float visibleW = mainCamera.viewportWidth * mainCamera.zoom;
         float visibleH = mainCamera.viewportHeight * mainCamera.zoom;
-
         float rectW = (visibleW / worldSizeW) * this.width;
         float rectH = (visibleH / worldSizeH) * this.height;
-        
         float camLeft = mainCamera.position.x - visibleW / 2f;
         float camBottom = mainCamera.position.y - visibleH / 2f;
-
         float rectX = this.x + (camLeft / worldSizeW) * this.width;
         float rectY = this.y + (camBottom / worldSizeH) * this.height;
-
         shapeRenderer.rect(rectX, rectY, rectW, rectH);
         shapeRenderer.end();
 
-        // 5. VISSZAÁLLÍTJUK AZ EREDETI MÁTRIXOKAT
         batch.setProjectionMatrix(oldBatchMatrix);
         shapeRenderer.setProjectionMatrix(oldShapeMatrix);
     }

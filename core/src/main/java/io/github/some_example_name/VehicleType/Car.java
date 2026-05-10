@@ -92,6 +92,10 @@ public class Car {
             false, false);
     }
 
+    public Vector2 getPosition() { return position; }
+    public float getRotation() { return rotation; }
+    public Texture getTexture() { return texture; }
+
     public void dispose() {
         texture.dispose();
     }
