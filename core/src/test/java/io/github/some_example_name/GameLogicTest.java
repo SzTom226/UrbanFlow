@@ -889,6 +889,15 @@ public class GameLogicTest {
                 }
             }
 
+            // A városnak szállítást kell kapnia, különben nem terjed
+            for (Tile[] row : map.getAllTiles()) {
+                for (Tile t : row) {
+                    if (t instanceof City) {
+                        ((City) t).markDeliveryCompleted();
+                    }
+                }
+            }
+
             map.update(2.1f);
 
             int forestCountAfter = 0;
