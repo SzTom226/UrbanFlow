@@ -2,6 +2,10 @@ package io.github.some_example_name.Offer;
 
 import io.github.some_example_name.OfferState;
 import io.github.some_example_name.Tile;
+import io.github.some_example_name.Map;
+import java.util.ArrayList;
+import com.badlogic.gdx.math.Vector2;
+
 
 public class Offer {
     private CargoType cargoType;
@@ -18,6 +22,12 @@ public class Offer {
         this.state = OfferState.UNDELIVERED;
         this.frequency = frequency;
         this.lastCompleted = 0;
+    }
+
+    public boolean isRouteValid(Map map) {
+        if (from == null || to == null) return false;
+        ArrayList<Vector2> route = map.buildPathBetween(from, to);
+        return !route.isEmpty();
     }
 
     public CargoType getCargoType() {

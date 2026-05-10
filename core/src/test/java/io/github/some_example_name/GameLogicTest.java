@@ -1398,4 +1398,101 @@ public class GameLogicTest {
         }
     }
     // endregion
+
+    // region OFFER.ISROUTEVALID TESZTEK
+    @Test
+    public void testOfferIsRouteValidWithNullTiles() {
+        io.github.some_example_name.Offer.CargoType mockCargo = Mockito.mock(io.github.some_example_name.Offer.CargoType.class);
+        Map mockMap = Mockito.mock(Map.class);
+
+        // from és to null esetén mindig false
+        io.github.some_example_name.Offer.Offer offer = new io.github.some_example_name.Offer.Offer(mockCargo, null, null, 5);
+        assertFalse(offer.isRouteValid(mockMap), "Hiba: Ha from és to null, az útvonal nem érvényes!");
+        
+        // Csak from null
+        Tile mockTo = Mockito.mock(Tile.class);
+        io.github.some_example_name.Offer.Offer offer2 = new io.github.some_example_name.Offer.Offer(mockCargo, null, mockTo, 5);
+        assertFalse(offer2.isRouteValid(mockMap), "Hiba: Ha from null, az útvonal nem érvényes!");
+
+        // Csak to null
+        Tile mockFrom = Mockito.mock(Tile.class);
+        io.github.some_example_name.Offer.Offer offer3 = new io.github.some_example_name.Offer.Offer(mockCargo, mockFrom, null, 5);
+        assertFalse(offer3.isRouteValid(mockMap), "Hiba: Ha to null, az útvonal nem érvényes!");
+    }
+
+    @Test
+    public void testOfferIsRouteValidWithValidRoute() {
+        io.github.some_example_name.Offer.CargoType mockCargo = Mockito.mock(io.github.some_example_name.Offer.CargoType.class);
+        Map mockMap = Mockito.mock(Map.class);
+        Tile mockFrom = Mockito.mock(Tile.class);
+        Tile mockTo = Mockito.mock(Tile.class);
+
+        ArrayList<Vector2> validRoute = new ArrayList<>();
+        validRoute.add(new Vector2(10, 10));
+        Mockito.when(mockMap.buildPathBetween(mockFrom, mockTo)).thenReturn(validRoute);
+
+        io.github.some_example_name.Offer.Offer offer = new io.github.some_example_name.Offer.Offer(mockCargo, mockFrom, mockTo, 5);
+        assertTrue(offer.isRouteValid(mockMap), "Hiba: Érvényes útvonal esetén true-t kell visszaadnia!");
+    }
+
+    @Test
+    public void testOfferIsRouteValidWithNoRoute() {
+        io.github.some_example_name.Offer.CargoType mockCargo = Mockito.mock(io.github.some_example_name.Offer.CargoType.class);
+        Map mockMap = Mockito.mock(Map.class);
+        Tile mockFrom = Mockito.mock(Tile.class);
+        Tile mockTo = Mockito.mock(Tile.class);
+
+        Mockito.when(mockMap.buildPathBetween(mockFrom, mockTo)).thenReturn(new ArrayList<>());
+
+        io.github.some_example_name.Offer.Offer offer = new io.github.some_example_name.Offer.Offer(mockCargo, mockFrom, mockTo, 5);
+        assertFalse(offer.isRouteValid(mockMap), "Hiba: Üres útvonal esetén false-t kell visszaadnia!");
+    }
+    // endregion
+
+    // region ROUTEOFFER.ISROUTEVALID TESZTEK
+    @Test
+    public void testRouteOfferIsRouteValidWithEmptyRoute() {
+        io.github.some_example_name.Offer.RouteOffer offer = new io.github.some_example_name.Offer.RouteOffer(
+            "Teszt Járat", new ArrayList<>(), new ArrayList<>(), 200, 3
+        );
+        assertFalse(offer.isRouteValid(), "Hiba: Üres útvonalnál false-t kell visszaadnia!");
+    }
+
+    @Test
+    public void testRouteOfferIsRouteValidWithNullRoute() {
+        io.github.some_example_name.Offer.RouteOffer offer = new io.github.some_example_name.Offer.RouteOffer(
+            "Teszt Járat", null, new ArrayList<>(), 200, 3
+        );
+        assertFalse(offer.isRouteValid(), "Hiba: Null útvonalnál false-t kell visszaadnia!");
+    }
+
+    @Test
+    public void testRouteOfferIsRouteValidWithValidRoute() {
+        ArrayList<Vector2> route = new ArrayList<>();
+        route.add(new Vector2(10, 10));
+        route.add(new Vector2(20, 20));
+
+        io.github.some_example_name.Offer.RouteOffer offer = new io.github.some_example_name.Offer.RouteOffer(
+            "Teszt Járat", route, new ArrayList<>(), 200, 3
+        );
+        assertTrue(offer.isRouteValid(), "Hiba: Nem üres útvonalnál true-t kell visszaadnia!");
+    }
+    // endregion
+
+    // region CITY.MARKDELIVERYCOMPLETED TESZTEK
+    @Test
+    public void testCityDeliveryTracking() {
+        Texture mockTexture = Mockito.mock(Texture.class);
+        City city = new City(3, 3, true, Direction.NORTH, mockTexture);
+
+        assertFalse(city.hasReceivedDelivery(), "Hiba: Új városnak kezdetben nem volt szállítása!");
+
+        city.markDeliveryCompleted();
+        assertTrue(city.hasReceivedDelivery(), "Hiba: Egy szállítás után hasReceivedDelivery()-nek true-t kell adnia!");
+
+        city.markDeliveryCompleted();
+        city.markDeliveryCompleted();
+        assertTrue(city.hasReceivedDelivery(), "Hiba: Több szállítás után is true-t kell visszaadnia!");
+    }
+    // endregion
 }

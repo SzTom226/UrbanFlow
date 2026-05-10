@@ -59,13 +59,11 @@ public class MineScreen {
         Table content = new Table();
         content.pad(20);
 
-        // --- FEJLÉC ---
         Label title = new Label(screenTitle, skin);
         title.setFontScale(1.8f);
         content.add(title).colspan(3).padBottom(30).row();
 
         if (selectedOffer == null) {
-            // --- 1. LÉPÉS: AJÁNLATOK LISTÁZÁSA ---
             content.add(new Label("--- ELÉRHETŐ SZÁLLÍTMÁNYOK ---", skin)).colspan(3).padBottom(15).row();
 
             if (offers == null || offers.isEmpty()) {
@@ -75,26 +73,28 @@ public class MineScreen {
                     String cargoName = offer.getCargoType().getClass().getSimpleName();
                     String details = cargoName + " – jutalom: " + offer.getReward() + " HUF";
                     content.add(new Label(details, skin)).left().expandX().padBottom(10);
-                    
+
                     TextButton selectBtn = new TextButton("Kiválasztás", skin);
-                    if (offer.getState() != null && offer.getState() != OfferState.UNDELIVERED) {
+
+                    boolean routeInvalid = !offer.isRouteValid(map);
+                    boolean alreadyInProgress = offer.getState() != null && offer.getState() != OfferState.UNDELIVERED;
+
+                    if (routeInvalid || alreadyInProgress) {
                         selectBtn.setDisabled(true);
                         selectBtn.setColor(0.5f, 0.5f, 0.5f, 1);
-                    }
-                    selectBtn.addListener(new ClickListener() {
-                        @Override
-                        public void clicked(InputEvent event, float x, float y) {
-                            if (offer.getState() == OfferState.UNDELIVERED) {
+                    } else {
+                        selectBtn.addListener(new ClickListener() {
+                            @Override
+                            public void clicked(InputEvent event, float x, float y) {
                                 selectedOffer = offer;
-                                refreshUI(); // Frissítünk, hogy jöhessen a járműválasztás
+                                refreshUI();
                             }
-                        }
-                    });
+                        });
+                    }
                     content.add(selectBtn).size(150, 40).padBottom(10).row();
                 }
             }
         } else {
-            // --- 2. LÉPÉS: JÁRMŰ HOZZÁRENDELÉSE ---
             String selectedCargo = selectedOffer.getCargoType().getClass().getSimpleName();
             content.add(new Label("Kiválasztva: " + selectedCargo, skin)).colspan(3).row();
             content.add(new Label("Válassz egy alkalmas járművet a flottádból:", skin)).colspan(3).padBottom(20).row();
@@ -113,13 +113,13 @@ public class MineScreen {
                 content.add(new Label(v.getName() + " - " + (int)v.getFulfillment() + "%" + status, skin)).left().expandX();
 
                 TextButton assignBtn = new TextButton("Hozzárendel", skin);
-                
-                // Ellenőrizzük a kompatibilitást és az állapotot
+
                 if (v.getCategory() != selectedOffer.getCargoType().getRequiredVehicleCategory()
                         || v.getFulfillment() < 40
                         || v.hasAssignment()) {
                     assignBtn.setDisabled(true);
-                    assignBtn.setColor(0.5f, 0.5f, 0.5f, 1);                }
+                    assignBtn.setColor(0.5f, 0.5f, 0.5f, 1);
+                }
 
                 if (v.getFulfillment() < 40) {
                     content.add(new Label("Karbantartás szükséges (40% alatt)", skin)).colspan(3).left().row();
@@ -142,8 +142,8 @@ public class MineScreen {
                             }
                             v.assignOffer(selectedOffer, route);
                             Gdx.app.log("MineScreen", "Hozzárendelve: " + v.getName() + " -> " + selectedOffer.getTo().getTypeName());
-                            selectedOffer = null; // Reset
-                            hide(); 
+                            selectedOffer = null;
+                            hide();
                         }
                     }
                 });

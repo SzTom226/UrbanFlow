@@ -74,17 +74,22 @@ public class CityScreen {
                 content.add(new Label(details, skin)).left().expandX().padBottom(10);
 
                 TextButton selectBtn = new TextButton("Kiválaszt", skin);
-                if (demand.getState() != OfferState.UNDELIVERED) {
+
+                boolean unavailable = demand.getState() != OfferState.UNDELIVERED;
+                boolean noRoute = !demand.isRouteValid(map);
+
+                if (unavailable || noRoute) {
                     selectBtn.setDisabled(true);
                     selectBtn.setColor(0.5f, 0.5f, 0.5f, 1);
+                } else {
+                    selectBtn.addListener(new ClickListener() {
+                        @Override
+                        public void clicked(InputEvent event, float x, float y) {
+                            selectedDemand = demand;
+                            refreshUI();
+                        }
+                    });
                 }
-                selectBtn.addListener(new ClickListener() {
-                    @Override
-                    public void clicked(InputEvent event, float x, float y) {
-                        selectedDemand = demand;
-                        refreshUI();
-                    }
-                });
                 content.add(selectBtn).size(140, 40).padBottom(10).row();
                 hasNeeds = true;
             }

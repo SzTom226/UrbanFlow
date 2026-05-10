@@ -119,7 +119,6 @@ public class StopScreen {
         title.setFontScale(1.8f);
         content.add(title).colspan(2).padBottom(30).row();
 
-        // Ha nincs kiválasztott offer, a listát mutatjuk
         if (selectedOffer == null) {
             Label offerLabel = new Label("Elérhető munkák:", skin);
             offerLabel.setFontScale(1.2f);
@@ -131,19 +130,25 @@ public class StopScreen {
                 for (final RouteOffer offer : availableOffers) {
                     String info = offer.getName() + " (" + offer.getRewardPerLoop() + " HUF/kör)";
                     TextButton selectBtn = new TextButton("Kiválaszt", skin);
-                    selectBtn.addListener(new ClickListener() {
-                        @Override
-                        public void clicked(InputEvent event, float x, float y) {
-                            selectedOffer = offer;
-                            refreshUI();
-                        }
-                    });
+
+                    if (!offer.isRouteValid()) {
+                        selectBtn.setDisabled(true);
+                        selectBtn.setColor(0.5f, 0.5f, 0.5f, 1);
+                    } else {
+                        selectBtn.addListener(new ClickListener() {
+                            @Override
+                            public void clicked(InputEvent event, float x, float y) {
+                                selectedOffer = offer;
+                                refreshUI();
+                            }
+                        });
+                    }
+
                     content.add(new Label(info, skin)).left().expandX().padBottom(10);
                     content.add(selectBtn).width(120).height(40).padBottom(10).row();
                 }
             }
         } else {
-            // Kiválasztott offer után a buszok listája
             Label selectedLabel = new Label("Kiválasztott munka: " + selectedOffer.getName(), skin);
             selectedLabel.setFontScale(1.3f);
             content.add(selectedLabel).colspan(2).padBottom(20).row();

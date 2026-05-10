@@ -83,7 +83,7 @@ public class FactoryScreen {
                 content.add(new Label("Jelenleg nincs elérhető városi igény.", skin)).colspan(2).padBottom(15).row();
             } else {
                 for (final Offer demand : needs) {
-                    City city = (City)demand.getTo();
+                    City city = (City) demand.getTo();
                     String details = city.getCityName() + " - "
                             + demand.getCargoType().getClass().getSimpleName()
                             + " x" + demand.getCargoType().getQuantity()
@@ -91,13 +91,19 @@ public class FactoryScreen {
                     content.add(new Label(details, skin)).left().expandX().padBottom(10);
 
                     TextButton selectBtn = new TextButton("Kiválaszt", skin);
-                    selectBtn.addListener(new ClickListener() {
-                        @Override
-                        public void clicked(InputEvent event, float x, float y) {
-                            selectedOffer = demand;
-                            refreshUI();
-                        }
-                    });
+
+                    if (!demand.isRouteValid(map)) {
+                        selectBtn.setDisabled(true);
+                        selectBtn.setColor(0.5f, 0.5f, 0.5f, 1);
+                    } else {
+                        selectBtn.addListener(new ClickListener() {
+                            @Override
+                            public void clicked(InputEvent event, float x, float y) {
+                                selectedOffer = demand;
+                                refreshUI();
+                            }
+                        });
+                    }
                     content.add(selectBtn).size(140, 40).padBottom(10).row();
                 }
             }

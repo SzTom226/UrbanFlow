@@ -23,6 +23,10 @@ public class RouteOffer {
         this.completedLoops = 0;
     }
 
+    public boolean isRouteValid() {
+        return route != null && !route.isEmpty();
+    }
+
     public String getName() {
         return name;
     }
