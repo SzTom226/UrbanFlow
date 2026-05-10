@@ -703,6 +703,33 @@ public class GameUITest {
 
         assertNotEquals(startingDay, hud.getGameDay(), "Hiba: A játéknap nem lépett tovább az idő múlásával!");
     }
+
+    @Test
+    public void testGameOverScreenButtons() {
+        Player mockPlayer = mock(Player.class);
+        Runnable mockMainMenu = mock(Runnable.class);
+        Runnable mockSave = mock(Runnable.class);
+        
+        Hud hud = new Hud(1280, 720, mockPlayer, mockMainMenu, null, null, null, null, null, mockSave);
+        
+        hud.showGameOver();
+        
+        TextButton saveAndExitBtn = findButtonByText(hud, "MENTÉS ÉS KILÉPÉS");
+        assertNotNull(saveAndExitBtn, "Hiba: Nem található a MENTÉS ÉS KILÉPÉS gomb a Game Over képernyőn!");
+        simulateClick(saveAndExitBtn);
+        
+        verify(mockSave, times(1)).run();
+        verify(mockMainMenu, times(1)).run();
+        
+        Mockito.reset(mockSave, mockMainMenu);
+        
+        TextButton exitBtn = findButtonByText(hud, "KILÉPÉS MENTÉS NÉLKÜL");
+        assertNotNull(exitBtn, "Hiba: Nem található a KILÉPÉS MENTÉS NÉLKÜL gomb a Game Over képernyőn!");
+        simulateClick(exitBtn);
+        
+        verify(mockSave, never()).run();
+        verify(mockMainMenu, times(1)).run();
+    }
     // endregion
 
     // region GARAGE SCREEN TESZTEK
