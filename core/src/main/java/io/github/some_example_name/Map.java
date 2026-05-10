@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.Queue;
 
+
 public class Map {
     private Tile[][] tiles;
     private Random rnd = new Random();

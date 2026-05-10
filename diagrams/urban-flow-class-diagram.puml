@@ -1,0 +1,300 @@
+@startuml
+skinparam classAttributeIconSize 0
+
+package "io.github.some_example_name" {
+  abstract class Tile {
+    +Tile(int x, int y, boolean editable, Direction dir)
+    +getTypeName(): String
+    +render(SpriteBatch, int, int, int): void
+    +dispose(): void
+    +getCost(): int
+    +getX(): int
+    +getY(): int
+    +isEditable(): boolean
+    +getDirection(): Direction
+  }
+
+  abstract class RoadType {
+    +RoadType(int x, int y, boolean editable, Direction dir)
+  }
+
+  class Road {
+    +Road(int x, int y, boolean editable, Direction dir, Texture ignored)
+    +loadTextures(): void
+    +disposeTextures(): void
+    +updateVariant(RoadVariant, Direction): void
+    +getVariant(): RoadVariant
+    +render(SpriteBatch, int, int, int): void
+    +getCost(): int
+    +getTypeName(): String
+  }
+
+  abstract class Bridge {
+    +Bridge(int x, int y, boolean editable, Direction dir)
+    +getMaxDistance(): int
+    +getSpeedLimit(): int
+  }
+  class BridgeType1
+  class BridgeType2
+  class BridgeType3
+
+  class Factory {
+    +Factory(int x, int y, boolean editable, Direction dir, Texture factory)
+    +getAvailableOffers(): ArrayList<Offer>
+    +render(SpriteBatch, int, int, int): void
+    +dispose(): void
+    +getCost(): int
+    +getTypeName(): String
+  }
+
+  class City {
+    +City(int x, int y, boolean editable, Direction dir, Texture cityTexture)
+    +getDemandOffers(): ArrayList<Offer>
+    +getCityName(): String
+    +render(SpriteBatch, int, int, int): void
+    +dispose(): void
+    +getCost(): int
+    +getTypeName(): String
+  }
+
+  class Mine {
+    +Mine(int x, int y, boolean editable, Direction dir, Texture texture)
+    +getAvailableOffers(): ArrayList<Offer>
+    +render(SpriteBatch, int, int, int): void
+    +dispose(): void
+    +getCost(): int
+    +getTypeName(): String
+  }
+
+  class Farm {
+    +Farm(int x, int y, boolean editable, Direction dir, Texture farm)
+    +render(SpriteBatch, int, int, int): void
+    +dispose(): void
+    +getCost(): int
+    +getTypeName(): String
+  }
+
+  class Garage {
+    +Garage(int x, int y, boolean editable, Direction dir)
+    +getAvailableVehicles(): ArrayList<Vehicle>
+    +render(SpriteBatch, int, int, int): void
+    +dispose(): void
+    +getCost(): int
+    +getTypeName(): String
+  }
+
+  class Stop {
+    +Stop(int x, int y, boolean editable, Direction dir)
+    +render(SpriteBatch, int, int, int): void
+    +dispose(): void
+    +getCost(): int
+    +getTypeName(): String
+  }
+
+  class Water {
+    +Water(int x, int y, boolean editable, Direction dir)
+    +render(SpriteBatch, int, int, int): void
+    +dispose(): void
+    +getCost(): int
+    +getTypeName(): String
+  }
+
+  class Grass {
+    +Grass(int x, int y, boolean editable, Direction dir, Texture grass)
+    +render(SpriteBatch, int, int, int): void
+    +dispose(): void
+    +getCost(): int
+    +getTypeName(): String
+  }
+
+  class Forest {
+    +Forest(int x, int y, boolean editable, int numberOfTrees, Direction dir)
+    +grow(): void
+    +getNumberOfTrees(): int
+    +render(SpriteBatch, int, int, int): void
+    +dispose(): void
+    +getCost(): int
+    +getTypeName(): String
+  }
+
+  class Map {
+    +Map()
+    +update(float): void
+    +getTile(int, int): Tile
+    +getRandomFactory(): Tile
+    +getNearestFactory(Tile): Factory
+    +getCities(): ArrayList<City>
+    +buildPathBetween(Tile, Tile): ArrayList<Vector2>
+    +buildPathBetweenCoords(int, int, int, int): ArrayList<Vector2>
+    +placeTile(int, int, Tile): void
+    +canPlaceTile(int, int, PlacementMode): boolean
+    +dispose(): void
+  }
+
+  class Player {
+    +Player(int, int, String, Game2, int)
+    +getWallet(): Wallet
+    +getMoney(): int
+    +addVehicle(Vehicle): void
+    +removeVehicle(Vehicle): void
+    +getMyVehicles(): ArrayList<Vehicle>
+  }
+
+  class Game2 {
+    +Game2(SpriteBatch, ShapeRenderer, String, int, String)
+    +render(): void
+    +act(float): void
+    +dispose(): void
+    +resize(int, int): void
+    +saveGame(): void
+    +loadFromSave(GameStateSave): void
+  }
+
+  class CityScreen {
+    +CityScreen(Skin, Player, City, Map, Runnable)
+    +show(): void
+    +hide(): void
+    +update(): void
+    +render(): void
+    +resize(int, int): void
+  }
+
+  class FactoryScreen {
+    +FactoryScreen(Skin, Player, Factory, Map, Runnable)
+    +show(): void
+    +hide(): void
+    +update(): void
+    +render(): void
+    +resize(int, int): void
+  }
+
+  class GarageScreen
+  class MineScreen
+  class StopScreen
+  class Hud
+  class Minimap
+  class PlacementManager
+  class Wallet {
+    +Wallet(int)
+    +getMoney(): int
+    +addIncome(int): void
+    +spendMoney(int): void
+  }
+
+  class GameStateSave
+  enum GameState
+  enum Direction
+  enum OfferState
+  enum PlacementMode
+  enum RoadVariant
+}
+
+package "io.github.some_example_name.Offer" {
+  abstract class CargoType {
+    +CargoType(int, int)
+    +getQuantity(): int
+    +getPrice(): int
+    +setQuantity(int): void
+    +getRequiredVehicleCategory(): VehicleCategory
+  }
+
+  abstract class Material {
+    +Material(int, int)
+  }
+
+  class Offer {
+    +Offer(CargoType, Tile, Tile, int)
+    +getCargoType(): CargoType
+    +getFrom(): Tile
+    +getTo(): Tile
+    +setTo(Tile): void
+    +getState(): OfferState
+    +setState(OfferState): void
+    +getReward(): int
+    +getFrequency(): int
+    +setLastCompleted(int): void
+  }
+
+  class Paper
+  class Steel
+  class Iron
+  class Wood
+  class Produce
+  class Passenger
+  class RouteOffer
+}
+
+package "io.github.some_example_name.VehicleType" {
+  abstract class Vehicle {
+    +Vehicle(String, ArrayList<Vector2>, String, float, int, int)
+    +update(float): void
+    +render(SpriteBatch, float, float, float): void
+    +assignOffer(Offer, ArrayList<Vector2>): void
+    +setMap(Map): void
+    +hasAssignment(): boolean
+    +getName(): String
+    +getFulfillment(): int
+    +getCategory(): VehicleCategory
+  }
+  class Truck {
+    +Truck(ArrayList<Vector2>, Player)
+  }
+  class Car
+  class Bus
+  enum VehicleCategory
+}
+
+Tile <|-- RoadType
+RoadType <|-- Road
+RoadType <|-- Bridge
+Bridge <|-- BridgeType1
+Bridge <|-- BridgeType2
+Bridge <|-- BridgeType3
+Tile <|-- Factory
+Tile <|-- City
+Tile <|-- Mine
+Tile <|-- Farm
+Tile <|-- Garage
+Tile <|-- Stop
+Tile <|-- Water
+Tile <|-- Grass
+Tile <|-- Forest
+CargoType <|-- Material
+Material <|-- Paper
+Material <|-- Steel
+Material <|-- Iron
+Material <|-- Wood
+Material <|-- Produce
+Vehicle <|-- Truck
+Vehicle <|-- Car
+Vehicle <|-- Bus
+Factory --> Offer : creates
+City --> Offer : has demand
+Mine --> Offer : offers
+Offer --> CargoType : contains
+Player --> Vehicle : owns
+Player --> Wallet : has
+Game2 --> Map : uses
+Game2 --> Player : uses
+Game2 --> Hud : uses
+Game2 --> Minimap : uses
+Game2 --> CityScreen : opens
+Game2 --> FactoryScreen : opens
+CityScreen --> City : shows
+CityScreen --> Map : needs
+FactoryScreen --> Factory : shows
+FactoryScreen --> Map : needs
+Map --> Road : manages
+Map --> Bridge : manages
+Map --> Factory : manages
+Map --> City : manages
+Map --> Garage : manages
+Map --> Mine : manages
+Map --> Forest : manages
+Map --> Farm : manages
+Map --> Stop : manages
+Map --> Water : manages
+Map --> Grass : manages
+Offer --> Tile : from/to
+
+@enduml
