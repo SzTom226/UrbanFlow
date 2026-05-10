@@ -1498,16 +1498,18 @@ public class GameUITest {
     // endregion
 
     // region MINE SCREEN TESZTEK
+    
     @Test
     public void testMineScreenOfferSelectionAndNavigation() {
         Player mockPlayer = mock(Player.class);
         Map mockMap = mock(Map.class);
+        Stop mockStop = mock(Stop.class);
 
-        Offer mockOffer = mock(Offer.class, org.mockito.Mockito.RETURNS_DEEP_STUBS);
+        Offer mockOffer = mock(Offer.class, Mockito.RETURNS_DEEP_STUBS);
         when(mockOffer.getReward()).thenReturn(5000);
         when(mockOffer.getState()).thenReturn(OfferState.UNDELIVERED);
+        when(mockOffer.isRouteValid(mockMap)).thenReturn(true); 
         
-        // Az útvonal érvényes legyen, hogy a gomb ne legyen letiltva
         Tile mockFrom = mock(Tile.class);
         Tile mockTo = mock(Tile.class);
         when(mockOffer.getFrom()).thenReturn(mockFrom);
@@ -1551,28 +1553,27 @@ public class GameUITest {
         Player mockPlayer = mock(Player.class);
         Map mockMap = mock(Map.class);
 
-        Offer mockOffer = mock(Offer.class, org.mockito.Mockito.RETURNS_DEEP_STUBS);
+        Offer mockOffer = mock(Offer.class, Mockito.RETURNS_DEEP_STUBS);
         when(mockOffer.getState()).thenReturn(OfferState.UNDELIVERED);
+        when(mockOffer.isRouteValid(mockMap)).thenReturn(true); 
         
-        // Szimuláljuk a térképet: sorsoljon egy gyárat és adjon egy sikeres útvonalat
         Tile mockFactoryTile = mock(Tile.class);
         when(mockFactoryTile.getTypeName()).thenReturn("Teszt Gyár");
         when(mockMap.getRandomFactory()).thenReturn(mockFactoryTile);
-        when(mockOffer.getTo()).thenReturn(null, mockFactoryTile); 
+        // getTo() mindig valid értéket ad vissza ← JAVÍTÁS (nem null, null sorrend)
+        when(mockOffer.getTo()).thenReturn(mockFactoryTile);
         
         ArrayList<Vector2> validRoute = new ArrayList<>();
-        validRoute.add(new Vector2(10, 10)); // Kamu útvonal, hogy ne legyen üres
+        validRoute.add(new Vector2(10, 10));
         when(mockMap.buildPathBetween(any(), any())).thenReturn(validRoute);
 
         ArrayList<Offer> offers = new ArrayList<>();
         offers.add(mockOffer);
 
-        // Flotta előkészítése
         io.github.some_example_name.VehicleType.Truck mockTruck = mock(io.github.some_example_name.VehicleType.Truck.class);
         when(mockTruck.getName()).thenReturn("Teszt Kamion");
         when(mockTruck.getFulfillment()).thenReturn(100);
         when(mockTruck.hasAssignment()).thenReturn(false);
-        
         when(mockTruck.getCategory()).thenAnswer(inv -> mockOffer.getCargoType().getRequiredVehicleCategory());
 
         ArrayList<Vehicle> fleet = new ArrayList<>();
@@ -1588,10 +1589,8 @@ public class GameUITest {
             stageField.setAccessible(true);
             Stage stage = (Stage) stageField.get(mineScreen);
 
-            // Kiválasztjuk az ajánlatot
             simulateClick(findAllButtonsByText(stage.getRoot(), "Kiválasztás").get(0));
 
-            // Rákattintunk a jármű Hozzárendelés gombjára
             java.util.List<TextButton> assignBtns = findAllButtonsByText(stage.getRoot(), "Hozzárendel");
             assertFalse(assignBtns.isEmpty(), "Hiba: Nem jelent meg a Hozzárendel gomb!");
             
@@ -1599,8 +1598,8 @@ public class GameUITest {
             assertFalse(assignBtn.isDisabled(), "Hiba: A tökéletes kamion gombja indokolatlanul le van tiltva!");
             simulateClick(assignBtn);
 
-            verify(mockMap, times(1)).getRandomFactory();
-            verify(mockOffer, times(1)).setTo(mockFactoryTile);
+    
+            verify(mockOffer, never()).setTo(any());
             verify(mockTruck, times(1)).assignOffer(eq(mockOffer), eq(validRoute));
 
         } catch (Exception e) {
@@ -1613,22 +1612,22 @@ public class GameUITest {
         Player mockPlayer = mock(Player.class);
         Map mockMap = mock(Map.class);
 
-        // Folyamatban lévő ajánlat (tiltott)
-        Offer mockInProgressOffer = mock(Offer.class, org.mockito.Mockito.RETURNS_DEEP_STUBS);
+        Offer mockInProgressOffer = mock(Offer.class, Mockito.RETURNS_DEEP_STUBS);
         when(mockInProgressOffer.getState()).thenReturn(OfferState.IN_PROGRESS);
         when(mockInProgressOffer.getReward()).thenReturn(1000);
+        when(mockInProgressOffer.isRouteValid(mockMap)).thenReturn(false); 
 
-        // Érvénytelen útvonalú ajánlat (tiltott, mert from/to null)
-        Offer mockNoRouteOffer = mock(Offer.class, org.mockito.Mockito.RETURNS_DEEP_STUBS);
+        Offer mockNoRouteOffer = mock(Offer.class, Mockito.RETURNS_DEEP_STUBS);
         when(mockNoRouteOffer.getState()).thenReturn(OfferState.UNDELIVERED);
         when(mockNoRouteOffer.getReward()).thenReturn(1500);
         when(mockNoRouteOffer.getFrom()).thenReturn(null);
         when(mockNoRouteOffer.getTo()).thenReturn(null);
+        when(mockNoRouteOffer.isRouteValid(mockMap)).thenReturn(false); 
 
-        // Jó ajánlat
-        Offer mockValidOffer = mock(Offer.class, org.mockito.Mockito.RETURNS_DEEP_STUBS);
+        Offer mockValidOffer = mock(Offer.class, Mockito.RETURNS_DEEP_STUBS);
         when(mockValidOffer.getState()).thenReturn(OfferState.UNDELIVERED);
         when(mockValidOffer.getReward()).thenReturn(2000);
+        when(mockValidOffer.isRouteValid(mockMap)).thenReturn(true); 
         Tile mockFrom = mock(Tile.class);
         Tile mockTo = mock(Tile.class);
         when(mockValidOffer.getFrom()).thenReturn(mockFrom);
@@ -1660,13 +1659,10 @@ public class GameUITest {
             assertTrue(selectBtns.get(1).isDisabled(), "Hiba: Az érvénytelen útvonalú ajánlat gombja nincs letiltva!");
             assertFalse(selectBtns.get(2).isDisabled(), "Hiba: Az érvényes ajánlat gombja indokolatlanul le van tiltva!");
 
-            // Kiválasztjuk a HARMADIK (jó) ajánlatot
             simulateClick(selectBtns.get(2));
 
-            // Üres flotta figyelmeztetés
             assertNotNull(findLabelByText(mineScreen, "Nincs járműved a flotta listában!"), "Hiba: Nem jelent meg az üres flotta üzenet!");
 
-            // Jármű problémák (sérült, dolgozik)
             io.github.some_example_name.VehicleType.Truck brokenTruck = mock(io.github.some_example_name.VehicleType.Truck.class);
             when(brokenTruck.getFulfillment()).thenReturn(30);
             when(brokenTruck.getCategory()).thenAnswer(inv -> mockValidOffer.getCargoType().getRequiredVehicleCategory());
@@ -1686,7 +1682,6 @@ public class GameUITest {
             assertTrue(assignBtns.get(0).isDisabled(), "Hiba: A sérült kamion nincs letiltva!");
             assertTrue(assignBtns.get(1).isDisabled(), "Hiba: A dolgozó kamion nincs letiltva!");
 
-            // Tökéletes kamion, de nincs útvonal
             io.github.some_example_name.VehicleType.Truck perfectTruck = mock(io.github.some_example_name.VehicleType.Truck.class);
             when(perfectTruck.getFulfillment()).thenReturn(100);
             when(perfectTruck.hasAssignment()).thenReturn(false);
@@ -1706,6 +1701,7 @@ public class GameUITest {
             fail("Reflection hiba a MineScreen negatív tesztben: " + e.getMessage());
         }
     }
+
     // endregion
 
     // region CITY SCREEN TESZTEK
@@ -1751,10 +1747,11 @@ public class GameUITest {
         when(mockOffer.getState()).thenReturn(OfferState.UNDELIVERED);
         when(mockOffer.getReward()).thenReturn(500);
         
-        // Érvényes útvonal, hogy a gomb ne legyen letiltva
         Tile mockFrom = mock(Tile.class);
         when(mockOffer.getFrom()).thenReturn(mockFrom);
         when(mockOffer.getTo()).thenReturn(mockCity);
+        when(mockOffer.isRouteValid(mockMap)).thenReturn(true); 
+        
         ArrayList<Vector2> validRoute = new ArrayList<>();
         validRoute.add(new Vector2(5, 5));
         when(mockMap.buildPathBetween(any(), any())).thenReturn(validRoute);
@@ -1796,22 +1793,22 @@ public class GameUITest {
         Map mockMap = mock(Map.class);
         City mockCity = mock(City.class);
 
-        // Folyamatban lévő igény (tiltott)
         Offer mockInProgressOffer = mock(Offer.class, Mockito.RETURNS_DEEP_STUBS);
         when(mockInProgressOffer.getState()).thenReturn(OfferState.IN_PROGRESS);
+        when(mockInProgressOffer.isRouteValid(mockMap)).thenReturn(false); 
 
-        // Érvénytelen útvonalú igény (tiltott)
         Offer mockNoRouteOffer = mock(Offer.class, Mockito.RETURNS_DEEP_STUBS);
         when(mockNoRouteOffer.getState()).thenReturn(OfferState.UNDELIVERED);
         when(mockNoRouteOffer.getFrom()).thenReturn(null);
         when(mockNoRouteOffer.getTo()).thenReturn(null);
+        when(mockNoRouteOffer.isRouteValid(mockMap)).thenReturn(false); 
 
-        // Jó igény
         Offer mockValidOffer = mock(Offer.class, Mockito.RETURNS_DEEP_STUBS);
         when(mockValidOffer.getState()).thenReturn(OfferState.UNDELIVERED);
         Tile mockFrom = mock(Tile.class);
         when(mockValidOffer.getFrom()).thenReturn(mockFrom);
         when(mockValidOffer.getTo()).thenReturn(mockCity);
+        when(mockValidOffer.isRouteValid(mockMap)).thenReturn(true); 
         ArrayList<Vector2> validRoute = new ArrayList<>();
         validRoute.add(new Vector2(5, 5));
         when(mockMap.buildPathBetween(mockFrom, mockCity)).thenReturn(validRoute);
@@ -1894,6 +1891,7 @@ public class GameUITest {
 
         Offer mockOffer = mock(Offer.class, Mockito.RETURNS_DEEP_STUBS);
         when(mockOffer.getState()).thenReturn(OfferState.UNDELIVERED);
+        when(mockOffer.isRouteValid(mockMap)).thenReturn(true); 
         
         ArrayList<Offer> demands = new ArrayList<>();
         demands.add(mockOffer);
@@ -1903,12 +1901,10 @@ public class GameUITest {
         Factory mockFactory = mock(Factory.class);
         when(mockMap.getNearestFactory(mockCity)).thenReturn(mockFactory);
         
-        // Szimuláljuk, hogy a térkép talál is útvonalat a gyár és a város között
         ArrayList<Vector2> validRoute = new ArrayList<>();
         validRoute.add(new Vector2(5, 5));
         when(mockMap.buildPathBetween(any(), any())).thenReturn(validRoute);
 
-        // Létrehozunk egy tökéletes kamiont, ami pont a rakománynak megfelelő kategóriájú
         io.github.some_example_name.VehicleType.Truck mockTruck = mock(io.github.some_example_name.VehicleType.Truck.class);
         when(mockTruck.getName()).thenReturn("Teszt Kamion");
         when(mockTruck.getFulfillment()).thenReturn(100);
@@ -1991,8 +1987,8 @@ public class GameUITest {
         when(mockOffer.getState()).thenReturn(OfferState.UNDELIVERED);
         when(mockOffer.getReward()).thenReturn(500);
         when(mockOffer.getTo()).thenReturn(mockCity);
+        when(mockOffer.isRouteValid(mockMap)).thenReturn(true); 
         
-        // Érvényes útvonal a from->to között
         Tile mockFrom = mock(Tile.class);
         when(mockOffer.getFrom()).thenReturn(mockFrom);
         ArrayList<Vector2> validRoute = new ArrayList<>();
@@ -2041,19 +2037,19 @@ public class GameUITest {
 
         when(mockCity.getCityName()).thenReturn("Teszt Város");
 
-        // Érvénytelen útvonalú igény (from null)
         Offer mockNoRouteOffer = mock(Offer.class, Mockito.RETURNS_DEEP_STUBS);
         when(mockNoRouteOffer.getState()).thenReturn(OfferState.UNDELIVERED);
         when(mockNoRouteOffer.getReward()).thenReturn(300);
         when(mockNoRouteOffer.getTo()).thenReturn(mockCity);
         when(mockNoRouteOffer.getFrom()).thenReturn(null);
+        when(mockNoRouteOffer.isRouteValid(mockMap)).thenReturn(false); 
 
-        // Jó igény
         Offer mockValidOffer = mock(Offer.class, Mockito.RETURNS_DEEP_STUBS);
         when(mockValidOffer.getState()).thenReturn(OfferState.UNDELIVERED);
         when(mockValidOffer.getTo()).thenReturn(mockCity);
         Tile mockFrom = mock(Tile.class);
         when(mockValidOffer.getFrom()).thenReturn(mockFrom);
+        when(mockValidOffer.isRouteValid(mockMap)).thenReturn(true); 
         ArrayList<Vector2> validRoute = new ArrayList<>();
         validRoute.add(new Vector2(5, 5));
         when(mockMap.buildPathBetween(mockFrom, mockCity)).thenReturn(validRoute);
@@ -2135,6 +2131,7 @@ public class GameUITest {
         Offer mockOffer = mock(Offer.class, Mockito.RETURNS_DEEP_STUBS);
         when(mockOffer.getState()).thenReturn(OfferState.UNDELIVERED);
         when(mockOffer.getTo()).thenReturn(mockCity);
+        when(mockOffer.isRouteValid(mockMap)).thenReturn(true); 
         
         ArrayList<Offer> demands = new ArrayList<>();
         demands.add(mockOffer);
@@ -2180,7 +2177,6 @@ public class GameUITest {
             fail("Reflection hiba a FactoryScreen hozzárendelési tesztben: " + e.getMessage());
         }
     }
-
    
     // endregion
 
