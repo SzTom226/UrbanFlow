@@ -15,7 +15,9 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Json;
 import com.badlogic.gdx.utils.JsonWriter;
 import io.github.some_example_name.VehicleType.Vehicle;
+import io.github.some_example_name.VehicleType.Bus;
 import io.github.some_example_name.VehicleType.Car;
+import io.github.some_example_name.VehicleType.Truck;
 
 public class Game2 {
     private Map map;
@@ -295,6 +297,13 @@ public class Game2 {
     }
     
     public void act(float delta) {
+        if (gameState != GameState.GAME_OVER && player.getMoney() < 0) {
+            gameState = GameState.GAME_OVER;
+            map.StopMap();
+            hud.showGameOver();
+            return;
+        }
+
         // Minden járműnek beállítjuk a map-et
         for (Vehicle v : player.getMyVehicles()) {
             v.setMap(map);
@@ -410,7 +419,6 @@ public class Game2 {
         // 2. Mezők mentése
         for (Tile[] row : this.map.getAllTiles()) {
             for (Tile t : row) {
-                // Biztonságosabb String összehasonlítás
                 if (!"Grass".equals(t.getTypeName())) {
                     GameStateSave.TileSave ts = new GameStateSave.TileSave();
                     ts.x = t.getX();
@@ -418,14 +426,21 @@ public class Game2 {
                     ts.type = t.getTypeName();
                     ts.direction = t.getDirection().name(); // Az irány elmentése stringként (pl. "NORTH", "EAST")
                     
-                    // Speciális adat: Erdő esetén a fák száma
                     if (t instanceof Forest) {
                         ts.treeCount = ((Forest) t).getNumberOfTrees();
                     }
-                    
                     save.tiles.add(ts);
                 }
             }
+        }
+
+        for (io.github.some_example_name.VehicleType.Vehicle v : player.getMyVehicles()) {
+            GameStateSave.VehicleSave vs = new GameStateSave.VehicleSave();
+            vs.type = v.getCategory().name();
+            vs.x = v.getPosition().x;
+            vs.y = v.getPosition().y;
+            vs.fulfillment = (int)v.getFulfillment();
+            save.vehicles.add(vs);
         }
 
         // 3. Írás JSON fájlba
@@ -536,6 +551,27 @@ public class Game2 {
                 this.map.placeTile(ts.x, ts.y, newTile);
             }
         }
+
+        this.player.getMyVehicles().clear(); 
+        for (GameStateSave.VehicleSave vs : save.vehicles) {
+            java.util.ArrayList<Vector2> tempPath = new java.util.ArrayList<>();
+            tempPath.add(new Vector2(vs.x, vs.y));
+            
+            Vehicle v = null;
+            if ("BUS".equals(vs.type)) {
+                v = new Bus(tempPath, player);
+            } else if ("TRUCK".equals(vs.type)) {
+                v = new Truck(tempPath, player);
+            }
+
+            if (v != null) {
+                v.setMap(map);
+                v.lowerFulfillment(100 - vs.fulfillment);
+                player.addVehicle(v);
+            }
+        }
+        this.map.refreshAllRoads();
+
         System.out.println("Jatek sikeresen betoltve!");
     }
 }

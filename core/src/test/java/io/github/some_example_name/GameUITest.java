@@ -1,11 +1,10 @@
 package io.github.some_example_name;
 
-import com.badlogic.gdx.ApplicationAdapter;
-import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.Preferences;
 import com.badlogic.gdx.backends.headless.HeadlessApplication;
 import com.badlogic.gdx.backends.headless.HeadlessApplicationConfiguration;
 import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.scenes.scene2d.Actor;
@@ -16,12 +15,19 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.ui.TextField;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
+import com.badlogic.gdx.graphics.Camera;
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.math.Vector3;
+import com.badlogic.gdx.files.FileHandle;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.BitmapFont.BitmapFontData;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.invocation.InvocationOnMock;
 import org.mockito.stubbing.Answer;
+import org.mockito.Mockito;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -29,15 +35,20 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
+import org.mockito.MockedConstruction;
 
 import java.nio.IntBuffer;
 
 import com.badlogic.gdx.utils.Json;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
-import com.badlogic.gdx.Input;
+import com.badlogic.gdx.*;
+import com.badlogic.gdx.audio.*;
 import java.util.Arrays;
 import java.util.ArrayList;
+import java.lang.reflect.Field;
+import java.util.List;
+import java.lang.reflect.Method;
 import io.github.some_example_name.Offer.Offer;
 import io.github.some_example_name.VehicleType.Vehicle;
 
@@ -692,6 +703,33 @@ public class GameUITest {
 
         assertNotEquals(startingDay, hud.getGameDay(), "Hiba: A játéknap nem lépett tovább az idő múlásával!");
     }
+
+    @Test
+    public void testGameOverScreenButtons() {
+        Player mockPlayer = mock(Player.class);
+        Runnable mockMainMenu = mock(Runnable.class);
+        Runnable mockSave = mock(Runnable.class);
+        
+        Hud hud = new Hud(1280, 720, mockPlayer, mockMainMenu, null, null, null, null, null, mockSave);
+        
+        hud.showGameOver();
+        
+        TextButton saveAndExitBtn = findButtonByText(hud, "MENTÉS ÉS KILÉPÉS");
+        assertNotNull(saveAndExitBtn, "Hiba: Nem található a MENTÉS ÉS KILÉPÉS gomb a Game Over képernyőn!");
+        simulateClick(saveAndExitBtn);
+        
+        verify(mockSave, times(1)).run();
+        verify(mockMainMenu, times(1)).run();
+        
+        Mockito.reset(mockSave, mockMainMenu);
+        
+        TextButton exitBtn = findButtonByText(hud, "KILÉPÉS MENTÉS NÉLKÜL");
+        assertNotNull(exitBtn, "Hiba: Nem található a KILÉPÉS MENTÉS NÉLKÜL gomb a Game Over képernyőn!");
+        simulateClick(exitBtn);
+        
+        verify(mockSave, never()).run();
+        verify(mockMainMenu, times(1)).run();
+    }
     // endregion
 
     // region GARAGE SCREEN TESZTEK
@@ -1107,6 +1145,351 @@ public class GameUITest {
     }
     // endregion
 
+    // region GAME2.JAVA TESZTEK
+    @Test
+    public void testGame2StateManagement() {
+        Graphics originalGraphics = Gdx.graphics;
+        
+        try (
+            MockedConstruction<OrthographicCamera> mockCam = Mockito.mockConstruction(OrthographicCamera.class, (mock, context) -> {
+                try {
+                    Field posField = Camera.class.getDeclaredField("position");
+                    posField.setAccessible(true);
+                    posField.set(mock, new Vector3());
+                } catch (Exception e) {}
+            });
+            MockedConstruction<Texture> mockedTex = Mockito.mockConstruction(Texture.class);
+            MockedConstruction<Hud> mockHud = Mockito.mockConstruction(Hud.class, (mock, context) -> {
+                Stage mockStage = mock(Stage.class);
+                when(mock.getStage()).thenReturn(mockStage);
+            });
+            MockedConstruction<GarageScreen> mockGarage = Mockito.mockConstruction(GarageScreen.class)
+        ) {
+            Gdx.graphics = mock(Graphics.class);
+            when(Gdx.graphics.getWidth()).thenReturn(1280);
+            when(Gdx.graphics.getHeight()).thenReturn(720);
+
+            SpriteBatch mockBatch = mock(SpriteBatch.class);
+            ShapeRenderer mockShape = mock(ShapeRenderer.class);
+
+            Game2 game2 = new Game2(mockBatch, mockShape, "Teszt Elek", 1000, "test_save.json");
+
+            // Főmenü kérés tesztelése
+            assertFalse(game2.consumeMainMenuRequest(), "Hiba: Kezdetben nem szabadna főmenü kérésnek lennie!");
+            
+            Method requestMenuMethod = Game2.class.getDeclaredMethod("requestMainMenu");
+            requestMenuMethod.setAccessible(true);
+            requestMenuMethod.invoke(game2);
+
+            assertTrue(game2.consumeMainMenuRequest(), "Hiba: A kérés után a consume-nak true-t kell adnia!");
+            assertFalse(game2.consumeMainMenuRequest(), "Hiba: A második consume-nak már false-nak kell lennie!");
+
+            // Pause / Resume tesztelése
+            Method pauseMethod = Game2.class.getDeclaredMethod("pauseGame");
+            pauseMethod.setAccessible(true);
+            pauseMethod.invoke(game2);
+
+            Field stateField = Game2.class.getDeclaredField("gameState");
+            stateField.setAccessible(true);
+            assertEquals(GameState.PAUSED, stateField.get(game2), "Hiba: A játéknak PAUSED állapotba kellett volna kerülnie!");
+
+            Method resumeMethod = Game2.class.getDeclaredMethod("resumeGame");
+            resumeMethod.setAccessible(true);
+            resumeMethod.invoke(game2);
+
+            assertEquals(GameState.RUNNING, stateField.get(game2), "Hiba: A játéknak RUNNING állapotba kellett volna kerülnie!");
+
+        } catch(Exception e) {
+            fail("Hiba a Game2 állapot tesztben: " + e.getMessage());
+        } finally {
+            Gdx.graphics = originalGraphics;
+        }
+    }
+
+    @Test
+    public void testGame2SaveGameLogic() {
+        Graphics originalGraphics = Gdx.graphics;
+        Files originalFiles = Gdx.files;
+        
+        try (
+            MockedConstruction<OrthographicCamera> mockCam = Mockito.mockConstruction(OrthographicCamera.class, (mock, context) -> {
+                try {
+                    Field posField = Camera.class.getDeclaredField("position");
+                    posField.setAccessible(true);
+                    posField.set(mock, new Vector3());
+                } catch (Exception e) {}
+            });
+            MockedConstruction<Texture> mockedTex = Mockito.mockConstruction(Texture.class);
+            MockedConstruction<Hud> mockHud = Mockito.mockConstruction(Hud.class, (mock, context) -> {
+                Stage mockStage = mock(Stage.class);
+                when(mock.getStage()).thenReturn(mockStage);
+            });
+            MockedConstruction<GarageScreen> mockGarage = Mockito.mockConstruction(GarageScreen.class)
+        ) {
+            Gdx.graphics = mock(Graphics.class);
+            when(Gdx.graphics.getWidth()).thenReturn(1280);
+            when(Gdx.graphics.getHeight()).thenReturn(720);
+
+            Gdx.files = spy(originalFiles);
+            FileHandle mockFolder = mock(FileHandle.class);
+            FileHandle mockFile = mock(FileHandle.class);
+            
+            doReturn(mockFolder).when(Gdx.files).local("saves");
+            doReturn(mockFile).when(Gdx.files).local("saves/test_save.json");
+
+            SpriteBatch mockBatch = mock(SpriteBatch.class);
+            ShapeRenderer mockShape = mock(ShapeRenderer.class);
+
+            Game2 game2 = new Game2(mockBatch, mockShape, "Teszt Polgi", 1500, "test_save.json");
+
+            // Teszünk egy hidat a térképre, hogy lássuk, elmenti-e
+            Field mapField = Game2.class.getDeclaredField("map");
+            mapField.setAccessible(true);
+            Map map = (Map) mapField.get(game2);
+            map.placeTile(5, 5, new BridgeType1(5, 5, true, Direction.SOUTH));
+
+            game2.saveGame();
+
+            ArgumentCaptor<String> jsonCaptor = ArgumentCaptor.forClass(String.class);
+            verify(mockFile, times(1)).writeString(jsonCaptor.capture(), eq(false));
+            
+            String writtenJson = jsonCaptor.getValue();
+            assertTrue(writtenJson.contains("Teszt Polgi"), "Hiba: A mentésből hiányzik a játékos neve!");
+            assertTrue(writtenJson.contains("Bridge1"), "Hiba: A mentésből hiányzik a lerakott híd!");
+            assertTrue(writtenJson.contains("SOUTH"), "Hiba: A mentésből hiányzik a lerakott épület iránya!");
+
+        } catch(Exception e) {
+            fail("Hiba a Game2 mentés tesztben: " + e.getMessage());
+        } finally {
+            Gdx.graphics = originalGraphics;
+            Gdx.files = originalFiles;
+        }
+    }
+
+    @Test
+    public void testGame2LoadFromSaveLogic() {
+        Graphics originalGraphics = Gdx.graphics;
+        
+        try (
+            MockedConstruction<OrthographicCamera> mockCam = Mockito.mockConstruction(OrthographicCamera.class, (mock, context) -> {
+                try {
+                    Field posField = Camera.class.getDeclaredField("position");
+                    posField.setAccessible(true);
+                    posField.set(mock, new Vector3());
+                } catch (Exception e) {}
+            });
+            MockedConstruction<Texture> mockedTex = Mockito.mockConstruction(Texture.class);
+            MockedConstruction<Hud> mockHud = Mockito.mockConstruction(Hud.class, (mock, context) -> {
+                Stage mockStage = Mockito.mock(Stage.class);
+                Mockito.when(mock.getStage()).thenReturn(mockStage);
+            });
+            MockedConstruction<GarageScreen> mockGarage = Mockito.mockConstruction(GarageScreen.class)
+        ) {
+            Gdx.graphics = Mockito.mock(Graphics.class);
+            Mockito.when(Gdx.graphics.getWidth()).thenReturn(1280);
+            Mockito.when(Gdx.graphics.getHeight()).thenReturn(720);
+
+            SpriteBatch mockBatch = Mockito.mock(SpriteBatch.class);
+            ShapeRenderer mockShape = Mockito.mock(ShapeRenderer.class);
+
+            Game2 game2 = new Game2(mockBatch, mockShape, "Teszt Elek", 1000, "test_save.json");
+
+            // Készítünk egy "virtuális mentést"
+            GameStateSave save = new GameStateSave();
+            save.money = 5000;
+            save.currentYear = 2027;
+            save.currentMonth = 5;
+            save.currentDay = 10;
+
+            // Útszakasz
+            GameStateSave.TileSave roadSave1 = new GameStateSave.TileSave();
+            roadSave1.x = 2; roadSave1.y = 2; roadSave1.type = "Road"; roadSave1.direction = "EAST";
+            
+            GameStateSave.TileSave roadSave2 = new GameStateSave.TileSave();
+            roadSave2.x = 3; roadSave2.y = 2; roadSave2.type = "Road"; roadSave2.direction = "EAST";
+            
+            GameStateSave.TileSave forestSave = new GameStateSave.TileSave();
+            forestSave.x = 4; forestSave.y = 4; forestSave.type = "Forest"; forestSave.treeCount = 3; forestSave.direction = "NORTH";
+
+            save.tiles.add(roadSave1);
+            save.tiles.add(roadSave2);
+            save.tiles.add(forestSave);
+
+            game2.loadFromSave(save);
+
+            Field mapField = Game2.class.getDeclaredField("map");
+            mapField.setAccessible(true);
+            Map map = (Map) mapField.get(game2);
+
+            Tile t1 = map.getTile(2, 2);
+            assertEquals("Road", t1.getTypeName(), "Hiba: A betöltött mentés alapján itt útnak kéne lennie!");
+            
+            assertEquals(Direction.EAST, t1.getDirection(), "Hiba: Az út iránya nem töltődött be jól!");
+
+            Tile t2 = map.getTile(4, 4);
+            assertEquals("Forest", t2.getTypeName(), "Hiba: A betöltött mentés alapján itt erdőnek kéne lennie!");
+            assertEquals(3, ((Forest)t2).getNumberOfTrees(), "Hiba: A fák száma nem töltődött be!");
+
+            Field playerField = Game2.class.getDeclaredField("player");
+            playerField.setAccessible(true);
+            Player player = (Player) playerField.get(game2);
+            
+            assertEquals(5000, player.getMoney(), "Hiba: A betöltött pénzösszeg nem frissült megfelelően!");
+
+        } catch(Exception e) {
+            fail("Hiba a Game2 betöltés tesztben: " + e.getMessage());
+        } finally {
+            Gdx.graphics = originalGraphics;
+        }
+    }
+
+    @Test
+    public void testVehicleLoadingFromSave() {
+        Graphics originalGraphics = Gdx.graphics;
+        try (
+            MockedConstruction<OrthographicCamera> mockCam = Mockito.mockConstruction(OrthographicCamera.class, (mock, context) -> {
+                try {
+                    Field posField = Camera.class.getDeclaredField("position");
+                    posField.setAccessible(true);
+                    posField.set(mock, new Vector3());
+                } catch (Exception e) {}
+            });
+            MockedConstruction<Texture> mockedTex = Mockito.mockConstruction(Texture.class);
+            MockedConstruction<Hud> mockHud = Mockito.mockConstruction(Hud.class, (mock, context) -> {
+                Stage mockStage = Mockito.mock(Stage.class);
+                Mockito.when(mock.getStage()).thenReturn(mockStage);
+            });
+            MockedConstruction<GarageScreen> mockGarage = Mockito.mockConstruction(GarageScreen.class)
+        ) {
+            Gdx.graphics = Mockito.mock(Graphics.class);
+            Mockito.when(Gdx.graphics.getWidth()).thenReturn(1280);
+            Mockito.when(Gdx.graphics.getHeight()).thenReturn(720);
+
+            SpriteBatch mockBatch = Mockito.mock(SpriteBatch.class);
+            ShapeRenderer mockShape = Mockito.mock(ShapeRenderer.class);
+
+            Game2 game2 = new Game2(mockBatch, mockShape, "Flotta Menedzser", 1000, "test_save.json");
+
+            // Készítünk egy "virtuális mentést", benne két járművel
+            GameStateSave save = new GameStateSave();
+            save.money = 5000;
+            
+            GameStateSave.VehicleSave busSave = new GameStateSave.VehicleSave();
+            busSave.type = "BUS";
+            busSave.x = 100f;
+            busSave.y = 200f;
+            busSave.fulfillment = 85;
+
+            GameStateSave.VehicleSave truckSave = new GameStateSave.VehicleSave();
+            truckSave.type = "TRUCK";
+            truckSave.x = 300f;
+            truckSave.y = 400f;
+            truckSave.fulfillment = 40;
+
+            save.vehicles.add(busSave);
+            save.vehicles.add(truckSave);
+
+            game2.loadFromSave(save);
+
+            // Kinyerjük a játékost és ellenőrizzük a flottát
+            Field playerField = Game2.class.getDeclaredField("player");
+            playerField.setAccessible(true);
+            Player player = (Player) playerField.get(game2);
+
+            ArrayList<Vehicle> vehicles = player.getMyVehicles();
+            assertEquals(2, vehicles.size(), "Hiba: Pontosan 2 járműnek kell lennie a betöltés után a flottában!");
+
+            boolean foundBus = false;
+            boolean foundTruck = false;
+
+            for(Vehicle v : vehicles) {
+                if (v instanceof io.github.some_example_name.VehicleType.Bus) {
+                    foundBus = true;
+                    assertEquals(100f, v.getPosition().x, "A busz X koordinátája hibás!");
+                    assertEquals(200f, v.getPosition().y, "A busz Y koordinátája hibás!");
+                    assertEquals(85, v.getFulfillment(), "A busz állapota nem töltődött be megfelelően!");
+                } else if (v instanceof io.github.some_example_name.VehicleType.Truck) {
+                    foundTruck = true;
+                    assertEquals(300f, v.getPosition().x, "A kamion X koordinátája hibás!");
+                    assertEquals(400f, v.getPosition().y, "A kamion Y koordinátája hibás!");
+                    assertEquals(40, v.getFulfillment(), "A kamion állapota nem töltődött be megfelelően!");
+                }
+            }
+
+            assertTrue(foundBus, "Hiba: A mentett Busz egyáltalán nem jött létre!");
+            assertTrue(foundTruck, "Hiba: A mentett Kamion egyáltalán nem jött létre!");
+
+        } catch(Exception e) {
+            fail("Hiba a Jármű betöltés tesztben: " + e.getMessage());
+        } finally {
+            Gdx.graphics = originalGraphics;
+        }
+    }
+
+    @Test
+    public void testGameOverTriggeredWhenMoneyIsNegative() {
+        Graphics originalGraphics = Gdx.graphics;
+        try (
+            MockedConstruction<OrthographicCamera> mockCam = Mockito.mockConstruction(OrthographicCamera.class, (mock, context) -> {
+                try {
+                    Field posField = Camera.class.getDeclaredField("position");
+                    posField.setAccessible(true);
+                    posField.set(mock, new Vector3());
+                } catch (Exception e) {}
+            });
+            MockedConstruction<Texture> mockedTex = Mockito.mockConstruction(Texture.class);
+            MockedConstruction<Hud> mockHud = Mockito.mockConstruction(Hud.class, (mock, context) -> {
+                Stage mockStage = Mockito.mock(Stage.class);
+                Mockito.when(mock.getStage()).thenReturn(mockStage);
+            });
+            MockedConstruction<GarageScreen> mockGarage = Mockito.mockConstruction(GarageScreen.class)
+        ) {
+            Gdx.graphics = Mockito.mock(Graphics.class);
+            Mockito.when(Gdx.graphics.getWidth()).thenReturn(1280);
+            Mockito.when(Gdx.graphics.getHeight()).thenReturn(720);
+
+            SpriteBatch mockBatch = Mockito.mock(SpriteBatch.class);
+            ShapeRenderer mockShape = Mockito.mock(ShapeRenderer.class);
+
+            // Játék indítása 1000 kezdőtőkével
+            Game2 game2 = new Game2(mockBatch, mockShape, "Csőd Elek", 1000, "test_save.json");
+
+            Field playerField = Game2.class.getDeclaredField("player");
+            playerField.setAccessible(true);
+            Player player = (Player) playerField.get(game2);
+
+            Field hudField = Game2.class.getDeclaredField("hud");
+            hudField.setAccessible(true);
+            Hud hud = (Hud) hudField.get(game2);
+
+            Field mapField = Game2.class.getDeclaredField("map");
+            mapField.setAccessible(true);
+            Map map = (Map) mapField.get(game2);
+
+            // Készítünk egy "Kémet" (Spy) a Map-ről, hogy le tudjuk hallgatni a metódushívásokat rajta
+            Map spyMap = Mockito.spy(map);
+            mapField.set(game2, spyMap);
+            
+            player.getWallet().spendMoney(1500);
+            assertTrue(player.getMoney() < 0, "Hiba: A pénznek negatívnak kell lennie a teszthez!");
+
+            game2.act(1.0f);
+
+            Mockito.verify(spyMap, Mockito.times(1)).StopMap();
+            Mockito.verify(hud, Mockito.times(1)).showGameOver();
+
+            Field stateField = Game2.class.getDeclaredField("gameState");
+            stateField.setAccessible(true);
+            assertEquals(GameState.GAME_OVER, stateField.get(game2), "Hiba: A játék állapota nem váltott GAME_OVER-re!");
+
+        } catch (Exception e) {
+            fail("Hiba a Game Over tesztben: " + e.getMessage());
+        } finally {
+            Gdx.graphics = originalGraphics;
+        }
+    }
+    // endregion
+
     // region MINE SCREEN TESZTEK
     @Test
     public void testMineScreenOfferSelectionAndNavigation() {
@@ -1291,6 +1674,576 @@ public class GameUITest {
 
         } catch (Exception e) {
             fail("Reflection hiba a MineScreen negatív tesztben: " + e.getMessage());
+        }
+    }
+    // endregion
+
+    // region CITY SCREEN TESZTEK
+    @Test
+    public void testCityScreenEmptyStateAndClose() {
+        Player mockPlayer = mock(Player.class);
+        Map mockMap = mock(Map.class);
+        City mockCity = mock(City.class);
+        Runnable mockClose = mock(Runnable.class);
+
+        // A városnak nincsenek igényei
+        when(mockCity.getCityName()).thenReturn("Teszt Város");
+        when(mockCity.getDemandOffers()).thenReturn(new ArrayList<>());
+
+        Skin skin = createMockSkin();
+        CityScreen cityScreen = new CityScreen(skin, mockPlayer, mockCity, mockMap, mockClose);
+        cityScreen.show();
+
+        assertNotNull(findLabelByText(cityScreen, "Nincsenek jelenleg kielégítetlen igények."), "Hiba: Nem jelent meg az üres állapot üzenete!");
+
+        // ESC gombbal történő bezárás ellenőrzése
+        Input originalInput = Gdx.input;
+        try {
+            Gdx.input = mock(Input.class);
+            when(Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)).thenReturn(true);
+            
+            cityScreen.update();
+
+            verify(mockClose, times(1)).run();
+            assertFalse(cityScreen.isVisible(), "Hiba: A képernyő nem tűnt el az ESC megnyomása után!");
+        } finally {
+            Gdx.input = originalInput;
+        }
+    }
+
+    @Test
+    public void testCityScreenOfferSelectionAndNavigation() {
+        Player mockPlayer = mock(Player.class);
+        Map mockMap = mock(Map.class);
+        City mockCity = mock(City.class);
+
+        // Szimulálunk egyetlen választható igényt
+        Offer mockOffer = mock(Offer.class, Mockito.RETURNS_DEEP_STUBS);
+        when(mockOffer.getState()).thenReturn(OfferState.UNDELIVERED);
+        when(mockOffer.getReward()).thenReturn(500);
+
+        ArrayList<Offer> demands = new ArrayList<>();
+        demands.add(mockOffer);
+        
+        when(mockCity.getCityName()).thenReturn("Teszt Város");
+        when(mockCity.getDemandOffers()).thenReturn(demands);
+
+        Skin skin = createMockSkin();
+        CityScreen cityScreen = new CityScreen(skin, mockPlayer, mockCity, mockMap, mock(Runnable.class));
+        cityScreen.show();
+
+        try {
+            Field stageField = cityScreen.getClass().getDeclaredField("stage");
+            stageField.setAccessible(true);
+            Stage stage = (Stage) stageField.get(cityScreen);
+
+            List<TextButton> selectBtns = findAllButtonsByText(stage.getRoot(), "Kiválaszt");
+            assertFalse(selectBtns.isEmpty(), "Hiba: Nem jelent meg a Kiválaszt gomb!");
+            simulateClick(selectBtns.get(0));
+
+            TextButton backBtn = findButtonByText(cityScreen, "Vissza");
+            assertNotNull(backBtn, "Hiba: Nem jelent meg a Vissza gomb az igény kiválasztása után!");
+            simulateClick(backBtn);
+
+            selectBtns = findAllButtonsByText(stage.getRoot(), "Kiválaszt");
+            assertFalse(selectBtns.isEmpty(), "Hiba: Visszalépés után nem jelentek meg újra az igények!");
+        } catch (Exception e) {
+            fail("Reflection hiba a CityScreen navigációs tesztben: " + e.getMessage());
+        }
+    }
+
+    @Test
+    public void testCityScreenVehicleAssignmentAndRouting() {
+        Player mockPlayer = mock(Player.class);
+        Map mockMap = mock(Map.class);
+        City mockCity = mock(City.class);
+
+        Offer mockOffer = mock(Offer.class, Mockito.RETURNS_DEEP_STUBS);
+        when(mockOffer.getState()).thenReturn(OfferState.UNDELIVERED);
+        
+        ArrayList<Offer> demands = new ArrayList<>();
+        demands.add(mockOffer);
+        when(mockCity.getCityName()).thenReturn("Teszt Város");
+        when(mockCity.getDemandOffers()).thenReturn(demands);
+
+        Factory mockFactory = mock(Factory.class);
+        when(mockMap.getNearestFactory(mockCity)).thenReturn(mockFactory);
+        
+        // Szimuláljuk, hogy a térkép talál is útvonalat a gyár és a város között
+        ArrayList<Vector2> validRoute = new ArrayList<>();
+        validRoute.add(new Vector2(5, 5));
+        when(mockMap.buildPathBetween(any(), any())).thenReturn(validRoute);
+
+        // Létrehozunk egy tökéletes kamiont, ami pont a rakománynak megfelelő kategóriájú
+        io.github.some_example_name.VehicleType.Truck mockTruck = mock(io.github.some_example_name.VehicleType.Truck.class);
+        when(mockTruck.getName()).thenReturn("Teszt Kamion");
+        when(mockTruck.getFulfillment()).thenReturn(100);
+        when(mockTruck.hasAssignment()).thenReturn(false);
+        when(mockTruck.getCategory()).thenAnswer(inv -> mockOffer.getCargoType().getRequiredVehicleCategory());
+
+        ArrayList<Vehicle> fleet = new ArrayList<>();
+        fleet.add(mockTruck);
+        when(mockPlayer.getMyVehicles()).thenReturn(fleet);
+
+        Skin skin = createMockSkin();
+        CityScreen cityScreen = new CityScreen(skin, mockPlayer, mockCity, mockMap, mock(Runnable.class));
+        cityScreen.show();
+
+        try {
+            Field stageField = cityScreen.getClass().getDeclaredField("stage");
+            stageField.setAccessible(true);
+            Stage stage = (Stage) stageField.get(cityScreen);
+
+            simulateClick(findAllButtonsByText(stage.getRoot(), "Kiválaszt").get(0));
+
+            List<TextButton> sendBtns = findAllButtonsByText(stage.getRoot(), "Küldés");
+            assertFalse(sendBtns.isEmpty(), "Hiba: Nem jelent meg a Küldés gomb!");
+            simulateClick(sendBtns.get(0));
+
+            verify(mockMap, times(1)).getNearestFactory(mockCity);
+            verify(mockMap, times(1)).buildPathBetween(mockFactory, mockCity);
+            verify(mockTruck, times(1)).assignOffer(eq(mockOffer), eq(validRoute));
+
+        } catch (Exception e) {
+            fail("Reflection hiba a CityScreen hozzárendelési tesztben: " + e.getMessage());
+        }
+    }
+
+    @Test
+    public void testCityScreenNegativeCases() {
+        Player mockPlayer = mock(Player.class);
+        Map mockMap = mock(Map.class);
+        City mockCity = mock(City.class);
+
+        // --- IGÉNYEK ELŐKÉSZÍTÉSE ---
+        Offer mockInProgressOffer = mock(Offer.class, Mockito.RETURNS_DEEP_STUBS);
+        when(mockInProgressOffer.getState()).thenReturn(OfferState.IN_PROGRESS);
+
+        Offer mockValidOffer = mock(Offer.class, Mockito.RETURNS_DEEP_STUBS);
+        when(mockValidOffer.getState()).thenReturn(OfferState.UNDELIVERED);
+
+        ArrayList<Offer> demands = new ArrayList<>();
+        demands.add(mockInProgressOffer);
+        demands.add(mockValidOffer);
+        when(mockCity.getDemandOffers()).thenReturn(demands);
+        
+        when(mockPlayer.getMyVehicles()).thenReturn(new ArrayList<>()); // Kezdetben üres flotta
+
+        Skin skin = createMockSkin();
+        CityScreen cityScreen = new CityScreen(skin, mockPlayer, mockCity, mockMap, mock(Runnable.class));
+        cityScreen.show();
+
+        try {
+            Field stageField = cityScreen.getClass().getDeclaredField("stage");
+            stageField.setAccessible(true);
+            Stage stage = (Stage) stageField.get(cityScreen);
+
+            // Letiltott (már folyamatban lévő) igény gombja
+            List<TextButton> selectBtns = findAllButtonsByText(stage.getRoot(), "Kiválaszt");
+            assertTrue(selectBtns.get(0).isDisabled(), "Hiba: A folyamatban lévő igény nincs letiltva!");
+            
+            simulateClick(selectBtns.get(1)); 
+
+            assertNotNull(findLabelByText(cityScreen, "Nincs megfelelő jármű a flottában."), "Hiba: Nem jelent meg a hiányzó flotta üzenet!");
+
+            // Jármű problémák
+            io.github.some_example_name.VehicleType.Truck brokenTruck = mock(io.github.some_example_name.VehicleType.Truck.class);
+            when(brokenTruck.getFulfillment()).thenReturn(30);
+            when(brokenTruck.getCategory()).thenAnswer(inv -> mockValidOffer.getCargoType().getRequiredVehicleCategory());
+
+            io.github.some_example_name.VehicleType.Truck busyTruck = mock(io.github.some_example_name.VehicleType.Truck.class);
+            when(busyTruck.getFulfillment()).thenReturn(100);
+            when(busyTruck.hasAssignment()).thenReturn(true); // Már dolgozik
+            when(busyTruck.getCategory()).thenAnswer(inv -> mockValidOffer.getCargoType().getRequiredVehicleCategory());
+
+            io.github.some_example_name.VehicleType.Truck perfectTruck = mock(io.github.some_example_name.VehicleType.Truck.class);
+            when(perfectTruck.getFulfillment()).thenReturn(100);
+            when(perfectTruck.hasAssignment()).thenReturn(false);
+            when(perfectTruck.getCategory()).thenAnswer(inv -> mockValidOffer.getCargoType().getRequiredVehicleCategory());
+
+            ArrayList<Vehicle> fleet = new ArrayList<>();
+            fleet.add(brokenTruck);
+            fleet.add(busyTruck);
+            fleet.add(perfectTruck);
+            when(mockPlayer.getMyVehicles()).thenReturn(fleet);
+
+            cityScreen.refreshUI();
+
+            List<TextButton> sendBtns = findAllButtonsByText(stage.getRoot(), "Küldés");
+            assertEquals(3, sendBtns.size());
+            assertTrue(sendBtns.get(0).isDisabled(), "Hiba: A sérült kamion gombja nincs letiltva!");
+            assertTrue(sendBtns.get(1).isDisabled(), "Hiba: A dolgozó kamion gombja nincs letiltva!");
+
+            // Útvonalkeresési hibák
+            when(mockMap.getNearestFactory(any())).thenReturn(null);
+            simulateClick(sendBtns.get(2));
+            verify(perfectTruck, never()).assignOffer(any(), any());
+            
+            Factory mockFactory = mock(Factory.class);
+            when(mockMap.getNearestFactory(any())).thenReturn(mockFactory);
+            when(mockMap.buildPathBetween(any(), any())).thenReturn(new ArrayList<>());
+            simulateClick(sendBtns.get(2));
+            verify(perfectTruck, never()).assignOffer(any(), any());
+
+        } catch (Exception e) {
+            fail("Reflection hiba a CityScreen negatív tesztben: " + e.getMessage());
+        }
+    }
+    // endregion
+
+    // region FACTORY SCREEN TESZTEK
+    @Test
+    public void testFactoryScreenEmptyStateAndClose() {
+        Player mockPlayer = mock(Player.class);
+        Factory mockFactory = mock(Factory.class);
+        Map mockMap = mock(Map.class);
+        Runnable mockClose = mock(Runnable.class);
+
+        // Szimuláljuk, hogy a térképen nincsenek városok (vagy nincsenek igények)
+        when(mockMap.getCities()).thenReturn(new ArrayList<>());
+        when(mockFactory.getX()).thenReturn(10);
+        when(mockFactory.getY()).thenReturn(15);
+
+        Skin skin = createMockSkin();
+        FactoryScreen factoryScreen = new FactoryScreen(skin, mockPlayer, mockFactory, mockMap, mockClose);
+        factoryScreen.show();
+
+        assertNotNull(findLabelByText(factoryScreen, "Jelenleg nincs elérhető városi igény."), "Hiba: Nem jelent meg az üres állapot üzenete!");
+
+        Input originalInput = Gdx.input;
+        try {
+            Gdx.input = mock(Input.class);
+            when(Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)).thenReturn(true);
+            
+            factoryScreen.update();
+
+            verify(mockClose, times(1)).run();
+            assertFalse(factoryScreen.isVisible(), "Hiba: A képernyő nem tűnt el az ESC megnyomása után!");
+        } finally {
+            Gdx.input = originalInput;
+        }
+    }
+
+    @Test
+    public void testFactoryScreenOfferSelectionAndNavigation() {
+        Player mockPlayer = mock(Player.class);
+        Factory mockFactory = mock(Factory.class);
+        Map mockMap = mock(Map.class);
+        City mockCity = mock(City.class);
+
+        when(mockCity.getCityName()).thenReturn("Teszt Város");
+
+        Offer mockOffer = mock(Offer.class, Mockito.RETURNS_DEEP_STUBS);
+        when(mockOffer.getState()).thenReturn(OfferState.UNDELIVERED);
+        when(mockOffer.getReward()).thenReturn(500);
+        when(mockOffer.getTo()).thenReturn(mockCity);
+
+        ArrayList<Offer> demands = new ArrayList<>();
+        demands.add(mockOffer);
+        when(mockCity.getDemandOffers()).thenReturn(demands);
+        
+        ArrayList<City> cities = new ArrayList<>();
+        cities.add(mockCity);
+        when(mockMap.getCities()).thenReturn(cities);
+
+        Skin skin = createMockSkin();
+        FactoryScreen factoryScreen = new FactoryScreen(skin, mockPlayer, mockFactory, mockMap, mock(Runnable.class));
+        factoryScreen.show();
+
+        try {
+            Field stageField = factoryScreen.getClass().getDeclaredField("stage");
+            stageField.setAccessible(true);
+            Stage stage = (Stage) stageField.get(factoryScreen);
+
+            List<TextButton> selectBtns = findAllButtonsByText(stage.getRoot(), "Kiválaszt");
+            assertFalse(selectBtns.isEmpty(), "Hiba: Nem jelent meg a Kiválaszt gomb!");
+            simulateClick(selectBtns.get(0));
+
+            TextButton backBtn = findButtonByText(factoryScreen, "Vissza");
+            assertNotNull(backBtn, "Hiba: Nem jelent meg a Vissza gomb az igény kiválasztása után!");
+            simulateClick(backBtn);
+
+            selectBtns = findAllButtonsByText(stage.getRoot(), "Kiválaszt");
+            assertFalse(selectBtns.isEmpty(), "Hiba: Visszalépés után nem jelentek meg újra az igények!");
+        } catch (Exception e) {
+            fail("Reflection hiba a FactoryScreen navigációs tesztben: " + e.getMessage());
+        }
+    }
+
+    @Test
+    public void testFactoryScreenVehicleAssignmentAndRouting() {
+        Player mockPlayer = mock(Player.class);
+        Factory mockFactory = mock(Factory.class);
+        Map mockMap = mock(Map.class);
+        City mockCity = mock(City.class);
+
+        when(mockCity.getCityName()).thenReturn("Teszt Város");
+
+        Offer mockOffer = mock(Offer.class, Mockito.RETURNS_DEEP_STUBS);
+        when(mockOffer.getState()).thenReturn(OfferState.UNDELIVERED);
+        when(mockOffer.getTo()).thenReturn(mockCity);
+        
+        ArrayList<Offer> demands = new ArrayList<>();
+        demands.add(mockOffer);
+        when(mockCity.getDemandOffers()).thenReturn(demands);
+        
+        ArrayList<City> cities = new ArrayList<>();
+        cities.add(mockCity);
+        when(mockMap.getCities()).thenReturn(cities);
+
+        ArrayList<Vector2> validRoute = new ArrayList<>();
+        validRoute.add(new Vector2(5, 5));
+        when(mockMap.buildPathBetween(any(), any())).thenReturn(validRoute);
+
+        io.github.some_example_name.VehicleType.Truck mockTruck = mock(io.github.some_example_name.VehicleType.Truck.class);
+        when(mockTruck.getName()).thenReturn("Teszt Kamion");
+        when(mockTruck.getFulfillment()).thenReturn(100);
+        when(mockTruck.hasAssignment()).thenReturn(false);
+        when(mockTruck.getCategory()).thenAnswer(inv -> mockOffer.getCargoType().getRequiredVehicleCategory());
+
+        ArrayList<Vehicle> fleet = new ArrayList<>();
+        fleet.add(mockTruck);
+        when(mockPlayer.getMyVehicles()).thenReturn(fleet);
+
+        Skin skin = createMockSkin();
+        FactoryScreen factoryScreen = new FactoryScreen(skin, mockPlayer, mockFactory, mockMap, mock(Runnable.class));
+        factoryScreen.show();
+
+        try {
+            Field stageField = factoryScreen.getClass().getDeclaredField("stage");
+            stageField.setAccessible(true);
+            Stage stage = (Stage) stageField.get(factoryScreen);
+
+            simulateClick(findAllButtonsByText(stage.getRoot(), "Kiválaszt").get(0));
+
+            List<TextButton> sendBtns = findAllButtonsByText(stage.getRoot(), "Küldés");
+            assertFalse(sendBtns.isEmpty(), "Hiba: Nem jelent meg a Küldés gomb!");
+            simulateClick(sendBtns.get(0));
+
+            verify(mockMap, times(1)).buildPathBetween(mockFactory, mockCity);
+            verify(mockTruck, times(1)).assignOffer(eq(mockOffer), eq(validRoute));
+
+        } catch (Exception e) {
+            fail("Reflection hiba a FactoryScreen hozzárendelési tesztben: " + e.getMessage());
+        }
+    }
+
+    @Test
+    public void testFactoryScreenNegativeCases() {
+        Player mockPlayer = mock(Player.class);
+        Factory mockFactory = mock(Factory.class);
+        Map mockMap = mock(Map.class);
+        City mockCity = mock(City.class);
+
+        when(mockCity.getCityName()).thenReturn("Teszt Város");
+
+        Offer mockValidOffer = mock(Offer.class, Mockito.RETURNS_DEEP_STUBS);
+        when(mockValidOffer.getState()).thenReturn(OfferState.UNDELIVERED);
+        when(mockValidOffer.getTo()).thenReturn(mockCity);
+
+        ArrayList<Offer> demands = new ArrayList<>();
+        demands.add(mockValidOffer);
+        when(mockCity.getDemandOffers()).thenReturn(demands);
+        
+        ArrayList<City> cities = new ArrayList<>();
+        cities.add(mockCity);
+        when(mockMap.getCities()).thenReturn(cities);
+        
+        when(mockPlayer.getMyVehicles()).thenReturn(new ArrayList<>());
+
+        Skin skin = createMockSkin();
+        FactoryScreen factoryScreen = new FactoryScreen(skin, mockPlayer, mockFactory, mockMap, mock(Runnable.class));
+        factoryScreen.show();
+
+        try {
+            Field stageField = factoryScreen.getClass().getDeclaredField("stage");
+            stageField.setAccessible(true);
+            Stage stage = (Stage) stageField.get(factoryScreen);
+
+            List<TextButton> selectBtns = findAllButtonsByText(stage.getRoot(), "Kiválaszt");
+            simulateClick(selectBtns.get(0)); 
+
+            assertNotNull(findLabelByText(factoryScreen, "Nincs megfelelő teherautód."), "Hiba: Nem jelent meg a hiányzó flotta üzenet!");
+
+            io.github.some_example_name.VehicleType.Truck brokenTruck = mock(io.github.some_example_name.VehicleType.Truck.class);
+            when(brokenTruck.getFulfillment()).thenReturn(30);
+            when(brokenTruck.getCategory()).thenAnswer(inv -> mockValidOffer.getCargoType().getRequiredVehicleCategory());
+
+            io.github.some_example_name.VehicleType.Truck busyTruck = mock(io.github.some_example_name.VehicleType.Truck.class);
+            when(busyTruck.getFulfillment()).thenReturn(100);
+            when(busyTruck.hasAssignment()).thenReturn(true);
+            when(busyTruck.getCategory()).thenAnswer(inv -> mockValidOffer.getCargoType().getRequiredVehicleCategory());
+
+            io.github.some_example_name.VehicleType.Truck perfectTruck = mock(io.github.some_example_name.VehicleType.Truck.class);
+            when(perfectTruck.getFulfillment()).thenReturn(100);
+            when(perfectTruck.hasAssignment()).thenReturn(false);
+            when(perfectTruck.getCategory()).thenAnswer(inv -> mockValidOffer.getCargoType().getRequiredVehicleCategory());
+
+            ArrayList<Vehicle> fleet = new ArrayList<>();
+            fleet.add(brokenTruck);
+            fleet.add(busyTruck);
+            fleet.add(perfectTruck);
+            when(mockPlayer.getMyVehicles()).thenReturn(fleet);
+
+            factoryScreen.refreshUI();
+
+            List<TextButton> sendBtns = findAllButtonsByText(stage.getRoot(), "Küldés");
+            assertEquals(3, sendBtns.size());
+            assertTrue(sendBtns.get(0).isDisabled(), "Hiba: A sérült kamion gombja nincs letiltva!");
+            assertTrue(sendBtns.get(1).isDisabled(), "Hiba: A dolgozó kamion gombja nincs letiltva!");
+
+            when(mockMap.buildPathBetween(any(), any())).thenReturn(new ArrayList<>());
+            simulateClick(sendBtns.get(2));
+            verify(perfectTruck, never()).assignOffer(any(), any());
+
+        } catch (Exception e) {
+            fail("Reflection hiba a FactoryScreen negatív tesztben: " + e.getMessage());
+        }
+    }
+    // endregion
+
+    // region MAIN.JAVA TESZTEK
+    @Test
+    public void testMainCreateAndWindowedMode() {
+        Application originalApp = Gdx.app;
+        Audio originalAudio = Gdx.audio;
+        Files originalFiles = Gdx.files;
+        Graphics originalGraphics = Gdx.graphics;
+
+        try (
+            MockedConstruction<SpriteBatch> mockBatch = Mockito.mockConstruction(SpriteBatch.class);
+            MockedConstruction<ShapeRenderer> mockShape = Mockito.mockConstruction(ShapeRenderer.class);
+            MockedConstruction<MainMenuScreen> mockMenu = Mockito.mockConstruction(MainMenuScreen.class)
+        ) {
+            Gdx.app = mock(Application.class);
+            Gdx.audio = mock(Audio.class);
+            Gdx.files = mock(Files.class);
+            Gdx.graphics = mock(Graphics.class);
+
+            // Beállítások mockolása
+            Preferences mockPrefs = mock(Preferences.class);
+            when(Gdx.app.getPreferences("UrbanFlowSettings")).thenReturn(mockPrefs);
+            when(mockPrefs.getFloat("music_volume", 100f)).thenReturn(50f);
+            when(mockPrefs.getFloat("max_fps", 60f)).thenReturn(144f);
+            when(mockPrefs.getBoolean("fullscreen", false)).thenReturn(false);
+
+            // Audio mockolása
+            FileHandle mockMusicFile = mock(FileHandle.class);
+            Music mockMusic = mock(Music.class);
+            when(Gdx.files.internal("background_music.mp3")).thenReturn(mockMusicFile);
+            when(Gdx.audio.newMusic(mockMusicFile)).thenReturn(mockMusic);
+
+            Main main = new Main();
+            main.create();
+
+            // Zene ellenőrzése
+            verify(mockMusic, times(1)).setLooping(true);
+            verify(mockMusic, times(1)).setVolume(0.5f);
+            verify(mockMusic, times(1)).play();
+
+            // Grafikai beállítások ellenőrzése
+            verify(Gdx.graphics, times(1)).setForegroundFPS(144);
+            verify(Gdx.graphics, times(1)).setWindowedMode(1280, 720);
+            verify(Gdx.graphics, never()).setFullscreenMode(any());
+
+            // Screen beállítás ellenőrzése
+            assertNotNull(main.getScreen(), "Hiba: A create() nem állította be a kezdőképernyőt!");
+
+        } finally {
+            Gdx.app = originalApp;
+            Gdx.audio = originalAudio;
+            Gdx.files = originalFiles;
+            Gdx.graphics = originalGraphics;
+        }
+    }
+
+    @Test
+    public void testMainCreateFullscreenMode() {
+        Application originalApp = Gdx.app;
+        Audio originalAudio = Gdx.audio;
+        Files originalFiles = Gdx.files;
+        Graphics originalGraphics = Gdx.graphics;
+
+        try (
+            MockedConstruction<SpriteBatch> mockBatch = Mockito.mockConstruction(SpriteBatch.class);
+            MockedConstruction<ShapeRenderer> mockShape = Mockito.mockConstruction(ShapeRenderer.class);
+            MockedConstruction<MainMenuScreen> mockMenu = Mockito.mockConstruction(MainMenuScreen.class)
+        ) {
+            Gdx.app = mock(Application.class);
+            Gdx.audio = mock(Audio.class);
+            Gdx.files = mock(Files.class);
+            Gdx.graphics = mock(Graphics.class);
+
+            Preferences mockPrefs = mock(Preferences.class);
+            when(Gdx.app.getPreferences("UrbanFlowSettings")).thenReturn(mockPrefs);
+            when(mockPrefs.getBoolean("fullscreen", false)).thenReturn(true);
+
+            Graphics.DisplayMode mockMode = mock(Graphics.DisplayMode.class);
+            when(Gdx.graphics.getDisplayMode()).thenReturn(mockMode);
+
+            Music mockMusic = mock(Music.class);
+            when(Gdx.audio.newMusic(any())).thenReturn(mockMusic);
+
+            Main main = new Main();
+            main.create();
+
+            verify(Gdx.graphics, times(1)).setFullscreenMode(mockMode);
+            verify(Gdx.graphics, never()).setWindowedMode(anyInt(), anyInt());
+
+        } finally {
+            Gdx.app = originalApp;
+            Gdx.audio = originalAudio;
+            Gdx.files = originalFiles;
+            Gdx.graphics = originalGraphics;
+        }
+    }
+
+    @Test
+    public void testMainSetMusicVolumeAndDispose() {
+        Application originalApp = Gdx.app;
+        Audio originalAudio = Gdx.audio;
+        Files originalFiles = Gdx.files;
+        Graphics originalGraphics = Gdx.graphics;
+
+        try (
+            MockedConstruction<SpriteBatch> mockBatch = Mockito.mockConstruction(SpriteBatch.class);
+            MockedConstruction<ShapeRenderer> mockShape = Mockito.mockConstruction(ShapeRenderer.class);
+            MockedConstruction<MainMenuScreen> mockMenu = Mockito.mockConstruction(MainMenuScreen.class)
+        ) {
+            Gdx.app = mock(Application.class);
+            Gdx.audio = mock(Audio.class);
+            Gdx.files = mock(Files.class);
+            Gdx.graphics = mock(Graphics.class);
+            
+            Preferences mockPrefs = mock(Preferences.class);
+            when(Gdx.app.getPreferences(anyString())).thenReturn(mockPrefs);
+
+            Music mockMusic = mock(Music.class);
+            when(Gdx.audio.newMusic(any())).thenReturn(mockMusic);
+
+            Main main = new Main();
+            main.create();
+
+            // Zene módosítása menet közben
+            main.setMusicVolume(0.8f);
+            verify(mockMusic, times(1)).setVolume(0.8f);
+
+            // Dispose tesztelése
+            main.dispose();
+            
+            assertEquals(1, mockBatch.constructed().size());
+            verify(mockBatch.constructed().get(0), times(1)).dispose();
+            
+            assertEquals(1, mockShape.constructed().size());
+            verify(mockShape.constructed().get(0), times(1)).dispose();
+            
+            verify(mockMusic, times(1)).dispose();
+
+        } finally {
+            Gdx.app = originalApp;
+            Gdx.audio = originalAudio;
+            Gdx.files = originalFiles;
+            Gdx.graphics = originalGraphics;
         }
     }
     // endregion

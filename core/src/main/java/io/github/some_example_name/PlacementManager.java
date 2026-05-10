@@ -206,11 +206,6 @@ public class PlacementManager {
 
         int totalCost = newTile.getCost() + map.getDeforestationCost(col, row);
 
-        if (player.getMoney() < totalCost) {
-            newTile.dispose();
-            return;
-        }
-
         player.getWallet().spendMoney(totalCost);
         map.placeTile(col, row, newTile);
         pushAction(new PlacementAction(col, row, currentTile, newTile, totalCost));
@@ -229,7 +224,6 @@ public class PlacementManager {
     public void redo() {
         if (redoStack.isEmpty()) return;
         PlacementAction action = redoStack.get(redoStack.size() - 1);
-        if (player.getMoney() < action.cost) return;
         redoStack.remove(redoStack.size() - 1);
         player.getWallet().spendMoney(action.cost);
         map.placeTile(action.col, action.row, action.newTile);
