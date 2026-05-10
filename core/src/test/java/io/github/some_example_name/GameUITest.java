@@ -1,8 +1,5 @@
 package io.github.some_example_name;
 
-import com.badlogic.gdx.ApplicationAdapter;
-import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.Preferences;
 import com.badlogic.gdx.backends.headless.HeadlessApplication;
 import com.badlogic.gdx.backends.headless.HeadlessApplicationConfiguration;
 import com.badlogic.gdx.graphics.GL20;
@@ -21,7 +18,6 @@ import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.graphics.Camera;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Vector3;
-import com.badlogic.gdx.Files;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.BitmapFont.BitmapFontData;
@@ -46,8 +42,6 @@ import java.nio.IntBuffer;
 import com.badlogic.gdx.utils.Json;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
-import com.badlogic.gdx.Graphics;
-import com.badlogic.gdx.Input;
 import com.badlogic.gdx.*;
 import com.badlogic.gdx.audio.*;
 import java.util.Arrays;
@@ -1259,17 +1253,17 @@ public class GameUITest {
             });
             MockedConstruction<Texture> mockedTex = Mockito.mockConstruction(Texture.class);
             MockedConstruction<Hud> mockHud = Mockito.mockConstruction(Hud.class, (mock, context) -> {
-                Stage mockStage = mock(Stage.class);
-                when(mock.getStage()).thenReturn(mockStage);
+                Stage mockStage = Mockito.mock(Stage.class);
+                Mockito.when(mock.getStage()).thenReturn(mockStage);
             });
             MockedConstruction<GarageScreen> mockGarage = Mockito.mockConstruction(GarageScreen.class)
         ) {
-            Gdx.graphics = mock(Graphics.class);
-            when(Gdx.graphics.getWidth()).thenReturn(1280);
-            when(Gdx.graphics.getHeight()).thenReturn(720);
+            Gdx.graphics = Mockito.mock(Graphics.class);
+            Mockito.when(Gdx.graphics.getWidth()).thenReturn(1280);
+            Mockito.when(Gdx.graphics.getHeight()).thenReturn(720);
 
-            SpriteBatch mockBatch = mock(SpriteBatch.class);
-            ShapeRenderer mockShape = mock(ShapeRenderer.class);
+            SpriteBatch mockBatch = Mockito.mock(SpriteBatch.class);
+            ShapeRenderer mockShape = Mockito.mock(ShapeRenderer.class);
 
             Game2 game2 = new Game2(mockBatch, mockShape, "Teszt Elek", 1000, "test_save.json");
 
@@ -1280,13 +1274,18 @@ public class GameUITest {
             save.currentMonth = 5;
             save.currentDay = 10;
 
-            GameStateSave.TileSave roadSave = new GameStateSave.TileSave();
-            roadSave.x = 2; roadSave.y = 2; roadSave.type = "Road"; roadSave.direction = "EAST";
+            // Útszakasz
+            GameStateSave.TileSave roadSave1 = new GameStateSave.TileSave();
+            roadSave1.x = 2; roadSave1.y = 2; roadSave1.type = "Road"; roadSave1.direction = "EAST";
+            
+            GameStateSave.TileSave roadSave2 = new GameStateSave.TileSave();
+            roadSave2.x = 3; roadSave2.y = 2; roadSave2.type = "Road"; roadSave2.direction = "EAST";
             
             GameStateSave.TileSave forestSave = new GameStateSave.TileSave();
-            forestSave.x = 3; forestSave.y = 3; forestSave.type = "Forest"; forestSave.treeCount = 3; forestSave.direction = "NORTH";
+            forestSave.x = 4; forestSave.y = 4; forestSave.type = "Forest"; forestSave.treeCount = 3; forestSave.direction = "NORTH";
 
-            save.tiles.add(roadSave);
+            save.tiles.add(roadSave1);
+            save.tiles.add(roadSave2);
             save.tiles.add(forestSave);
 
             game2.loadFromSave(save);
@@ -1297,9 +1296,10 @@ public class GameUITest {
 
             Tile t1 = map.getTile(2, 2);
             assertEquals("Road", t1.getTypeName(), "Hiba: A betöltött mentés alapján itt útnak kéne lennie!");
+            
             assertEquals(Direction.EAST, t1.getDirection(), "Hiba: Az út iránya nem töltődött be jól!");
 
-            Tile t2 = map.getTile(3, 3);
+            Tile t2 = map.getTile(4, 4);
             assertEquals("Forest", t2.getTypeName(), "Hiba: A betöltött mentés alapján itt erdőnek kéne lennie!");
             assertEquals(3, ((Forest)t2).getNumberOfTrees(), "Hiba: A fák száma nem töltődött be!");
 
@@ -1311,6 +1311,89 @@ public class GameUITest {
 
         } catch(Exception e) {
             fail("Hiba a Game2 betöltés tesztben: " + e.getMessage());
+        } finally {
+            Gdx.graphics = originalGraphics;
+        }
+    }
+
+    @Test
+    public void testVehicleLoadingFromSave() {
+        Graphics originalGraphics = Gdx.graphics;
+        try (
+            MockedConstruction<OrthographicCamera> mockCam = Mockito.mockConstruction(OrthographicCamera.class, (mock, context) -> {
+                try {
+                    Field posField = Camera.class.getDeclaredField("position");
+                    posField.setAccessible(true);
+                    posField.set(mock, new Vector3());
+                } catch (Exception e) {}
+            });
+            MockedConstruction<Texture> mockedTex = Mockito.mockConstruction(Texture.class);
+            MockedConstruction<Hud> mockHud = Mockito.mockConstruction(Hud.class, (mock, context) -> {
+                Stage mockStage = Mockito.mock(Stage.class);
+                Mockito.when(mock.getStage()).thenReturn(mockStage);
+            });
+            MockedConstruction<GarageScreen> mockGarage = Mockito.mockConstruction(GarageScreen.class)
+        ) {
+            Gdx.graphics = Mockito.mock(Graphics.class);
+            Mockito.when(Gdx.graphics.getWidth()).thenReturn(1280);
+            Mockito.when(Gdx.graphics.getHeight()).thenReturn(720);
+
+            SpriteBatch mockBatch = Mockito.mock(SpriteBatch.class);
+            ShapeRenderer mockShape = Mockito.mock(ShapeRenderer.class);
+
+            Game2 game2 = new Game2(mockBatch, mockShape, "Flotta Menedzser", 1000, "test_save.json");
+
+            // Készítünk egy "virtuális mentést", benne két járművel
+            GameStateSave save = new GameStateSave();
+            save.money = 5000;
+            
+            GameStateSave.VehicleSave busSave = new GameStateSave.VehicleSave();
+            busSave.type = "BUS";
+            busSave.x = 100f;
+            busSave.y = 200f;
+            busSave.fulfillment = 85;
+
+            GameStateSave.VehicleSave truckSave = new GameStateSave.VehicleSave();
+            truckSave.type = "TRUCK";
+            truckSave.x = 300f;
+            truckSave.y = 400f;
+            truckSave.fulfillment = 40;
+
+            save.vehicles.add(busSave);
+            save.vehicles.add(truckSave);
+
+            game2.loadFromSave(save);
+
+            // Kinyerjük a játékost és ellenőrizzük a flottát
+            Field playerField = Game2.class.getDeclaredField("player");
+            playerField.setAccessible(true);
+            Player player = (Player) playerField.get(game2);
+
+            ArrayList<Vehicle> vehicles = player.getMyVehicles();
+            assertEquals(2, vehicles.size(), "Hiba: Pontosan 2 járműnek kell lennie a betöltés után a flottában!");
+
+            boolean foundBus = false;
+            boolean foundTruck = false;
+
+            for(Vehicle v : vehicles) {
+                if (v instanceof io.github.some_example_name.VehicleType.Bus) {
+                    foundBus = true;
+                    assertEquals(100f, v.getPosition().x, "A busz X koordinátája hibás!");
+                    assertEquals(200f, v.getPosition().y, "A busz Y koordinátája hibás!");
+                    assertEquals(85, v.getFulfillment(), "A busz állapota nem töltődött be megfelelően!");
+                } else if (v instanceof io.github.some_example_name.VehicleType.Truck) {
+                    foundTruck = true;
+                    assertEquals(300f, v.getPosition().x, "A kamion X koordinátája hibás!");
+                    assertEquals(400f, v.getPosition().y, "A kamion Y koordinátája hibás!");
+                    assertEquals(40, v.getFulfillment(), "A kamion állapota nem töltődött be megfelelően!");
+                }
+            }
+
+            assertTrue(foundBus, "Hiba: A mentett Busz egyáltalán nem jött létre!");
+            assertTrue(foundTruck, "Hiba: A mentett Kamion egyáltalán nem jött létre!");
+
+        } catch(Exception e) {
+            fail("Hiba a Jármű betöltés tesztben: " + e.getMessage());
         } finally {
             Gdx.graphics = originalGraphics;
         }

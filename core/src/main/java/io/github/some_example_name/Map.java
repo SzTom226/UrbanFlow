@@ -331,6 +331,71 @@ public class Map {
         return route;
     }
 
+    public void refreshAllRoads() {
+        for (int row = 0; row < ROWS; row++) {
+            for (int col = 0; col < COLS; col++) {
+                Tile tile = tiles[row][col];
+                if (tile instanceof Road) {
+                    updateRoadConnections(col, row); 
+                }
+            }
+        }
+    }
+
+    public void updateRoadConnections(int col, int row) {
+        // Biztonsági ellenőrzés, hogy ne menjünk ki a pályáról
+        if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return;
+        
+        Tile tile = tiles[row][col];
+        if (!(tile instanceof Road)) return;
+
+        Road road = (Road) tile;
+        
+        // Szomszédok ellenőrzése
+        boolean n = (row + 1 < ROWS && tiles[row + 1][col] instanceof RoadType);
+        boolean s = (row - 1 >= 0 && tiles[row - 1][col] instanceof RoadType);
+        boolean e = (col + 1 < COLS && tiles[row][col + 1] instanceof RoadType);
+        boolean w = (col - 1 >= 0 && tiles[row][col - 1] instanceof RoadType);
+
+        RoadVariant variant = RoadVariant.STRAIGHT;
+        Direction dir = Direction.NORTH;
+
+        int connections = (n ? 1 : 0) + (s ? 1 : 0) + (e ? 1 : 0) + (w ? 1 : 0);
+
+        if (connections == 4) {
+            variant = RoadVariant.CROSS;
+            dir = Direction.NORTH;
+        } else if (connections == 3) {
+            variant = RoadVariant.T_JUNCTION;
+            if (!s) dir = Direction.NORTH;
+            else if (!w) dir = Direction.EAST;
+            else if (!n) dir = Direction.SOUTH;
+            else if (!e) dir = Direction.WEST;
+        } else if (connections == 2) {
+            if (n && s) {
+                variant = RoadVariant.STRAIGHT;
+                dir = Direction.NORTH;
+            } else if (e && w) {
+                variant = RoadVariant.STRAIGHT;
+                dir = Direction.EAST;
+            } else {
+                variant = RoadVariant.TURN;
+                // Kanyarok irányának beállítása a szomszédok alapján
+                if (n && e) dir = Direction.NORTH;
+                else if (e && s) dir = Direction.EAST;
+                else if (s && w) dir = Direction.SOUTH;
+                else if (w && n) dir = Direction.WEST;
+            }
+        } else {
+            variant = RoadVariant.STRAIGHT;
+            if (e || w) dir = Direction.EAST;
+            else dir = Direction.NORTH;
+        }
+
+        // Frissítjük az utat a megfelelő változattal és iránnyal
+        road.updateVariant(variant, dir);
+    }
+
 
 
     public void clampCamera(OrthographicCamera camera) {

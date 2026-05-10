@@ -1,9 +1,9 @@
 {
-"playerName": "Urban Flow Vállalat",
-"money": 10,
+"playerName": "Teszt1",
+"money": 39000,
 "currentYear": 2026,
 "currentMonth": 5,
-"currentDay": 9,
+"currentDay": 17,
 "tiles": [
 	{
 		"x": 15,
@@ -23,68 +23,75 @@
 	{
 		"x": 27,
 		"type": "Road",
+		"direction": "NORTH"
+	},
+	{
+		"x": 32,
+		"type": "Water",
+		"direction": "NORTH"
+	},
+	{
+		"x": 15,
+		"y": 1,
+		"type": "Road",
+		"direction": "NORTH"
+	},
+	{
+		"x": 18,
+		"y": 1,
+		"type": "Water",
+		"direction": "NORTH"
+	},
+	{
+		"x": 19,
+		"y": 1,
+		"type": "Water",
+		"direction": "NORTH"
+	},
+	{
+		"x": 27,
+		"y": 1,
+		"type": "Road",
+		"direction": "NORTH"
+	},
+	{
+		"x": 32,
+		"y": 1,
+		"type": "Water",
+		"direction": "NORTH"
+	},
+	{
+		"x": 15,
+		"y": 2,
+		"type": "Road",
+		"direction": "NORTH"
+	},
+	{
+		"x": 18,
+		"y": 2,
+		"type": "Water",
+		"direction": "NORTH"
+	},
+	{
+		"x": 19,
+		"y": 2,
+		"type": "Water",
+		"direction": "NORTH"
+	},
+	{
+		"x": 27,
+		"y": 2,
+		"type": "Road",
+		"direction": "NORTH"
+	},
+	{
+		"x": 29,
+		"y": 2,
+		"type": "Forest",
+		"treeCount": 4,
 		"direction": "EAST"
 	},
 	{
-		"x": 32,
-		"type": "Water",
-		"direction": "NORTH"
-	},
-	{
-		"x": 15,
-		"y": 1,
-		"type": "Road",
-		"direction": "NORTH"
-	},
-	{
-		"x": 18,
-		"y": 1,
-		"type": "Water",
-		"direction": "NORTH"
-	},
-	{
-		"x": 19,
-		"y": 1,
-		"type": "Water",
-		"direction": "NORTH"
-	},
-	{
-		"x": 27,
-		"y": 1,
-		"type": "Road",
-		"direction": "NORTH"
-	},
-	{
-		"x": 32,
-		"y": 1,
-		"type": "Water",
-		"direction": "NORTH"
-	},
-	{
-		"x": 15,
-		"y": 2,
-		"type": "Road",
-		"direction": "NORTH"
-	},
-	{
-		"x": 18,
-		"y": 2,
-		"type": "Water",
-		"direction": "NORTH"
-	},
-	{
-		"x": 19,
-		"y": 2,
-		"type": "Water",
-		"direction": "NORTH"
-	},
-	{
-		"x": 27,
-		"y": 2,
-		"type": "Road",
-		"direction": "NORTH"
-	},
-	{
 		"x": 33,
 		"y": 2,
 		"type": "Water",
@@ -115,6 +122,13 @@
 		"direction": "NORTH"
 	},
 	{
+		"x": 29,
+		"y": 3,
+		"type": "Forest",
+		"treeCount": 4,
+		"direction": "EAST"
+	},
+	{
 		"x": 33,
 		"y": 3,
 		"type": "Water",
@@ -143,6 +157,20 @@
 		"y": 4,
 		"type": "Road",
 		"direction": "NORTH"
+	},
+	{
+		"x": 28,
+		"y": 4,
+		"type": "Forest",
+		"treeCount": 4,
+		"direction": "EAST"
+	},
+	{
+		"x": 29,
+		"y": 4,
+		"type": "Forest",
+		"treeCount": 4,
+		"direction": "EAST"
 	},
 	{
 		"x": 33,
@@ -181,7 +209,7 @@
 		"direction": "NORTH"
 	},
 	{
-		"x": 26,
+		"x": 25,
 		"y": 5,
 		"type": "Forest",
 		"treeCount": 5,
@@ -199,6 +227,27 @@
 		"type": "Forest",
 		"treeCount": 5,
 		"direction": "NORTH"
+	},
+	{
+		"x": 29,
+		"y": 5,
+		"type": "Forest",
+		"treeCount": 4,
+		"direction": "EAST"
+	},
+	{
+		"x": 30,
+		"y": 5,
+		"type": "Forest",
+		"treeCount": 4,
+		"direction": "EAST"
+	},
+	{
+		"x": 31,
+		"y": 5,
+		"type": "Forest",
+		"treeCount": 1,
+		"direction": "EAST"
 	},
 	{
 		"x": 33,
@@ -231,18 +280,23 @@
 		"direction": "NORTH"
 	},
 	{
-		"x": 25,
+		"x": 24,
 		"y": 6,
 		"type": "Forest",
-		"treeCount": 5,
-		"direction": "NORTH"
+		"treeCount": 4,
+		"direction": "EAST"
 	},
 	{
 		"x": 26,
 		"y": 6,
 		"type": "Forest",
+<<<<<<< HEAD
 		"treeCount": 5,
 		"direction": "NORTH"
+=======
+		"treeCount": 1,
+		"direction": "EAST"
+>>>>>>> update/mentes
 	},
 	{
 		"x": 27,
@@ -254,10 +308,37 @@
 		"x": 28,
 		"y": 6,
 		"type": "Forest",
+<<<<<<< HEAD
+=======
+		"treeCount": 4,
+		"direction": "EAST"
+	},
+	{
+		"x": 29,
+		"y": 6,
+		"type": "Forest",
+>>>>>>> update/mentes
 		"treeCount": 5,
 		"direction": "NORTH"
 	},
 	{
+<<<<<<< HEAD
+=======
+		"x": 30,
+		"y": 6,
+		"type": "Forest",
+		"treeCount": 4,
+		"direction": "EAST"
+	},
+	{
+		"x": 31,
+		"y": 6,
+		"type": "Forest",
+		"treeCount": 2,
+		"direction": "EAST"
+	},
+	{
+>>>>>>> update/mentes
 		"x": 33,
 		"y": 6,
 		"type": "Water",
@@ -282,12 +363,60 @@
 		"direction": "NORTH"
 	},
 	{
+<<<<<<< HEAD
+=======
+		"x": 25,
+		"y": 7,
+		"type": "Forest",
+		"treeCount": 4,
+		"direction": "EAST"
+	},
+	{
+		"x": 26,
+		"y": 7,
+		"type": "Forest",
+		"treeCount": 5,
+		"direction": "NORTH"
+	},
+	{
+>>>>>>> update/mentes
 		"x": 27,
 		"y": 7,
 		"type": "Road",
 		"direction": "NORTH"
 	},
 	{
+<<<<<<< HEAD
+=======
+		"x": 28,
+		"y": 7,
+		"type": "Forest",
+		"treeCount": 4,
+		"direction": "EAST"
+	},
+	{
+		"x": 29,
+		"y": 7,
+		"type": "Forest",
+		"treeCount": 4,
+		"direction": "EAST"
+	},
+	{
+		"x": 30,
+		"y": 7,
+		"type": "Forest",
+		"treeCount": 4,
+		"direction": "EAST"
+	},
+	{
+		"x": 31,
+		"y": 7,
+		"type": "Forest",
+		"treeCount": 2,
+		"direction": "EAST"
+	},
+	{
+>>>>>>> update/mentes
 		"x": 33,
 		"y": 7,
 		"type": "Water",
@@ -312,6 +441,16 @@
 		"direction": "NORTH"
 	},
 	{
+<<<<<<< HEAD
+=======
+		"x": 25,
+		"y": 8,
+		"type": "Forest",
+		"treeCount": 4,
+		"direction": "EAST"
+	},
+	{
+>>>>>>> update/mentes
 		"x": 26,
 		"y": 8,
 		"type": "Forest",
@@ -339,12 +478,37 @@
 		"direction": "NORTH"
 	},
 	{
+<<<<<<< HEAD
+=======
+		"x": 31,
+		"y": 8,
+		"type": "Forest",
+		"treeCount": 1,
+		"direction": "EAST"
+	},
+	{
+>>>>>>> update/mentes
 		"x": 33,
 		"y": 8,
 		"type": "Water",
 		"direction": "NORTH"
 	},
 	{
+<<<<<<< HEAD
+=======
+		"x": 13,
+		"y": 9,
+		"type": "City",
+		"direction": "NORTH"
+	},
+	{
+		"x": 14,
+		"y": 9,
+		"type": "City",
+		"direction": "NORTH"
+	},
+	{
+>>>>>>> update/mentes
 		"x": 15,
 		"y": 9,
 		"type": "Road",
@@ -363,6 +527,16 @@
 		"direction": "NORTH"
 	},
 	{
+<<<<<<< HEAD
+=======
+		"x": 24,
+		"y": 9,
+		"type": "Forest",
+		"treeCount": 4,
+		"direction": "EAST"
+	},
+	{
+>>>>>>> update/mentes
 		"x": 25,
 		"y": 9,
 		"type": "Forest",
@@ -373,14 +547,52 @@
 		"x": 26,
 		"y": 9,
 		"type": "Forest",
+<<<<<<< HEAD
+=======
+		"treeCount": 4,
+		"direction": "EAST"
+	},
+	{
+		"x": 27,
+		"y": 9,
+		"type": "Road",
+		"direction": "NORTH"
+	},
+	{
+		"x": 28,
+		"y": 9,
+		"type": "Forest",
+		"treeCount": 4,
+		"direction": "EAST"
+	},
+	{
+		"x": 29,
+		"y": 9,
+		"type": "Forest",
+>>>>>>> update/mentes
 		"treeCount": 5,
 		"direction": "NORTH"
 	},
 	{
+<<<<<<< HEAD
 		"x": 27,
 		"y": 9,
 		"type": "Road",
 		"direction": "NORTH"
+=======
+		"x": 30,
+		"y": 9,
+		"type": "Forest",
+		"treeCount": 4,
+		"direction": "EAST"
+	},
+	{
+		"x": 31,
+		"y": 9,
+		"type": "Forest",
+		"treeCount": 3,
+		"direction": "EAST"
+>>>>>>> update/mentes
 	},
 	{
 		"x": 32,
@@ -389,6 +601,33 @@
 		"direction": "NORTH"
 	},
 	{
+<<<<<<< HEAD
+=======
+		"x": 11,
+		"y": 10,
+		"type": "City",
+		"direction": "NORTH"
+	},
+	{
+		"x": 12,
+		"y": 10,
+		"type": "City",
+		"direction": "NORTH"
+	},
+	{
+		"x": 13,
+		"y": 10,
+		"type": "City",
+		"direction": "NORTH"
+	},
+	{
+		"x": 14,
+		"y": 10,
+		"type": "City",
+		"direction": "NORTH"
+	},
+	{
+>>>>>>> update/mentes
 		"x": 15,
 		"y": 10,
 		"type": "Road",
@@ -407,18 +646,72 @@
 		"direction": "NORTH"
 	},
 	{
+<<<<<<< HEAD
+=======
+		"x": 24,
+		"y": 10,
+		"type": "Forest",
+		"treeCount": 4,
+		"direction": "EAST"
+	},
+	{
+>>>>>>> update/mentes
 		"x": 27,
 		"y": 10,
 		"type": "Road",
 		"direction": "NORTH"
 	},
 	{
+<<<<<<< HEAD
+=======
+		"x": 30,
+		"y": 10,
+		"type": "Forest",
+		"treeCount": 4,
+		"direction": "EAST"
+	},
+	{
+		"x": 31,
+		"y": 10,
+		"type": "Forest",
+		"treeCount": 4,
+		"direction": "EAST"
+	},
+	{
+>>>>>>> update/mentes
 		"x": 32,
 		"y": 10,
 		"type": "Water",
 		"direction": "NORTH"
 	},
 	{
+<<<<<<< HEAD
+=======
+		"x": 11,
+		"y": 11,
+		"type": "City",
+		"direction": "NORTH"
+	},
+	{
+		"x": 12,
+		"y": 11,
+		"type": "City",
+		"direction": "NORTH"
+	},
+	{
+		"x": 13,
+		"y": 11,
+		"type": "City",
+		"direction": "NORTH"
+	},
+	{
+		"x": 14,
+		"y": 11,
+		"type": "City",
+		"direction": "NORTH"
+	},
+	{
+>>>>>>> update/mentes
 		"x": 15,
 		"y": 11,
 		"type": "Road",
@@ -443,12 +736,61 @@
 		"direction": "NORTH"
 	},
 	{
+<<<<<<< HEAD
+=======
+		"x": 30,
+		"y": 11,
+		"type": "Forest",
+		"treeCount": 3,
+		"direction": "EAST"
+	},
+	{
+>>>>>>> update/mentes
 		"x": 32,
 		"y": 11,
 		"type": "Water",
 		"direction": "NORTH"
 	},
 	{
+<<<<<<< HEAD
+=======
+		"x": 9,
+		"y": 12,
+		"type": "City",
+		"direction": "NORTH"
+	},
+	{
+		"x": 10,
+		"y": 12,
+		"type": "City",
+		"direction": "NORTH"
+	},
+	{
+		"x": 11,
+		"y": 12,
+		"type": "City",
+		"direction": "NORTH"
+	},
+	{
+		"x": 12,
+		"y": 12,
+		"type": "City",
+		"direction": "NORTH"
+	},
+	{
+		"x": 13,
+		"y": 12,
+		"type": "City",
+		"direction": "NORTH"
+	},
+	{
+		"x": 14,
+		"y": 12,
+		"type": "City",
+		"direction": "NORTH"
+	},
+	{
+>>>>>>> update/mentes
 		"x": 15,
 		"y": 12,
 		"type": "Road",
@@ -479,6 +821,51 @@
 		"direction": "NORTH"
 	},
 	{
+<<<<<<< HEAD
+=======
+		"x": 8,
+		"y": 13,
+		"type": "City",
+		"direction": "NORTH"
+	},
+	{
+		"x": 9,
+		"y": 13,
+		"type": "City",
+		"direction": "NORTH"
+	},
+	{
+		"x": 10,
+		"y": 13,
+		"type": "City",
+		"direction": "NORTH"
+	},
+	{
+		"x": 11,
+		"y": 13,
+		"type": "City",
+		"direction": "NORTH"
+	},
+	{
+		"x": 12,
+		"y": 13,
+		"type": "City",
+		"direction": "NORTH"
+	},
+	{
+		"x": 13,
+		"y": 13,
+		"type": "City",
+		"direction": "NORTH"
+	},
+	{
+		"x": 14,
+		"y": 13,
+		"type": "City",
+		"direction": "NORTH"
+	},
+	{
+>>>>>>> update/mentes
 		"x": 15,
 		"y": 13,
 		"type": "Road",
@@ -515,12 +902,48 @@
 		"direction": "NORTH"
 	},
 	{
+<<<<<<< HEAD
+=======
+		"x": 9,
+		"y": 14,
+		"type": "City",
+		"direction": "NORTH"
+	},
+	{
+		"x": 10,
+		"y": 14,
+		"type": "City",
+		"direction": "NORTH"
+	},
+	{
+		"x": 11,
+		"y": 14,
+		"type": "City",
+		"direction": "NORTH"
+	},
+	{
+		"x": 12,
+		"y": 14,
+		"type": "City",
+		"direction": "NORTH"
+	},
+	{
+>>>>>>> update/mentes
 		"x": 13,
 		"y": 14,
 		"type": "City",
 		"direction": "NORTH"
 	},
 	{
+<<<<<<< HEAD
+=======
+		"x": 14,
+		"y": 14,
+		"type": "City",
+		"direction": "NORTH"
+	},
+	{
+>>>>>>> update/mentes
 		"x": 15,
 		"y": 14,
 		"type": "Road",
@@ -2022,7 +2445,11 @@
 		"x": 27,
 		"y": 39,
 		"type": "Road",
+<<<<<<< HEAD
 		"direction": "EAST"
+=======
+		"direction": "NORTH"
+>>>>>>> update/mentes
 	},
 	{
 		"x": 31,
@@ -2030,5 +2457,16 @@
 		"type": "Water",
 		"direction": "NORTH"
 	}
+<<<<<<< HEAD
+=======
+],
+"vehicles": [
+	{
+		"type": "BUS",
+		"x": 375,
+		"y": 465,
+		"fulfillment": 100
+	}
+>>>>>>> update/mentes
 ]
 }
