@@ -6,13 +6,16 @@ import com.badlogic.gdx.math.Vector2;
 
 import io.github.some_example_name.IntersectionHelper;
 import io.github.some_example_name.Map;
+import io.github.some_example_name.OvertakeHelper;
+import io.github.some_example_name.QueueManager;
+
 import java.util.ArrayList;
 
 public class Car {
     private Texture texture;
     private Vector2 position;
-    private float speed = 60f;
-    private float baseSpeed = 60f;
+    private float speed = 50f;
+    private float baseSpeed = 50f;
     private ArrayList<Vector2> path;
     private int currentTargetIndex = 0;
     private float rotation = 0;
@@ -20,6 +23,10 @@ public class Car {
 
     private float[] intersectionWaitTimer = {0f};
     private boolean[] waitedAtCurrentTile = {false};
+
+    private float[] overtakeOffset = {0f};
+    private boolean[] isOvertaking = {false};
+    private Vector2 currentMoveDirection = new Vector2(1, 0);
 
     public Car(ArrayList<Vector2> path, Map map) {
         this.path = path;
@@ -35,7 +42,6 @@ public class Car {
     public void update(float deltaTime) {
         if (path == null || path.isEmpty()) return;
 
-        // Sebességkorlátozás hídon
         if (map != null) {
             int limit = map.getSpeedLimitAt(position.x, position.y);
             speed = (limit >= 0) ? baseSpeed * (limit / 90f) : baseSpeed;
@@ -57,30 +63,61 @@ public class Car {
                     if (newPath != null && !newPath.isEmpty()) {
                         this.path = newPath;
                         this.currentTargetIndex = 0;
-                        IntersectionHelper.reset(intersectionWaitTimer, waitedAtCurrentTile);
+                        io.github.some_example_name.IntersectionHelper.reset(intersectionWaitTimer, waitedAtCurrentTile);
                     }
                 }
             } else {
-                // Kereszteződésnél megállás
-                if (!IntersectionHelper.handleIntersectionWait(
+                if (!io.github.some_example_name.IntersectionHelper.handleIntersectionWait(
                         deltaTime, target, path, currentTargetIndex,
                         map, intersectionWaitTimer, waitedAtCurrentTile)) {
-                    return; // még vár
+                    return;
                 }
-                IntersectionHelper.reset(intersectionWaitTimer, waitedAtCurrentTile);
+                io.github.some_example_name.IntersectionHelper.reset(intersectionWaitTimer, waitedAtCurrentTile);
                 currentTargetIndex++;
             }
         } else {
             rotation = direction.angleDeg();
             direction.nor();
-            position.add(direction.scl(movement));
+            currentMoveDirection.set(direction);
+
+            // Sor-ellenőrzés
+            boolean blockedByQueue = IntersectionHelper.isBlockedByQueuedVehicle(
+                this, position, target
+            );
+
+            if (blockedByQueue) {
+                Vector2 approach = new Vector2(target).sub(position);
+                QueueManager.register(this, position, target);
+                return;
+            }
+
+            QueueManager.unregister(this);
+
+            // Előzési logika
+            ArrayList<OvertakeHelper.VehicleSnapshot> snapshots = getOtherSnapshots();
+            float speedMultiplier = OvertakeHelper.update(
+                position, currentMoveDirection, speed,
+                snapshots, overtakeOffset, isOvertaking, deltaTime, map
+            );
+
+            position.add(new Vector2(direction).scl(movement * speedMultiplier));
         }
+    }
+
+    private ArrayList<OvertakeHelper.VehicleSnapshot> getOtherSnapshots() {
+        ArrayList<OvertakeHelper.VehicleSnapshot> result = new ArrayList<>();
+        for (OvertakeHelper.VehicleSnapshot snap : Vehicle.allVehicleSnapshots) {
+            if (snap.position.dst2(position) < 1f) continue;
+            result.add(snap);
+        }
+        return result;
     }
 
     public void render(SpriteBatch batch, float offsetX, float offsetY, float scale) {
         float size = 25 * scale;
-        float drawX = offsetX + (position.x * scale) - (size / 2);
-        float drawY = offsetY + (position.y * scale) - (size / 2);
+        Vector2 renderPos = OvertakeHelper.getOffsetPosition(position, currentMoveDirection, overtakeOffset[0]);
+        float drawX = offsetX + (renderPos.x * scale) - (size / 2);
+        float drawY = offsetY + (renderPos.y * scale) - (size / 2);
         batch.draw(texture,
             drawX, drawY,
             size / 2, size / 2,
@@ -95,6 +132,7 @@ public class Car {
     public Vector2 getPosition() { return position; }
     public float getRotation() { return rotation; }
     public Texture getTexture() { return texture; }
+    public float getSpeed() { return speed; }
 
     public void dispose() {
         texture.dispose();

@@ -5,6 +5,8 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Vector2;
 import io.github.some_example_name.Offer.Offer;
 import io.github.some_example_name.OfferState;
+import io.github.some_example_name.OvertakeHelper;
+import io.github.some_example_name.QueueManager;
 import io.github.some_example_name.Map;
 import java.util.ArrayList;
 
@@ -32,6 +34,15 @@ public abstract class Vehicle {
     protected static final float INTERSECTION_WAIT_TIME = 1.5f;
     protected boolean[] waitedAtCurrentTile = {false};
 
+    protected float[] overtakeOffset = {0f};
+    protected boolean[] isOvertaking = {false};
+    protected float overtakeSpeedMultiplier = 1.0f;
+    protected Vector2 currentMoveDirection = new Vector2(1, 0);
+    public static ArrayList<OvertakeHelper.VehicleSnapshot> allVehicleSnapshots = new ArrayList<>();
+
+    protected boolean isWaitingInQueue = false;
+    protected Vector2 queueStopPosition = null;
+
     public Vehicle(String name, ArrayList<Vector2> path, String texturePath, float speed, int buyPrice, int repairCost) {
         this.name = name;
         this.path = path;
@@ -51,12 +62,13 @@ public abstract class Vehicle {
     public abstract void update(float deltaTime);
 
     public void render(SpriteBatch batch, float offsetX, float offsetY, float scale) {
-        float size = 25 * scale; 
-        float drawX = offsetX + (position.x * scale) - (size / 2);
-        float drawY = offsetY + (position.y * scale) - (size / 2);
+        float size = 25 * scale;
+        Vector2 renderPos = getRenderPosition();
+        float drawX = offsetX + (renderPos.x * scale) - (size / 2);
+        float drawY = offsetY + (renderPos.y * scale) - (size / 2);
 
-        batch.draw(texture, drawX, drawY, size/2, size/2, size, size, 1, 1, 
-                   rotation - 90, 0, 0, texture.getWidth(), texture.getHeight(), false, false);
+        batch.draw(texture, drawX, drawY, size/2, size/2, size, size, 1, 1,
+                rotation - 90, 0, 0, texture.getWidth(), texture.getHeight(), false, false);
     }
 
     public void lowerFulfillment() {
@@ -76,8 +88,36 @@ public abstract class Vehicle {
         return (int)((1.0f - (fulfillment / 100f)) * repairCost);
     }
 
+    public Vector2 getRenderPosition() {
+        return OvertakeHelper.getOffsetPosition(position, currentMoveDirection, overtakeOffset[0]);
+    }
+
     public void repair() { this.fulfillment = 100; }
 
+    protected ArrayList<OvertakeHelper.VehicleSnapshot> getOtherVehicleSnapshots() {
+        ArrayList<OvertakeHelper.VehicleSnapshot> result = new ArrayList<>();
+        for (OvertakeHelper.VehicleSnapshot snap : allVehicleSnapshots) {
+            if (snap.position.dst2(position) < 1f) continue;
+            result.add(snap);
+        }
+        return result;
+    }
+
+    protected void updateQueueState(boolean waiting, Vector2 waitTarget, Vector2 approach) {
+        if (waiting) {
+            isWaitingInQueue = true;
+            QueueManager.register(this, position, waitTarget);
+
+            // Kiszámítjuk a sor szerinti megállási pozíciót
+            queueStopPosition = QueueManager.getQueuedStopPosition(this, waitTarget, approach);
+        } else {
+            if (isWaitingInQueue) {
+                isWaitingInQueue = false;
+                queueStopPosition = null;
+                QueueManager.unregister(this);
+            }
+        }
+    }
 
     public void assignOffer(Offer offer, ArrayList<Vector2> path) {
         this.assignedOffer = offer;
@@ -150,5 +190,7 @@ public abstract class Vehicle {
     public void dispose() { if (texture != null) texture.dispose(); }
 
     public abstract VehicleCategory getCategory();
+
+    public float getSpeed() { return speed; }
 
 }

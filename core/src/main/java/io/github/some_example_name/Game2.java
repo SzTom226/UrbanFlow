@@ -304,6 +304,28 @@ public class Game2 {
             return;
         }
 
+       if (gameState == GameState.RUNNING) {
+            float gameSpeed = hud.getGameSpeed();
+            map.update(delta * gameSpeed);
+
+            // Snapshot lista frissítése
+            io.github.some_example_name.VehicleType.Vehicle.allVehicleSnapshots.clear();
+            for (Vehicle v : player.getMyVehicles()) {
+                io.github.some_example_name.VehicleType.Vehicle.allVehicleSnapshots.add(
+                    new OvertakeHelper.VehicleSnapshot(v.getPosition(), v.getSpeed())
+                );
+            }
+            for (io.github.some_example_name.VehicleType.Car car : map.getNpcCars()) {
+                io.github.some_example_name.VehicleType.Vehicle.allVehicleSnapshots.add(
+                    new OvertakeHelper.VehicleSnapshot(car.getPosition(), car.getSpeed())
+                );
+            }
+
+            for (Vehicle v : player.getMyVehicles()) {
+                v.update(delta * gameSpeed);
+            }
+        }
+
         // Minden járműnek beállítjuk a map-et
         for (Vehicle v : player.getMyVehicles()) {
             v.setMap(map);

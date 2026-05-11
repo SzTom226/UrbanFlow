@@ -5,13 +5,15 @@ import com.badlogic.gdx.math.Vector2;
 
 import io.github.some_example_name.IntersectionHelper;
 import io.github.some_example_name.OfferState;
+import io.github.some_example_name.OvertakeHelper;
+
 import java.util.ArrayList;
 
 public class Truck extends Vehicle {
     private io.github.some_example_name.Player player;
 
     public Truck(ArrayList<Vector2> path, io.github.some_example_name.Player player) {
-        super("Ifa", path, "truck.jpg", 80f, 5000, 1500);
+        super("Ifa", path, "truck.jpg", 25f, 5000, 1500);
         this.player = player;
     }
 
@@ -21,20 +23,29 @@ public class Truck extends Vehicle {
         if (path == null || path.isEmpty() || fulfillment <= 0) return;
 
         Vector2 target = path.get(currentTargetIndex);
-        Vector2 direction = new Vector2(target.x - position.x, target.y - position.y);
-        float distanceToTarget = direction.len();
+        Vector2 directionVec = new Vector2(target.x - position.x, target.y - position.y);
+        float distanceToTarget = directionVec.len();
         float movement = speed * deltaTime;
 
         if (distanceToTarget <= movement) {
             position.set(target.x, target.y);
             lowerFulfillment(deltaTime * 3f);
 
-            // Kereszteződésnél megállás
+            // Sorból kilépés a célpont elérésekor
+            updateQueueState(false, target, directionVec);
+
             if (!handleIntersectionWait(deltaTime, target)) {
-                return; // még vár
+                // Várakozás közben regisztrálunk a sorba
+                if (currentTargetIndex + 1 < path.size()) {
+                    Vector2 nextTarget = path.get(currentTargetIndex + 1);
+                    Vector2 approach = new Vector2(nextTarget).sub(target);
+                    updateQueueState(true, nextTarget, approach);
+                }
+                return;
             }
 
-            resetIntersectionWait(); // következő tile-ra reset
+            resetIntersectionWait();
+            updateQueueState(false, target, directionVec);
 
             if (currentTargetIndex == path.size() - 1) {
                 if (navigatingToStart) {
@@ -58,11 +69,34 @@ public class Truck extends Vehicle {
             } else {
                 currentTargetIndex++;
             }
-        } 
-        else {
-            rotation = direction.angleDeg();
-            direction.nor();
-            position.add(direction.scl(movement));
+        } else {
+            rotation = directionVec.angleDeg();
+            directionVec.nor();
+            currentMoveDirection.set(directionVec);
+
+            // Sor-ellenőrzés: ha valaki előttünk áll a sorban, megállunk
+            boolean blockedByQueue = IntersectionHelper.isBlockedByQueuedVehicle(
+                this, position, target
+            );
+
+            if (blockedByQueue) {
+                // Megállunk és regisztrálunk a sorba
+                Vector2 approach = new Vector2(target).sub(position);
+                updateQueueState(true, target, approach);
+                // Nem előzünk sorban álláskor
+                return;
+            }
+
+            updateQueueState(false, target, directionVec);
+
+            // Előzési logika – sorban álláskor nem előzünk
+            ArrayList<OvertakeHelper.VehicleSnapshot> snapshots = getOtherVehicleSnapshots();
+            overtakeSpeedMultiplier = OvertakeHelper.update(
+                position, currentMoveDirection, speed,
+                snapshots, overtakeOffset, isOvertaking, deltaTime, map
+            );
+
+            position.add(new Vector2(directionVec).scl(movement * overtakeSpeedMultiplier));
             lowerFulfillment(deltaTime * 3f);
         }
     }

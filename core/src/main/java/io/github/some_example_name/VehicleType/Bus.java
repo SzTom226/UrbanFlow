@@ -4,6 +4,8 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.math.Vector2;
 import io.github.some_example_name.Offer.RouteOffer;
 import io.github.some_example_name.OfferState;
+import io.github.some_example_name.OvertakeHelper;
+
 import java.util.ArrayList;
 
 import io.github.some_example_name.IntersectionHelper;
@@ -16,7 +18,7 @@ public class Bus extends Vehicle {
     private RouteOffer assignedRoute = null;
 
     public Bus(ArrayList<Vector2> path, io.github.some_example_name.Player player) {
-        super("Városi Busz", path, "bus.png", 80f, 5000, 1500);
+        super("Városi Busz", path, "bus.png", 32f, 5000, 1500);
         this.player = player;
     }
 
@@ -80,14 +82,14 @@ public class Bus extends Vehicle {
             position.set(target.x, target.y);
             lowerFulfillment(deltaTime * 3f);
 
+            updateQueueState(false, target, direction);
+
             if (currentTargetIndex == path.size() - 1) {
                 if (navigatingToStart) {
-                    // Megérkezett az indulóponthoz, most kezdi a tényleges útvonalat
                     navigatingToStart = false;
-                    this.path = new ArrayList<>(deliveryPath); // deliveryPath, nem path!
+                    this.path = new ArrayList<>(deliveryPath);
                     this.currentTargetIndex = 0;
                 } else {
-                    // Kör vége
                     if (player != null) {
                         player.wallet.addIncome(assignedRoute.getRewardPerLoop());
                     }
@@ -100,18 +102,24 @@ public class Bus extends Vehicle {
                         currentTargetIndex = 0;
                         Gdx.app.log("Bus", "Feladat befejezve, 20 kör teljesítve");
                     } else {
-                        // Újra az elejéről
                         currentTargetIndex = 0;
-                        Gdx.app.log("Bus", "Kör vége: " + assignedRoute.getCompletedLoops() 
+                        Gdx.app.log("Bus", "Kör vége: " + assignedRoute.getCompletedLoops()
                             + "/" + assignedRoute.getMaxLoops());
                     }
                 }
             } else {
                 if (!handleIntersectionWait(deltaTime, target)) {
+                    // Sorba regisztrálás kereszteződés előtt
+                    if (currentTargetIndex + 1 < path.size()) {
+                        Vector2 nextTarget = path.get(currentTargetIndex + 1);
+                        Vector2 approach = new Vector2(nextTarget).sub(target);
+                        updateQueueState(true, nextTarget, approach);
+                    }
                     return;
                 }
 
                 resetIntersectionWait();
+                updateQueueState(false, target, direction);
 
                 if (!navigatingToStart && isStopPoint(target)) {
                     waitTimer = 2.0f;
@@ -121,7 +129,29 @@ public class Bus extends Vehicle {
         } else {
             rotation = direction.angleDeg();
             direction.nor();
-            position.add(direction.scl(movement));
+            currentMoveDirection.set(direction);
+
+            // Sor-ellenőrzés
+            boolean blockedByQueue = IntersectionHelper.isBlockedByQueuedVehicle(
+                this, position, target
+            );
+
+            if (blockedByQueue) {
+                Vector2 approach = new Vector2(target).sub(position);
+                updateQueueState(true, target, approach);
+                return;
+            }
+
+            updateQueueState(false, target, direction);
+
+            // Előzési logika
+            ArrayList<OvertakeHelper.VehicleSnapshot> snapshots = getOtherVehicleSnapshots();
+            overtakeSpeedMultiplier = OvertakeHelper.update(
+                position, currentMoveDirection, speed,
+                snapshots, overtakeOffset, isOvertaking, deltaTime, map
+            );
+
+            position.add(new Vector2(direction).scl(movement * overtakeSpeedMultiplier));
             lowerFulfillment(deltaTime * 3f);
         }
     }

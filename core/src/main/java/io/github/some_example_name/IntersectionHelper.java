@@ -6,12 +6,8 @@ import java.util.ArrayList;
 public class IntersectionHelper {
 
     public static final float INTERSECTION_WAIT_TIME = 1.5f;
+    private static final float QUEUE_CHECK_DISTANCE = 30f;
 
-    /**
-     * Megvizsgálja, hogy a KÖVETKEZŐ tile kereszteződés-e.
-     * Ha igen, az aktuális pozícióban megáll a jármű.
-     * Visszatér true-val ha mehet, false-szal ha még vár.
-     */
     public static boolean handleIntersectionWait(
             float deltaTime,
             Vector2 currentTarget,
@@ -26,13 +22,11 @@ public class IntersectionHelper {
         if (!waitedFlagRef[0]) {
             waitedFlagRef[0] = true;
 
-            // A KÖVETKEZŐ waypoint-ot vizsgáljuk
             int nextIndex = currentTargetIndex + 1;
-            if (nextIndex >= path.size()) return true; // nincs következő, mehet
+            if (nextIndex >= path.size()) return true;
 
             Vector2 nextTarget = path.get(nextIndex);
 
-            // Haladási irány: aktuális -> következő
             float rawDx = nextTarget.x - currentTarget.x;
             float rawDy = nextTarget.y - currentTarget.y;
             int dx = rawDx > 0 ? 1 : (rawDx < 0 ? -1 : 0);
@@ -49,6 +43,18 @@ public class IntersectionHelper {
         }
 
         return true;
+    }
+
+    /**
+     * Ellenőrzi, hogy a jármű előtt sorban áll-e már valaki,
+     * aki megakadályozná a haladást.
+     */
+    public static boolean isBlockedByQueuedVehicle(
+            Object vehicleId,
+            Vector2 position,
+            Vector2 target
+    ) {
+        return QueueManager.isBlockedByQueue(vehicleId, position, target, QueueManager.getQueueSpacing());
     }
 
     public static void reset(float[] waitTimerRef, boolean[] waitedFlagRef) {
