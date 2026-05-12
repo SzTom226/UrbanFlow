@@ -14,10 +14,12 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.*;
 import com.badlogic.gdx.*;
 import com.badlogic.gdx.math.*;
 
 import java.util.*;
+import java.lang.reflect.*;
 
 public class GameLogicTest {
     
@@ -1075,23 +1077,27 @@ public class GameLogicTest {
         try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
             Map map = new Map();
             
-            // CROSS (4-es kereszteződés) - Itt mindenkinek meg kell állnia
-            Road cross = new Road(5, 5, true, Direction.NORTH, null);
-            cross.updateVariant(RoadVariant.CROSS, Direction.NORTH);
-            map.placeTile(5, 5, cross);
+            // CROSS (4-es kereszteződés) MEGÉPÍTÉSE
+            map.placeTile(5, 5, new Road(5, 5, true, Direction.NORTH, null)); // Közép
+            map.placeTile(5, 6, new Road(5, 6, true, Direction.NORTH, null)); // Észak
+            map.placeTile(5, 4, new Road(5, 4, true, Direction.NORTH, null)); // Dél
+            map.placeTile(6, 5, new Road(6, 5, true, Direction.NORTH, null)); // Kelet
+            map.placeTile(4, 5, new Road(4, 5, true, Direction.NORTH, null)); // Nyugat
             
             boolean stopAtCross = map.isIntersectionStop(5 * Map.TILE_SIZE, 5 * Map.TILE_SIZE, 1, 0);
             assertTrue(stopAtCross, "Hiba: CROSS-nál (4-es kereszteződés) minden iránynak meg kell állnia!");
             
-            // T_JUNCTION (T-kereszteződés)
-            Road tJunction = new Road(6, 6, true, Direction.NORTH, null);
-            tJunction.updateVariant(RoadVariant.T_JUNCTION, Direction.NORTH);
-            map.placeTile(6, 6, tJunction);
+            // T_JUNCTION (T-kereszteződés) MEGÉPÍTÉSE
+            map.placeTile(10, 10, new Road(10, 10, true, Direction.NORTH, null)); // Közép
+            map.placeTile(10, 9, new Road(10, 9, true, Direction.NORTH, null));   // Dél
+            map.placeTile(9, 10, new Road(9, 10, true, Direction.NORTH, null));   // Nyugat
+            map.placeTile(11, 10, new Road(11, 10, true, Direction.NORTH, null)); // Kelet
+            map.placeTile(10, 11, new Grass(10, 11, true, Direction.NORTH, null)); // ÉSZAKON FŰ VAN! (Ebből lesz a T-alak)
             
-            boolean stopFromStem = map.isIntersectionStop(6 * Map.TILE_SIZE, 6 * Map.TILE_SIZE, 0, 1);
+            boolean stopFromStem = map.isIntersectionStop(10 * Map.TILE_SIZE, 10 * Map.TILE_SIZE, 0, 1);
             assertTrue(stopFromStem, "Hiba: A T-kereszteződés szárából érkezve meg kell állni és elsőbbséget adni!");
             
-            boolean stopFromMainRoad = map.isIntersectionStop(6 * Map.TILE_SIZE, 6 * Map.TILE_SIZE, 1, 0);
+            boolean stopFromMainRoad = map.isIntersectionStop(10 * Map.TILE_SIZE, 10 * Map.TILE_SIZE, 1, 0);
             assertFalse(stopFromMainRoad, "Hiba: A T-kereszteződés egyenes, védett ágán haladva NEM kell megállni!");
         }
     }
@@ -1100,20 +1106,30 @@ public class GameLogicTest {
     public void testMapClampCamera() {
         try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
             Map map = new Map();
-            OrthographicCamera camera = new OrthographicCamera(800, 600);
-            camera.zoom = 1f;
             
-            camera.position.set(-5000, -5000, 0);
-            map.clampCamera(camera);
+            OrthographicCamera mockCamera = Mockito.mock(OrthographicCamera.class);
+            mockCamera.viewportWidth = 800;
+            mockCamera.viewportHeight = 600;
+            mockCamera.zoom = 1f;
             
-            assertEquals(400f, camera.position.x, 0.1f, "Hiba: A kamerát a bal szélre (400) kellett volna igazítani!");
-            assertEquals(300f, camera.position.y, 0.1f, "Hiba: A kamerát az alsó szélre (300) kellett volna igazítani!");
+            Field posField = Camera.class.getDeclaredField("position");
+            posField.setAccessible(true);
+            Vector3 pos = new Vector3(-5000, -5000, 0);
+            posField.set(mockCamera, pos);
             
-            camera.position.set(5000, 5000, 0);
-            map.clampCamera(camera);
+            map.clampCamera(mockCamera);
             
-            assertEquals(800f, camera.position.x, 0.1f, "Hiba: A kamerát a jobb szélre (800) kellett volna igazítani!");
-            assertEquals(900f, camera.position.y, 0.1f, "Hiba: A kamerát a felső szélre (900) kellett volna igazítani!");
+            assertEquals(400f, mockCamera.position.x, 0.1f, "Hiba: A kamerát a bal szélre (400) kellett volna igazítani!");
+            assertEquals(300f, mockCamera.position.y, 0.1f, "Hiba: A kamerát az alsó szélre (300) kellett volna igazítani!");
+            
+            mockCamera.position.set(5000, 5000, 0);
+            map.clampCamera(mockCamera);
+            
+            assertEquals(800f, mockCamera.position.x, 0.1f, "Hiba: A kamerát a jobb szélre (800) kellett volna igazítani!");
+            assertEquals(900f, mockCamera.position.y, 0.1f, "Hiba: A kamerát a felső szélre (900) kellett volna igazítani!");
+            
+        } catch (Exception e) {
+            fail("Reflection hiba a kamera mockolásakor: " + e.getMessage());
         }
     }
     // endregion
