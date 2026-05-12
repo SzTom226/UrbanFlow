@@ -1050,6 +1050,72 @@ public class GameLogicTest {
             assertTrue(forestCountFinal > forestCountAfter, "Hiba: A resumeMap() után a térkép frissítésének ismét el kellett volna indulnia!");
         }
     }
+
+    @Test
+    public void testMapCollectionsAndRandomFactory() {
+        try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
+            Map map = new Map(); 
+            
+            ArrayList<City> cities = map.getCities();
+            assertFalse(cities.isEmpty(), "Hiba: A generált térképnek tartalmaznia kell várost!");
+            assertEquals(1, cities.size(), "Hiba: Pontosan 1 városnak kéne lennie az alap térképen!");
+            
+            ArrayList<Tile> stops = map.getStops();
+            assertFalse(stops.isEmpty(), "Hiba: A generált térképnek tartalmaznia kell megállókat!");
+            assertEquals(5, stops.size(), "Hiba: Pontosan 5 megállónak kéne lennie az alap térképen!");
+            
+            Tile randomFactory = map.getRandomFactory();
+            assertNotNull(randomFactory, "Hiba: A térképnek vissza kell tudnia adni egy véletlenszerű gyárat!");
+            assertTrue(randomFactory instanceof Factory, "Hiba: A visszaadott elem nem Factory!");
+        }
+    }
+
+    @Test
+    public void testMapIsIntersectionStopLogic() {
+        try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
+            Map map = new Map();
+            
+            // CROSS (4-es kereszteződés) - Itt mindenkinek meg kell állnia
+            Road cross = new Road(5, 5, true, Direction.NORTH, null);
+            cross.updateVariant(RoadVariant.CROSS, Direction.NORTH);
+            map.placeTile(5, 5, cross);
+            
+            boolean stopAtCross = map.isIntersectionStop(5 * Map.TILE_SIZE, 5 * Map.TILE_SIZE, 1, 0);
+            assertTrue(stopAtCross, "Hiba: CROSS-nál (4-es kereszteződés) minden iránynak meg kell állnia!");
+            
+            // T_JUNCTION (T-kereszteződés)
+            Road tJunction = new Road(6, 6, true, Direction.NORTH, null);
+            tJunction.updateVariant(RoadVariant.T_JUNCTION, Direction.NORTH);
+            map.placeTile(6, 6, tJunction);
+            
+            boolean stopFromStem = map.isIntersectionStop(6 * Map.TILE_SIZE, 6 * Map.TILE_SIZE, 0, 1);
+            assertTrue(stopFromStem, "Hiba: A T-kereszteződés szárából érkezve meg kell állni és elsőbbséget adni!");
+            
+            boolean stopFromMainRoad = map.isIntersectionStop(6 * Map.TILE_SIZE, 6 * Map.TILE_SIZE, 1, 0);
+            assertFalse(stopFromMainRoad, "Hiba: A T-kereszteződés egyenes, védett ágán haladva NEM kell megállni!");
+        }
+    }
+
+    @Test
+    public void testMapClampCamera() {
+        try (MockedConstruction<Texture> mocked = Mockito.mockConstruction(Texture.class)) {
+            Map map = new Map();
+            OrthographicCamera camera = new OrthographicCamera(800, 600);
+            camera.zoom = 1f;
+            
+            camera.position.set(-5000, -5000, 0);
+            map.clampCamera(camera);
+            
+            assertEquals(400f, camera.position.x, 0.1f, "Hiba: A kamerát a bal szélre (400) kellett volna igazítani!");
+            assertEquals(300f, camera.position.y, 0.1f, "Hiba: A kamerát az alsó szélre (300) kellett volna igazítani!");
+            
+            camera.position.set(5000, 5000, 0);
+            map.clampCamera(camera);
+            
+            assertEquals(800f, camera.position.x, 0.1f, "Hiba: A kamerát a jobb szélre (800) kellett volna igazítani!");
+            assertEquals(900f, camera.position.y, 0.1f, "Hiba: A kamerát a felső szélre (900) kellett volna igazítani!");
+        }
+    }
     // endregion
 
     // region MINE.JAVA TESZTEK
@@ -1127,7 +1193,6 @@ public class GameLogicTest {
     public void testMinimapRendersNpcCars() {
         SpriteBatch mockBatch = Mockito.mock(SpriteBatch.class);
         ShapeRenderer mockShape = Mockito.mock(ShapeRenderer.class);
-        OrthographicCamera mockCamera = Mockito.mock(OrthographicCamera.class);
         Map mockMap = Mockito.mock(Map.class);
 
         OrthographicCamera testCamera = new OrthographicCamera();
