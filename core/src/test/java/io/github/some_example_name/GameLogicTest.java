@@ -1157,7 +1157,7 @@ public class GameLogicTest {
         Minimap minimap = new Minimap();
         minimap.update(1280, 720);
 
-        minimap.render(mockMap, mockBatch, mockShape, mockCamera, new ArrayList<>());
+        minimap.render(mockMap, mockBatch, mockShape, testCamera, new ArrayList<>());
 
         Mockito.verify(mockBatch, Mockito.times(1)).draw(
             Mockito.eq(mockTexture),
