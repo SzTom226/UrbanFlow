@@ -1511,4 +1511,77 @@ public class GameLogicTest {
         assertTrue(city.hasReceivedDelivery(), "Hiba: Több szállítás után is true-t kell visszaadnia!");
     }
     // endregion
+
+    // region OVERTAKEHELPER.JAVA ÉS QUEUEMANAGER.JAVA TESZTEK
+    @Test
+    public void testOvertakeAllowedRules() {
+        Map mockMap = Mockito.mock(Map.class);
+        Vector2 pos = new Vector2(15, 15); // A (0,0)-ás mezőn vagyunk
+        
+        // Hídon tilos előzni
+        BridgeType1 mockBridge = Mockito.mock(BridgeType1.class);
+        Mockito.when(mockMap.getTile(0, 0)).thenReturn(mockBridge);
+        assertFalse(OvertakeHelper.isOvertakeAllowed(pos, mockMap), "Hiba: Hídon nem szabad előzni!");
+
+        // Kereszteződésben tilos előzni
+        Road mockRoad = Mockito.mock(Road.class);
+        Mockito.when(mockRoad.getVariant()).thenReturn(RoadVariant.CROSS);
+        Mockito.when(mockMap.getTile(0, 0)).thenReturn(mockRoad);
+        assertFalse(OvertakeHelper.isOvertakeAllowed(pos, mockMap), "Hiba: 4-es Kereszteződésben tilos előzni!");
+
+        Mockito.when(mockRoad.getVariant()).thenReturn(RoadVariant.TURN);
+        assertFalse(OvertakeHelper.isOvertakeAllowed(pos, mockMap), "Hiba: Kanyarban tilos előzni!");
+
+        Mockito.when(mockRoad.getVariant()).thenReturn(RoadVariant.STRAIGHT);
+        assertTrue(OvertakeHelper.isOvertakeAllowed(pos, mockMap), "Hiba: Sima egyenes úton engedni kell az előzést!");
+    }
+
+    @Test
+    public void testOvertakeDetectionAndBoost() {
+        Map mockMap = Mockito.mock(Map.class);
+        Road mockRoad = Mockito.mock(Road.class);
+        Mockito.when(mockRoad.getVariant()).thenReturn(RoadVariant.STRAIGHT);
+        Mockito.when(mockMap.getTile(Mockito.anyInt(), Mockito.anyInt())).thenReturn(mockRoad);
+
+        Vector2 myPos = new Vector2(0, 0);
+        Vector2 dir = new Vector2(1, 0);
+        float mySpeed = 50f;
+        
+        OvertakeHelper.VehicleSnapshot slowCar = new OvertakeHelper.VehicleSnapshot(new Vector2(20, 0), 20f);
+        ArrayList<OvertakeHelper.VehicleSnapshot> others = new ArrayList<>();
+        others.add(slowCar);
+
+        float[] currentOffset = {0f};
+        boolean[] isOvertaking = {false};
+
+        float speedMultiplier = OvertakeHelper.update(myPos, dir, mySpeed, others, currentOffset, isOvertaking, 0.1f, mockMap);
+
+        assertTrue(isOvertaking[0], "Hiba: Az algoritmus nem ismerte fel, hogy előzni kell!");
+        assertEquals(1.4f, speedMultiplier, 0.01f, "Hiba: Az előzési sebességbónusz (1.4x) nem aktiválódott!");
+        assertTrue(currentOffset[0] > 0, "Hiba: A jármű nem kezdett el kitérni a sávjából az előzéshez!");
+    }
+
+    @Test
+    public void testQueueManagerLogic() {
+        QueueManager.waitingVehicles.clear();
+
+        Object car1 = new Object();
+        Object car2 = new Object();
+        Vector2 waitTarget = new Vector2(100, 100);
+
+        // kocsi beáll a sorba a célpontnál
+        QueueManager.register(car1, new Vector2(90, 100), waitTarget);
+        assertEquals(0, QueueManager.getQueuePosition(car1, waitTarget), "Hiba: Az első autónak a 0. pozíción kell lennie a sorban!");
+
+        // kocsi beáll a sorba az első mögé
+        QueueManager.register(car2, new Vector2(60, 100), waitTarget);
+        assertEquals(1, QueueManager.getQueuePosition(car2, waitTarget), "Hiba: A második autónak az 1. pozíción kell lennie a sorban!");
+
+        boolean isBlocked = QueueManager.isBlockedByQueue(car2, new Vector2(60, 100), waitTarget, 35f);
+        assertTrue(isBlocked, "Hiba: A QueueManager nem blokkolta a hátul érkező autót, holott valaki már áll előtte!");
+
+        QueueManager.unregister(car1);
+        QueueManager.unregister(car2);
+    }
+    // endregion
 }
