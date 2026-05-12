@@ -11,6 +11,7 @@ import com.badlogic.gdx.utils.JsonWriter;
 import io.github.some_example_name.VehicleType.Car;
 
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.*;
@@ -1120,6 +1121,55 @@ public class GameLogicTest {
         } finally {
             Gdx.graphics = originalGraphics;
         }
+    }
+
+    @Test
+    public void testMinimapRendersNpcCars() {
+        SpriteBatch mockBatch = Mockito.mock(SpriteBatch.class);
+        ShapeRenderer mockShape = Mockito.mock(ShapeRenderer.class);
+        OrthographicCamera mockCamera = Mockito.mock(OrthographicCamera.class);
+        Map mockMap = Mockito.mock(Map.class);
+
+        OrthographicCamera testCamera = new OrthographicCamera();
+        testCamera.viewportWidth = 800;
+        testCamera.viewportHeight = 600;
+        testCamera.zoom = 1f;
+        testCamera.position.set(400, 300, 0);
+
+        Matrix4 dummyMatrix = new Matrix4();
+        Mockito.when(mockBatch.getProjectionMatrix()).thenReturn(dummyMatrix);
+        Mockito.when(mockShape.getProjectionMatrix()).thenReturn(dummyMatrix);
+
+        Car mockCar = Mockito.mock(Car.class);
+        Texture mockTexture = Mockito.mock(Texture.class);
+        Mockito.when(mockTexture.getWidth()).thenReturn(32);
+        Mockito.when(mockTexture.getHeight()).thenReturn(32);
+        
+        Mockito.when(mockCar.getTexture()).thenReturn(mockTexture);
+        Mockito.when(mockCar.getPosition()).thenReturn(new Vector2(150, 150));
+        Mockito.when(mockCar.getRotation()).thenReturn(90f);
+
+        // Térkép beállítása, hogy visszaadja az NPC autót
+        ArrayList<Car> npcCars = new ArrayList<>();
+        npcCars.add(mockCar);
+        Mockito.when(mockMap.getNpcCars()).thenReturn(npcCars);
+
+        Minimap minimap = new Minimap();
+        minimap.update(1280, 720);
+
+        minimap.render(mockMap, mockBatch, mockShape, mockCamera, new ArrayList<>());
+
+        Mockito.verify(mockBatch, Mockito.times(1)).draw(
+            Mockito.eq(mockTexture),
+            Mockito.anyFloat(), Mockito.anyFloat(),
+            Mockito.anyFloat(), Mockito.anyFloat(),
+            Mockito.anyFloat(), Mockito.anyFloat(),
+            Mockito.anyFloat(), Mockito.anyFloat(),
+            Mockito.anyFloat(),
+            Mockito.anyInt(), Mockito.anyInt(),
+            Mockito.anyInt(), Mockito.anyInt(),
+            Mockito.anyBoolean(), Mockito.anyBoolean()
+        );
     }
     // endregion
 
