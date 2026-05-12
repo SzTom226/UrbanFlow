@@ -730,6 +730,130 @@ public class GameUITest {
         verify(mockSave, never()).run();
         verify(mockMainMenu, times(1)).run();
     }
+
+    @Test
+    public void testHudGraphModalAndDataCollection() {
+        Player mockPlayer = mock(Player.class);
+        when(mockPlayer.getMoney()).thenReturn(10000);
+
+        Hud hud = new Hud(1280, 720, mockPlayer, null, mock(Runnable.class), null, null, null, null, mock(Runnable.class));
+
+        // Megnyitjuk a Grafikon ablakot
+        try {
+            Method showDevMethod = Hud.class.getDeclaredMethod("showDevelopmentModal", String.class);
+            showDevMethod.setAccessible(true);
+            showDevMethod.invoke(hud, "GRAFIKON");
+
+            assertEquals(Hud.ActiveModel.DEVELOPMENT, hud.getActiveModel(), "Hiba: A grafikon ablak nem nyílt meg!");
+            Label infoLabel = findLabelByText(hud, "Pénzstatisztika");
+            assertNotNull(infoLabel, "Hiba: Hiányzik a 'Pénzstatisztika' felirat a grafikon ablakból!");
+
+            TextButton backBtn = findButtonByText(hud, "VISSZA");
+            assertNotNull(backBtn, "Hiba: Nem található a VISSZA gomb a grafikonon!");
+            simulateClick(backBtn);
+
+            for (int i = 0; i < 10; i++) {
+                when(mockPlayer.getMoney()).thenReturn(10000 + (i * 1000));
+                hud.act(10.0f);
+            }
+
+            showDevMethod.invoke(hud, "GRAFIKON");
+            
+            // Kinyerjük a belső history listákat, hogy lássuk, tényleg gyűjti-e az adatokat
+            Field moneyHistoryField = Hud.class.getDeclaredField("moneyHistory");
+            moneyHistoryField.setAccessible(true);
+            List<Integer> history = (List<Integer>) moneyHistoryField.get(hud);
+
+            assertTrue(history.size() > 1, "Hiba: A HUD nem gyűjti a pénzstatisztikát heti szinten az act() metódusban!");
+
+        } catch (Exception e) {
+            fail("Hiba a Grafikon UI tesztelés során: " + e.getMessage());
+        }
+    }
+
+    @Test
+    public void testHudNotesModalWithVehicles() {
+        Player mockPlayer = mock(Player.class);
+        
+        // --- Szimulálunk egy üres flottát ---
+        when(mockPlayer.getMyVehicles()).thenReturn(new ArrayList<>());
+        Hud hud = new Hud(1280, 720, mockPlayer, null, mock(Runnable.class), null, null, null, null, mock(Runnable.class));
+
+        try {
+            Method showNotesMethod = Hud.class.getDeclaredMethod("showNotesModal");
+            showNotesMethod.setAccessible(true);
+            
+            // Megnyitjuk a Járművek ablakot
+            showNotesMethod.invoke(hud);
+            assertEquals(Hud.ActiveModel.NOTES, hud.getActiveModel(), "Hiba: A Jegyzetek ablak nem nyílt meg!");
+            
+            assertNotNull(findLabelByText(hud, "Jelenleg nincs járműved."), "Hiba: Nem jelent meg az üres flotta üzenet!");
+
+            simulateClick(findButtonByText(hud, "VISSZA"));
+
+            // --- Szimulálunk egy flottát buszokkal és kamionokkal ---
+            ArrayList<Vehicle> fleet = new ArrayList<>();
+            
+            io.github.some_example_name.VehicleType.Truck freeTruck = mock(io.github.some_example_name.VehicleType.Truck.class);
+            when(freeTruck.getName()).thenReturn("Szabad IFA");
+            when(freeTruck.getCategory()).thenReturn(io.github.some_example_name.VehicleType.VehicleCategory.TRUCK);
+            when(freeTruck.getFulfillment()).thenReturn(100);
+            when(freeTruck.hasAssignment()).thenReturn(false);
+            
+            io.github.some_example_name.VehicleType.Bus busyBus = mock(io.github.some_example_name.VehicleType.Bus.class);
+            when(busyBus.getName()).thenReturn("Dolgozó Ikarus");
+            when(busyBus.getCategory()).thenReturn(io.github.some_example_name.VehicleType.VehicleCategory.BUS);
+            when(busyBus.getFulfillment()).thenReturn(80);
+            when(busyBus.hasRouteAssignment()).thenReturn(true);
+            io.github.some_example_name.Offer.RouteOffer mockRoute = mock(io.github.some_example_name.Offer.RouteOffer.class);
+            when(mockRoute.getName()).thenReturn("3-as Járat");
+            when(busyBus.getAssignedRoute()).thenReturn(mockRoute);
+
+            fleet.add(freeTruck);
+            fleet.add(busyBus);
+            when(mockPlayer.getMyVehicles()).thenReturn(fleet);
+
+            showNotesMethod.invoke(hud);
+
+            assertNotNull(findLabelByText(hud, "Flottád összesen: 2 jármu"), "Hiba: A flotta számlálója hibás a Jegyzet ablakban!");
+
+            assertNotNull(findLabelByText(hud, "Szabad IFA (TRUCK) - 100% - Szabad"), "Hiba: A szabad jármű sora nem jelent meg helyesen!");
+            assertNotNull(findLabelByText(hud, "Dolgozó Ikarus (BUS) - 80% - Foglalt: 3-as Járat"), "Hiba: A foglalt busz sora nem jelent meg helyesen!");
+
+        } catch (Exception e) {
+            fail("Hiba a Jármű jegyzet UI tesztelés során: " + e.getMessage());
+        }
+    }
+
+    @Test
+    public void testHudTimeAccumulationAndSnapshots() {
+        Player mockPlayer = mock(Player.class);
+        Hud hud = new Hud(1280, 720, mockPlayer, null, mock(Runnable.class), null, null, null, null, mock(Runnable.class));
+        
+        int startDay = hud.getGameDay();
+        
+        try {
+            Method setPausedMethod = Hud.class.getDeclaredMethod("setPaused", boolean.class);
+            setPausedMethod.setAccessible(true);
+            setPausedMethod.invoke(hud, true);
+        } catch (Exception e) {}
+        
+        hud.act(10.0f);
+        assertEquals(startDay, hud.getGameDay(), "Hiba: Szüneteltetett (paused) állapotban is telt a HUD belső ideje!");
+        
+        try {
+            Method setPausedMethod = Hud.class.getDeclaredMethod("setPaused", boolean.class);
+            setPausedMethod.setAccessible(true);
+            setPausedMethod.invoke(hud, false);
+            
+            Method showModalMethod = Hud.class.getDeclaredMethod("showModal", String.class, Hud.ActiveModel.class);
+            showModalMethod.setAccessible(true);
+            showModalMethod.invoke(hud, "BEÁLLÍTÁSOK", Hud.ActiveModel.SETTINGS);
+        } catch (Exception e) {}
+
+        hud.act(10.0f);
+        assertEquals(startDay, hud.getGameDay(), "Hiba: Nyitott Modal ablak (pl. Beállítások) alatt is telt a HUD belső ideje!");
+    }
     // endregion
 
     // region GARAGE SCREEN TESZTEK
