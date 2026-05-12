@@ -1583,5 +1583,59 @@ public class GameLogicTest {
         QueueManager.unregister(car1);
         QueueManager.unregister(car2);
     }
+
+    @Test
+    public void testOvertakeReturnToLaneAndOffset() {
+        Map mockMap = Mockito.mock(Map.class);
+        
+        BridgeType1 mockBridge = Mockito.mock(BridgeType1.class);
+        Mockito.when(mockMap.getTile(Mockito.anyInt(), Mockito.anyInt())).thenReturn(mockBridge);
+
+        Vector2 myPos = new Vector2(0, 0);
+        Vector2 dir = new Vector2(1, 0);
+        float mySpeed = 50f;
+        
+        ArrayList<OvertakeHelper.VehicleSnapshot> emptyList = new ArrayList<>();
+
+        float[] currentOffset = { 5f };
+        boolean[] isOvertaking = { true };
+
+        float speedMultiplier = OvertakeHelper.update(myPos, dir, mySpeed, emptyList, currentOffset, isOvertaking, 0.1f, mockMap);
+
+        assertEquals(1.0f, speedMultiplier, 0.01f, "Hiba: Visszatéréskor nem szabad gyorsítania!");
+        
+        assertTrue(currentOffset[0] < 5f, "Hiba: Az autónak el kellett volna kezdenie visszatérni a sávjába!");
+
+        Vector2 offsetPos = OvertakeHelper.getOffsetPosition(new Vector2(10, 10), new Vector2(0, 1), 5f);
+        
+        assertEquals(5f, offsetPos.x, 0.01f, "Hiba: A getOffsetPosition X koordinátájának számolása hibás!");
+        assertEquals(10f, offsetPos.y, 0.01f, "Hiba: A getOffsetPosition Y koordinátájának számolása hibás!");
+    }
+
+    @Test
+    public void testQueueManagerStopPositionAndBehindCheck() {
+        QueueManager.waitingVehicles.clear();
+
+        Object car1 = new Object();
+        Object car2 = new Object();
+        Object car3 = new Object();
+        
+        Vector2 waitTarget = new Vector2(100, 0);
+        Vector2 approach = new Vector2(1, 0);
+
+        QueueManager.register(car1, new Vector2(95, 0), waitTarget);
+        
+        Vector2 stopPosForCar2 = QueueManager.getQueuedStopPosition(car2, waitTarget, approach);
+        
+        assertEquals(72f, stopPosForCar2.x, 0.01f, "Hiba: A második autó megállási pozíciója hibásan lett kiszámolva!");
+
+        QueueManager.register(car3, new Vector2(50, 0), waitTarget); 
+        
+        boolean blockedByFront = QueueManager.isBlockedByQueue(car2, new Vector2(70, 0), waitTarget, 35f);
+        assertTrue(blockedByFront, "Hiba: Az előtte álló autónak blokkolnia kéne!");
+
+        boolean blockedByBehind = QueueManager.isBlockedByQueue(car1, new Vector2(95, 0), waitTarget, 35f);
+        assertFalse(blockedByBehind, "Hiba: A mögöttünk álló autó nem blokkolhatja a haladásunkat!");
+    }
     // endregion
 }
