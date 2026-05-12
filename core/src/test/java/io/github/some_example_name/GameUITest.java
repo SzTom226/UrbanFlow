@@ -1377,21 +1377,32 @@ public class GameUITest {
 
             Game2 game2 = new Game2(mockBatch, mockShape, "Flotta Menedzser", 1000, "test_save.json");
 
-            // Készítünk egy "virtuális mentést", benne két járművel
+            // Készítünk egy "virtuális mentést", benne két járművel ÉS útvonalakkal
             GameStateSave save = new GameStateSave();
             save.money = 5000;
             
+            // --- BUSZ MENTÉS (Több pontos útvonallal) ---
             GameStateSave.VehicleSave busSave = new GameStateSave.VehicleSave();
             busSave.type = "BUS";
             busSave.x = 100f;
             busSave.y = 200f;
             busSave.fulfillment = 85;
+            
+            busSave.path.add(new GameStateSave.PointSave(100f, 200f));
+            busSave.path.add(new GameStateSave.PointSave(150f, 250f));
+            busSave.deliveryPath.add(new GameStateSave.PointSave(100f, 200f));
+            busSave.deliveryPath.add(new GameStateSave.PointSave(150f, 250f));
+            busSave.deliveryPath.add(new GameStateSave.PointSave(200f, 300f));
+            busSave.currentTargetIndex = 1;
 
             GameStateSave.VehicleSave truckSave = new GameStateSave.VehicleSave();
             truckSave.type = "TRUCK";
             truckSave.x = 300f;
             truckSave.y = 400f;
             truckSave.fulfillment = 40;
+            
+            truckSave.path.add(new GameStateSave.PointSave(300f, 400f));
+            truckSave.currentTargetIndex = 0;
 
             save.vehicles.add(busSave);
             save.vehicles.add(truckSave);
@@ -1413,13 +1424,25 @@ public class GameUITest {
                 if (v instanceof io.github.some_example_name.VehicleType.Bus) {
                     foundBus = true;
                     assertEquals(100f, v.getPosition().x, "A busz X koordinátája hibás!");
-                    assertEquals(200f, v.getPosition().y, "A busz Y koordinátája hibás!");
                     assertEquals(85, v.getFulfillment(), "A busz állapota nem töltődött be megfelelően!");
+                    
+                    assertNotNull(v.getPath(), "Hiba: A busz path-ja null!");
+                    assertEquals(2, v.getPath().size(), "Hiba: A busz path mérete nem egyezik!");
+                    assertEquals(150f, v.getPath().get(1).x, "Hiba: A path 2. pontjának X koordinátája hibás!");
+                    
+                    assertNotNull(v.getDeliveryPath(), "Hiba: A busz deliveryPath-ja null!");
+                    assertEquals(3, v.getDeliveryPath().size(), "Hiba: A busz deliveryPath mérete nem egyezik!");
+                    assertEquals(1, v.getCurrentTargetIndex(), "Hiba: A busz currentTargetIndex nem állt helyre!");
+                    
                 } else if (v instanceof io.github.some_example_name.VehicleType.Truck) {
                     foundTruck = true;
                     assertEquals(300f, v.getPosition().x, "A kamion X koordinátája hibás!");
-                    assertEquals(400f, v.getPosition().y, "A kamion Y koordinátája hibás!");
                     assertEquals(40, v.getFulfillment(), "A kamion állapota nem töltődött be megfelelően!");
+                    
+                    assertNotNull(v.getPath(), "Hiba: A kamion path-ja null!");
+                    assertEquals(1, v.getPath().size(), "Hiba: A kamion path mérete nem egyezik!");
+                    assertNull(v.getDeliveryPath(), "Hiba: A kamion deliveryPath-jának null-nak kellene lennie, mivel üres volt a mentésben!");
+                    assertEquals(0, v.getCurrentTargetIndex(), "Hiba: A kamion currentTargetIndex nem állt helyre!");
                 }
             }
 

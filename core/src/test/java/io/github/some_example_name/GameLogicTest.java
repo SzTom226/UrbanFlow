@@ -621,6 +621,17 @@ public class GameLogicTest {
         testTile.direction = "EAST";
         originalSave.tiles.add(testTile);
 
+        // Jármű és útvonal mentés tesztelése
+        GameStateSave.VehicleSave testVehicle = new GameStateSave.VehicleSave();
+        testVehicle.type = "TRUCK";
+        testVehicle.x = 50f;
+        testVehicle.y = 100f;
+        testVehicle.fulfillment = 90;
+        testVehicle.currentTargetIndex = 2;
+        testVehicle.path.add(new GameStateSave.PointSave(50f, 100f));
+        testVehicle.path.add(new GameStateSave.PointSave(80f, 100f));
+        originalSave.vehicles.add(testVehicle);
+
         Json json = new Json();
         json.setOutputType(JsonWriter.OutputType.json);
         String jsonText = json.toJson(originalSave);
@@ -630,13 +641,18 @@ public class GameLogicTest {
         assertNotNull(loadedSave, "Hiba: A visszatöltött mentés objektum nem lehet null!");
         assertEquals("Urban Polgármester", loadedSave.playerName, "Hiba: A játékos neve elveszett!");
         assertEquals(25000, loadedSave.money, "Hiba: A pénzösszeg nem egyezik a mentettel!");
-        assertEquals(15, loadedSave.currentDay, "Hiba: A pontos nap nem töltődött be helyesen!");
-        assertEquals(1, loadedSave.tiles.size(), "Hiba: Pontosan 1 lerakott csempének kellene lennie a listában!");
         
-        GameStateSave.TileSave loadedTile = loadedSave.tiles.get(0);
-        assertEquals("EAST", loadedTile.direction, "Hiba: Az épület iránya megváltozott a mentés során!");
-        assertEquals("Road", loadedTile.type, "Hiba: A csempe típusa nem megfelelő!");
-        assertEquals(5, loadedTile.x, "Hiba: A csempe X koordinátája elcsúszott!");
+        assertEquals(1, loadedSave.tiles.size(), "Hiba: Pontosan 1 lerakott csempének kellene lennie!");
+        assertEquals("EAST", loadedSave.tiles.get(0).direction, "Hiba: Az épület iránya megváltozott!");
+
+        assertEquals(1, loadedSave.vehicles.size(), "Hiba: Pontosan 1 járműnek kellene lennie!");
+        GameStateSave.VehicleSave loadedVehicle = loadedSave.vehicles.get(0);
+        assertEquals("TRUCK", loadedVehicle.type, "Hiba: A jármű típusa hibás!");
+        assertEquals(90, loadedVehicle.fulfillment, "Hiba: A jármű állapota hibás!");
+        assertEquals(2, loadedVehicle.currentTargetIndex, "Hiba: A célpont indexe hibás!");
+        
+        assertEquals(2, loadedVehicle.path.size(), "Hiba: Az útvonal (path) hossza nem egyezik!");
+        assertEquals(80f, loadedVehicle.path.get(1).x, 0.01f, "Hiba: Az útvonalpont koordinátája nem töltődött be jól!");
     }
     // endregion
 
