@@ -1642,6 +1642,99 @@ public class GameUITest {
             Gdx.graphics = originalGraphics;
         }
     }
+
+    @Test
+    public void testGame2DeltaSpikeProtection() {
+        Graphics originalGraphics = Gdx.graphics;
+        try (
+            MockedConstruction<OrthographicCamera> mockCam = Mockito.mockConstruction(OrthographicCamera.class, (mock, context) -> {
+                try {
+                    Field posField = Camera.class.getDeclaredField("position");
+                    posField.setAccessible(true);
+                    posField.set(mock, new Vector3());
+                } catch (Exception e) {}
+            });
+            MockedConstruction<Texture> mockedTex = Mockito.mockConstruction(Texture.class);
+            MockedConstruction<Hud> mockHud = Mockito.mockConstruction(Hud.class, (mock, context) -> {
+                Stage mockStage = Mockito.mock(Stage.class);
+                Mockito.when(mock.getStage()).thenReturn(mockStage);
+                Mockito.when(mock.getGameSpeed()).thenReturn(1.0f); 
+            });
+            MockedConstruction<GarageScreen> mockGarage = Mockito.mockConstruction(GarageScreen.class)
+        ) {
+            Gdx.graphics = Mockito.mock(Graphics.class);
+            Mockito.when(Gdx.graphics.getWidth()).thenReturn(1280);
+            Mockito.when(Gdx.graphics.getHeight()).thenReturn(720);
+
+            SpriteBatch mockBatch = Mockito.mock(SpriteBatch.class);
+            ShapeRenderer mockShape = Mockito.mock(ShapeRenderer.class);
+
+            Game2 game2 = new Game2(mockBatch, mockShape, "Delta Teszter", 1000, "test_save.json");
+
+            Field mapField = Game2.class.getDeclaredField("map");
+            mapField.setAccessible(true);
+            Map map = (Map) mapField.get(game2);
+            Map spyMap = Mockito.spy(map);
+            mapField.set(game2, spyMap);
+
+            game2.act(5.0f);
+
+            Mockito.verify(spyMap, Mockito.times(1)).update(0.1f);
+
+        } catch (Exception e) {
+            fail("Hiba a Delta Spike tesztben: " + e.getMessage());
+        } finally {
+            Gdx.graphics = originalGraphics;
+        }
+    }
+
+    @Test
+    public void testGame2StaticMemoryCleanupOnLoad() {
+        Graphics originalGraphics = Gdx.graphics;
+        try (
+            MockedConstruction<OrthographicCamera> mockCam = Mockito.mockConstruction(OrthographicCamera.class, (mock, context) -> {
+                try {
+                    Field posField = Camera.class.getDeclaredField("position");
+                    posField.setAccessible(true);
+                    posField.set(mock, new Vector3());
+                } catch (Exception e) {}
+            });
+            MockedConstruction<Texture> mockedTex = Mockito.mockConstruction(Texture.class);
+            MockedConstruction<Hud> mockHud = Mockito.mockConstruction(Hud.class, (mock, context) -> {
+                Stage mockStage = Mockito.mock(Stage.class);
+                Mockito.when(mock.getStage()).thenReturn(mockStage);
+            });
+            MockedConstruction<GarageScreen> mockGarage = Mockito.mockConstruction(GarageScreen.class)
+        ) {
+            Gdx.graphics = Mockito.mock(Graphics.class);
+            Mockito.when(Gdx.graphics.getWidth()).thenReturn(1280);
+            Mockito.when(Gdx.graphics.getHeight()).thenReturn(720);
+
+            SpriteBatch mockBatch = Mockito.mock(SpriteBatch.class);
+            ShapeRenderer mockShape = Mockito.mock(ShapeRenderer.class);
+
+            Game2 game2 = new Game2(mockBatch, mockShape, "Takarító", 1000, "test_save.json");
+
+            QueueManager.waitingVehicles.add(new QueueManager.WaitingVehicle(new Object(), new Vector2(0,0), new Vector2(0,0)));
+            io.github.some_example_name.VehicleType.Vehicle.allVehicleSnapshots.add(
+                new io.github.some_example_name.OvertakeHelper.VehicleSnapshot(new Vector2(0,0), 0f)
+            );
+
+            assertFalse(QueueManager.waitingVehicles.isEmpty(), "Teszt hiba: Nem sikerült feltölteni a QueueManager-t!");
+            assertFalse(io.github.some_example_name.VehicleType.Vehicle.allVehicleSnapshots.isEmpty(), "Teszt hiba: Nem sikerült feltölteni a Snapshotokat!");
+
+            GameStateSave emptySave = new GameStateSave();
+            game2.loadFromSave(emptySave);
+
+            assertTrue(QueueManager.waitingVehicles.isEmpty(), "Hiba: A betöltés NEM törölte a QueueManager szellemautóit!");
+            assertTrue(io.github.some_example_name.VehicleType.Vehicle.allVehicleSnapshots.isEmpty(), "Hiba: A betöltés NEM törölte a Vehicle snapshotokat!");
+
+        } catch (Exception e) {
+            fail("Hiba a Statikus Memória törlése tesztben: " + e.getMessage());
+        } finally {
+            Gdx.graphics = originalGraphics;
+        }
+    }
     // endregion
 
     // region MINE SCREEN TESZTEK
