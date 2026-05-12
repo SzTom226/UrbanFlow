@@ -49,6 +49,8 @@ public class Game2 {
     private int mapViewportHeight;
 
     public Game2(SpriteBatch batch, ShapeRenderer shapeRenderer, String playerName, int initialMoney, String saveFileName) {
+        QueueManager.waitingVehicles.clear();
+        
         this.batch = batch;
         this.shapeRenderer = shapeRenderer;
         this.currentSaveFileName = saveFileName; // Fájlnév rögzítése
@@ -298,6 +300,10 @@ public class Game2 {
     }
     
     public void act(float delta) {
+        if (delta > 0.1f) {
+            delta = 0.1f;
+        }
+        
         if (gameState != GameState.GAME_OVER && player.getMoney() < 0) {
             gameState = GameState.GAME_OVER;
             map.StopMap();
@@ -396,6 +402,7 @@ public class Game2 {
         map.dispose();
         placementManager.dispose();
         hud.dispose();
+        QueueManager.waitingVehicles.clear();
     }
 
     
@@ -503,6 +510,9 @@ public class Game2 {
     }
 
     public void loadFromSave(GameStateSave save) {
+        QueueManager.waitingVehicles.clear();
+        io.github.some_example_name.VehicleType.Vehicle.allVehicleSnapshots.clear();
+        
         // 1. Pénz visszaállítása
         // A wallet.spendMoney és addIncome metódusokat használjuk az aktuális egyenleg módosításához
         this.player.getWallet().addIncome(save.money - this.player.getMoney());
@@ -603,7 +613,7 @@ public class Game2 {
 
             if (v != null) {
                 v.setMap(map);
-                v.lowerFulfillment(100 - vs.fulfillment);
+                v.setFulfillment(vs.fulfillment);
                 
                 // --- ÚTVONALAK VISSZAOLVASÁSA ---
                 ArrayList<Vector2> restoredPath = new ArrayList<>();
@@ -622,6 +632,21 @@ public class Game2 {
                         restoredDeliveryPath.isEmpty() ? null : restoredDeliveryPath, 
                         vs.currentTargetIndex
                     );
+
+                    if (v instanceof Bus) {
+                        io.github.some_example_name.Offer.RouteOffer dummyRoute = new io.github.some_example_name.Offer.RouteOffer(
+                            "Visszatöltött Járat",
+                            restoredDeliveryPath.isEmpty() ? restoredPath : restoredDeliveryPath,
+                            new ArrayList<>(),
+                            300,
+                            3
+                        );
+                        ((Bus) v).restoreAssignedRoute(dummyRoute);
+                    } else if (v instanceof Truck) {
+                        io.github.some_example_name.Offer.CargoType dummyCargo = new io.github.some_example_name.Offer.Produce(10, 1500);
+                        io.github.some_example_name.Offer.Offer dummyOffer = new io.github.some_example_name.Offer.Offer(dummyCargo, null, null, 1);
+                        v.restoreAssignedOffer(dummyOffer);
+                    }
                 }
                 
                 player.addVehicle(v);

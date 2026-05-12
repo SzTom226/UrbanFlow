@@ -210,4 +210,15 @@ public abstract class Vehicle {
         this.deliveryPath = savedDeliveryPath;
         this.currentTargetIndex = savedIndex;
     }
+
+    public void restoreAssignedOffer(Offer offer) {
+        this.assignedOffer = offer;
+        if (offer != null) {
+            offer.setState(OfferState.IN_PROGRESS);
+        }
+    }
+
+    public void setFulfillment(int fulfillment) {
+        this.fulfillment = Math.max(0, Math.min(100, fulfillment));
+    }
 }

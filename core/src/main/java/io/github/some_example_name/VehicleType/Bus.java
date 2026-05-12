@@ -179,4 +179,11 @@ public class Bus extends Vehicle {
     public boolean hasRouteAssignment() {
         return assignedRoute != null;
     }
+
+    public void restoreAssignedRoute(RouteOffer route) {
+        this.assignedRoute = route;
+        if (route != null) {
+            route.setState(OfferState.IN_PROGRESS);
+        }
+    }
 }
