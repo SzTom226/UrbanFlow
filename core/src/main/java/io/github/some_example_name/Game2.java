@@ -303,7 +303,7 @@ public class Game2 {
         if (delta > 0.1f) {
             delta = 0.1f;
         }
-        
+
         if (gameState != GameState.GAME_OVER && player.getMoney() < 0) {
             gameState = GameState.GAME_OVER;
             map.StopMap();
@@ -383,14 +383,6 @@ public class Game2 {
         // 3. PlacementManager input (ESC nélkül, azt már kezeltük)
         if (gameState == GameState.RUNNING || hud.getActiveModel() == Hud.ActiveModel.PAUSE_CLICKED) {
             placementManager.handleInput(0, 0, Map.TILE_SIZE);
-        }
-
-        if (gameState == GameState.RUNNING) {
-            float gameSpeed = hud.getGameSpeed();
-            map.update(delta * gameSpeed);
-            for (Vehicle v : player.getMyVehicles()) {
-                v.update(delta * gameSpeed);
-            }
         }
 
         // 4. HUD act – escConsumed-et átadjuk, hogy ne nyissa meg a pause menüt
