@@ -193,4 +193,21 @@ public abstract class Vehicle {
 
     public float getSpeed() { return speed; }
 
+    public ArrayList<Vector2> getPath() { 
+        return path; 
+    }
+    
+    public ArrayList<Vector2> getDeliveryPath() { 
+        return deliveryPath; 
+    }
+    
+    public int getCurrentTargetIndex() { 
+        return currentTargetIndex; 
+    }
+
+    public void restoreRouteState(ArrayList<Vector2> savedPath, ArrayList<Vector2> savedDeliveryPath, int savedIndex) {
+        this.path = savedPath;
+        this.deliveryPath = savedDeliveryPath;
+        this.currentTargetIndex = savedIndex;
+    }
 }

@@ -18,6 +18,7 @@ import io.github.some_example_name.VehicleType.Vehicle;
 import io.github.some_example_name.VehicleType.Bus;
 import io.github.some_example_name.VehicleType.Car;
 import io.github.some_example_name.VehicleType.Truck;
+import java.util.*;
 
 public class Game2 {
     private Map map;
@@ -462,6 +463,20 @@ public class Game2 {
             vs.x = v.getPosition().x;
             vs.y = v.getPosition().y;
             vs.fulfillment = (int)v.getFulfillment();
+            
+            // --- ÚTVONALAK KIMENTÉSE ---
+            if (v.getPath() != null) {
+                for (Vector2 p : v.getPath()) {
+                    vs.path.add(new GameStateSave.PointSave(p.x, p.y));
+                }
+            }
+            if (v.getDeliveryPath() != null) {
+                for (Vector2 p : v.getDeliveryPath()) {
+                    vs.deliveryPath.add(new GameStateSave.PointSave(p.x, p.y));
+                }
+            }
+            vs.currentTargetIndex = v.getCurrentTargetIndex();
+            
             save.vehicles.add(vs);
         }
 
@@ -576,7 +591,7 @@ public class Game2 {
 
         this.player.getMyVehicles().clear(); 
         for (GameStateSave.VehicleSave vs : save.vehicles) {
-            java.util.ArrayList<Vector2> tempPath = new java.util.ArrayList<>();
+            ArrayList<Vector2> tempPath = new ArrayList<>();
             tempPath.add(new Vector2(vs.x, vs.y));
             
             Vehicle v = null;
@@ -589,6 +604,26 @@ public class Game2 {
             if (v != null) {
                 v.setMap(map);
                 v.lowerFulfillment(100 - vs.fulfillment);
+                
+                // --- ÚTVONALAK VISSZAOLVASÁSA ---
+                ArrayList<Vector2> restoredPath = new ArrayList<>();
+                for (GameStateSave.PointSave p : vs.path) {
+                    restoredPath.add(new Vector2(p.x, p.y));
+                }
+                
+                ArrayList<Vector2> restoredDeliveryPath = new ArrayList<>();
+                for (GameStateSave.PointSave p : vs.deliveryPath) {
+                    restoredDeliveryPath.add(new Vector2(p.x, p.y));
+                }
+                
+                if (!restoredPath.isEmpty()) {
+                    v.restoreRouteState(
+                        restoredPath, 
+                        restoredDeliveryPath.isEmpty() ? null : restoredDeliveryPath, 
+                        vs.currentTargetIndex
+                    );
+                }
+                
                 player.addVehicle(v);
             }
         }
