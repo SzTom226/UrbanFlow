@@ -59,16 +59,22 @@ https://youtu.be/vRup2rW1kQw
 
 # Képernyőképek:
 
+## Főmenü
 ![Főmenü](screenshots/Fomenu.png)
 
+## Szünet menü
 ![Szünet menü](screenshots/Szunet_menu.png)
 
+## Játékmenet kinézet
 ![Játékmenet kinézet](screenshots/Jatekmenet_kinezet.png)
 
 **A kezelőfelületen fellelhető gombok: Undo-Redo, Törlés, Creator, Menedzsment, Áttekintő, Szünet, Play, Gyorsítás (2X), Gyorsítás (4X)**
 
+## Betöltés ablak
 ![Betöltés ablak](screenshots/Betoltes_ablak.png)
 
+## Új játék ablak
 ![Új játék ablak](screenshots/Uj_jatek_ablak.png)
 
+## Beállítások ablak
 ![Beállítások ablak](screenshots/Beallitasok_ablak.png)
