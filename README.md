@@ -59,16 +59,16 @@ https://youtu.be/vRup2rW1kQw
 
 # Képernyőképek:
 
-![Főmenü](uploads/68c33b32d45ef8385ad384185e8b07f6/k%C3%A9p.png)
+![Főmenü](screenshots/Fomenu.png)
 
-![Szünet menü](uploads/7071b32e22313f85423f181e58d0e44f/k%C3%A9p.png)
+![Szünet menü](screenshots/Szunet_menu.png)
 
-![Játékmenet kinézet](uploads/a1763de2b3c6bd2becd4c0b391dde3b4/k%C3%A9p.png)
+![Játékmenet kinézet](screenshots/Jatekmenet_kinezet.png)
 
 **A kezelőfelületen fellelhető gombok: Undo-Redo, Törlés, Creator, Menedzsment, Áttekintő, Szünet, Play, Gyorsítás (2X), Gyorsítás (4X)**
 
-![Betöltés ablak](uploads/4b9a5eafe2717bde264a91693a2edd87/k%C3%A9p.png)
+![Betöltés ablak](screenshots/Betoltes_ablak.png)
 
-![Új játék ablak](uploads/81c2a7ada7dd440579952ec9ccd69bb2/k%C3%A9p.png)
+![Új játék ablak](screenshots/Uj_jatek_ablak.png)
 
-![Beállítások ablak](uploads/a958cd4747f6abd4591a45eccacc8cca/k%C3%A9p.png)
+![Beállítások ablak](screenshots/Beallitasok_ablak.png)
