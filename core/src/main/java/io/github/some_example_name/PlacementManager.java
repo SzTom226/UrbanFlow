@@ -3,8 +3,11 @@ package io.github.some_example_name;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.math.Vector3;
+
 import java.util.ArrayList;
 
 public class PlacementManager {
@@ -31,16 +34,18 @@ public class PlacementManager {
     private final ArrayList<PlacementAction> undoStack = new ArrayList<>();
     private final ArrayList<PlacementAction> redoStack = new ArrayList<>();
     private static final int MAX_HISTORY = 3;
+    private OrthographicCamera camera;
 
-    public PlacementManager(Map map, Player player) {
+    public PlacementManager(Map map, Player player, OrthographicCamera camera) {
         this.map = map;
         this.player = player;
+        this.camera = camera;
         ghostRoad = new Texture("road.png");
         ghostStop = new Texture("stop.png");
         ghostGarage = new Texture("garage.png");
-        ghostBridge1 = new Texture("bridge1.png");
-        ghostBridge2 = new Texture("bridge.png");
-        ghostBridge3 = new Texture("bridge.png");
+        ghostBridge1 = new Texture("bridge1-placeholder.png");
+        ghostBridge2 = new Texture("bridge2-placeholder.png");
+        ghostBridge3 = new Texture("bridge3-placeholder.png");
     }
 
     public void setMode(PlacementMode mode) {
@@ -55,29 +60,20 @@ public class PlacementManager {
     public void handleInput(int offsetX, int offsetY, float tileSize) {
         if (mode == PlacementMode.NONE) return;
 
-        // ESC – kilépés elhelyezési módból
-        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
-            mode = PlacementMode.NONE;
-            return;
-        }
+        // ESC-et már a Game2 kezeli, itt ne foglalkozzunk vele
 
         if (Gdx.input.isKeyJustPressed(Input.Keys.D)) {
-            direction = direction.rotateClockwise();
-        }
-
-        if (Gdx.input.isKeyJustPressed(Input.Keys.A)) {
             direction = direction.rotateClockwise().rotateClockwise().rotateClockwise();
         }
-
-        // Q / E – váltás a lerakható típusok között
+        if (Gdx.input.isKeyJustPressed(Input.Keys.A)) {
+            direction = direction.rotateClockwise();
+        }
         if (Gdx.input.isKeyJustPressed(Input.Keys.Q)) {
             cycleMode(-1);
         }
         if (Gdx.input.isKeyJustPressed(Input.Keys.E)) {
             cycleMode(+1);
         }
-
-        // Bal klikk – lerakás
         if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
             placeAtMouse(offsetX, offsetY, tileSize);
         }
@@ -105,8 +101,8 @@ public class PlacementManager {
 
         if (col < 0 || col >= Map.COLS || row < 0 || row >= Map.ROWS) return;
 
-        float screenX = offsetX + col * tileSize;
-        float screenY = offsetY + row * tileSize;
+        float screenX = col * tileSize;
+        float screenY = row * tileSize;
 
         batch.setColor(1, 1, 1, 0.5f);
 
@@ -191,8 +187,9 @@ public class PlacementManager {
 
         Tile currentTile = map.getTile(col, row);
         Tile newTile = null;
+        Texture roadTex = new Texture("road.png");
         if (mode == PlacementMode.ROAD) {
-            newTile = new Road(col, row, true, direction);
+            newTile = new Road(col, row, true, direction, roadTex);
         } else if (mode == PlacementMode.STOP) {
             newTile = new Stop(col, row, true, direction);
         } else if (mode == PlacementMode.GARAGE) {
@@ -208,11 +205,6 @@ public class PlacementManager {
         if (newTile == null) return;
 
         int totalCost = newTile.getCost() + map.getDeforestationCost(col, row);
-
-        if (player.getMoney() < totalCost) {
-            newTile.dispose();
-            return;
-        }
 
         player.getWallet().spendMoney(totalCost);
         map.placeTile(col, row, newTile);
@@ -232,7 +224,6 @@ public class PlacementManager {
     public void redo() {
         if (redoStack.isEmpty()) return;
         PlacementAction action = redoStack.get(redoStack.size() - 1);
-        if (player.getMoney() < action.cost) return;
         redoStack.remove(redoStack.size() - 1);
         player.getWallet().spendMoney(action.cost);
         map.placeTile(action.col, action.row, action.newTile);
@@ -283,10 +274,31 @@ public class PlacementManager {
     }
 
     private int[] getMouseTilePos(int offsetX, int offsetY, float tileSize) {
+        // Az egér Y koordinátáját a térkép viewport-jához kell igazítani
+        // A térkép viewport HUD_HEIGHT-tel feljebb kezdődik
         int mouseX = Gdx.input.getX();
-        int mouseY = Gdx.graphics.getHeight() - Gdx.input.getY();
-        int col = (int) ((mouseX - offsetX) / tileSize);
-        int row = (int) ((mouseY - offsetY) / tileSize);
+        int mouseY = Gdx.input.getY();
+        
+        // A kamera unproject figyelembe veszi a viewport-ot,
+        // de meg kell adni neki a helyes viewport-ot
+        camera.update();
+        Vector3 worldPos = new Vector3(mouseX, mouseY, 0);
+        
+        // Manuálisan állítjuk be a viewport-ot az unproject előtt
+        int mapViewportHeight = (int)(Gdx.graphics.getHeight() - Game2.HUD_HEIGHT);
+        camera.viewportWidth = Gdx.graphics.getWidth();
+        camera.viewportHeight = mapViewportHeight;
+        camera.update();
+        
+        // Az unproject-nél meg kell adni a viewport paramétereket
+        worldPos = camera.unproject(worldPos, 
+            0,                    // viewport X
+            (int)Game2.HUD_HEIGHT, // viewport Y (HUD felett kezdődik)
+            Gdx.graphics.getWidth(), 
+            mapViewportHeight);
+        
+        int col = (int)(worldPos.x / tileSize);
+        int row = (int)(worldPos.y / tileSize);
         return new int[]{col, row};
     }
 

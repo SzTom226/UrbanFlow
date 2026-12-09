@@ -1,6 +1,7 @@
 package io.github.some_example_name;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
 import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.files.FileHandle;
@@ -13,6 +14,11 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Json;
 import com.badlogic.gdx.utils.JsonWriter;
+import io.github.some_example_name.VehicleType.Vehicle;
+import io.github.some_example_name.VehicleType.Bus;
+import io.github.some_example_name.VehicleType.Car;
+import io.github.some_example_name.VehicleType.Truck;
+import java.util.*;
 
 public class Game2 {
     private Map map;
@@ -25,28 +31,37 @@ public class Game2 {
     private PlacementManager placementManager;
     private boolean mainMenuRequested;
     private GarageScreen garageScreen;
+    private MineScreen mineScreen;
+    private StopScreen stopScreen;
+    private CityScreen cityScreen;
+    private FactoryScreen factoryScreen;
 
     private OrthographicCamera camera;
 
     private String currentSaveFileName; // Aktuális mentési fájl
 
     private static final float ZOOM_STEP = 0.1f;
-    private static final float ABSOLUTE_MIN_ZOOM = 0.4f; 
+    private static final float ABSOLUTE_MIN_ZOOM = 0.4f;
+    public static final float HUD_HEIGHT = 175f;
 
     private int lastDragX;
     private int lastDragY;
+    private int mapViewportHeight;
 
     public Game2(SpriteBatch batch, ShapeRenderer shapeRenderer, String playerName, int initialMoney, String saveFileName) {
+        QueueManager.waitingVehicles.clear();
+        
         this.batch = batch;
         this.shapeRenderer = shapeRenderer;
         this.currentSaveFileName = saveFileName; // Fájlnév rögzítése
+        mapViewportHeight = (int)(Gdx.graphics.getWidth() - HUD_HEIGHT);
         
-        camera = new OrthographicCamera(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+        camera = new OrthographicCamera(Gdx.graphics.getWidth(), mapViewportHeight);
         
         map = new Map(); 
         player = new Player(0, 0, playerName, this, initialMoney);
         gameState = GameState.RUNNING;
-        placementManager = new PlacementManager(map, player);
+        placementManager = new PlacementManager(map, player, camera);
         minimap = new Minimap();
         
         float initialVisibleTiles = 15f; 
@@ -86,7 +101,7 @@ public class Game2 {
         float mapHeight = Map.ROWS * Map.TILE_SIZE;
         
         float maxZoomX = mapWidth / Gdx.graphics.getWidth();
-        float maxZoomY = mapHeight / Gdx.graphics.getHeight();
+        float maxZoomY = mapHeight / mapViewportHeight;
         float maxAllowedZoom = Math.min(maxZoomX, maxZoomY);
 
         camera.zoom = MathUtils.clamp(camera.zoom, ABSOLUTE_MIN_ZOOM, maxAllowedZoom);
@@ -109,7 +124,7 @@ public class Game2 {
                     return true;
                 }
 
-                Vector3 worldCoords = camera.unproject(new Vector3(screenX, screenY, 0));
+                Vector3 worldCoords = camera.unproject(new Vector3(screenX, screenY, 0), 0, (int) HUD_HEIGHT, Gdx.graphics.getWidth(), mapViewportHeight);
                 int row = (int) (worldCoords.x / Map.TILE_SIZE);
                 int col = (int) (worldCoords.y / Map.TILE_SIZE);
 
@@ -120,6 +135,71 @@ public class Game2 {
                     pauseGame();
                     System.out.println("GARAGE PRESSED");
                     garageScreen.show();
+                    return true;
+                }
+
+                if (map.getTile(col, row) instanceof Stop) {
+                    if (gameState == GameState.PAUSED) return false;
+                    Stop clickedStop = (Stop) map.getTile(col, row);
+                    pauseGame();
+                    System.out.println("STOP PRESSED");
+                    stopScreen = new StopScreen(hud.getSkin(), player, clickedStop, map, () -> {
+                        resumeGame();
+                        setupInput();
+                    });
+                    stopScreen.show();
+                    return true;
+                }
+
+                if (map.getTile(col, row) instanceof Factory) {
+                    if (gameState == GameState.PAUSED) return false;
+                    Factory clickedFactory = (Factory) map.getTile(col, row);
+                    pauseGame();
+                    System.out.println("FACTORY PRESSED");
+                    factoryScreen = new FactoryScreen(hud.getSkin(), player, clickedFactory, map, () -> {
+                        resumeGame();
+                        setupInput();
+                    });
+                    factoryScreen.show();
+                    return true;
+                }
+
+                if (map.getTile(col, row) instanceof City) {
+                    if (gameState == GameState.PAUSED) return false;
+                    City clickedCity = (City) map.getTile(col, row);
+                    pauseGame();
+                    System.out.println("CITY PRESSED");
+                    cityScreen = new CityScreen(hud.getSkin(), player, clickedCity, map, () -> {
+                        resumeGame();
+                        setupInput();
+                    });
+                    cityScreen.show();
+                    return true;
+                }
+
+                if (map.getTile(col, row) instanceof Farm) {
+                    if (gameState == GameState.PAUSED) return false;
+                    Farm clickedFarm = (Farm) map.getTile(col, row);
+                    pauseGame();
+                    System.out.println("FARM PRESSED");
+                    mineScreen = new MineScreen(hud.getSkin(), player, clickedFarm.getAvailableOffers(), map, () -> {
+                        resumeGame();
+                        setupInput();
+                    }, "Farm - Szállítási ajánlatok");
+                    mineScreen.show();
+                    return true;
+                }
+
+                if (map.getTile(col, row) instanceof Mine) {
+                    if (gameState == GameState.PAUSED) return false; // Mine ne nyíljon meg pause alatt
+                    Mine clickedMine = (Mine) map.getTile(col,row);
+                    pauseGame();
+                    System.out.println("MINE PRESSED");
+                    mineScreen = new MineScreen(hud.getSkin(), player, clickedMine.getAvailableOffers(), map, () -> {
+                            resumeGame();
+                            setupInput();
+                        }, "Bánya - Szállítási ajánlatok");
+                    mineScreen.show();
                     return true;
                 }
 
@@ -164,7 +244,9 @@ public class Game2 {
     }
 
     public void render() {
-        // 1. VILÁG RAJZOLÁSA
+        // 1. TÉRKÉP VIEWPORT – csak a HUD feletti területre
+        Gdx.gl.glViewport(0, (int)HUD_HEIGHT, Gdx.graphics.getWidth(), mapViewportHeight);
+
         map.render(batch, shapeRenderer, camera, Map.TILE_SIZE);
 
         batch.setProjectionMatrix(camera.combined);
@@ -174,55 +256,148 @@ public class Game2 {
         }
         batch.end();
 
-        // 2. MINIMAP RAJZOLÁSA
-        minimap.update(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
-        minimap.render(map, batch, shapeRenderer, camera);
+        // Járművek
+        batch.begin();
+        for (Vehicle v : player.getMyVehicles()) {
+            v.render(batch, 0, 0, 1f);
+        }
 
-        // 3. HUD RAJZOLÁSA
-        hud.getStage().getViewport().apply(); 
+        for (Car car : map.getNpcCars()) {
+            car.render(batch, 0, 0, 1f);
+        }
+
+        batch.end();
+
+        // 2. TELJES KÉPERNYŐ VIEWPORT – minimap és HUD
+        Gdx.gl.glViewport(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+
+        minimap.update(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+        minimap.render(map, batch, shapeRenderer, camera, player.getMyVehicles());
+
+        hud.getStage().getViewport().apply();
         hud.draw();
 
-        // 4. GARÁZS RAJZOLÁSA (Plusz kód)
-        // Csak akkor rajzolunk, ha létezik az objektum és láthatóvá tettük
         if (garageScreen != null && garageScreen.isVisible()) {
-            // Fontos: a garageScreen saját stage-ét és viewportját használjuk
-            garageScreen.update(); // Frissíti a belső logikát (pl. ESC figyelés)
-            garageScreen.render(); // Kirajzolja a garázs ablakot a HUD tetejére
+            garageScreen.update();
+            garageScreen.render();
+        }
+        if (mineScreen != null && mineScreen.isVisible()) {
+            mineScreen.update();
+            mineScreen.render();
+        }
+        if (cityScreen != null && cityScreen.isVisible()) {
+            cityScreen.update();
+            cityScreen.render();
+        }
+        if (factoryScreen != null && factoryScreen.isVisible()) {
+            factoryScreen.update();
+            factoryScreen.render();
+        }
+        if (stopScreen != null && stopScreen.isVisible()) {
+            stopScreen.update();
+            stopScreen.render();
         }
     }
     
     public void act(float delta) {
-        if (gameState == GameState.RUNNING || hud.getActiveModel() == Hud.ActiveModel.PAUSE_CLICKED) {
-            placementManager.handleInput(0, 0, Map.TILE_SIZE); 
+        if (delta > 0.1f) {
+            delta = 0.1f;
         }
-        
-        if (gameState == GameState.RUNNING) {
+
+        if (gameState != GameState.GAME_OVER && player.getMoney() < 0) {
+            gameState = GameState.GAME_OVER;
+            map.StopMap();
+            hud.showGameOver();
+            return;
+        }
+
+       if (gameState == GameState.RUNNING) {
             float gameSpeed = hud.getGameSpeed();
-            map.update(delta * gameSpeed); // Erdőterjedés a módosított delta-val
+            map.update(delta * gameSpeed);
+
+            // Snapshot lista frissítése
+            io.github.some_example_name.VehicleType.Vehicle.allVehicleSnapshots.clear();
+            for (Vehicle v : player.getMyVehicles()) {
+                io.github.some_example_name.VehicleType.Vehicle.allVehicleSnapshots.add(
+                    new OvertakeHelper.VehicleSnapshot(v.getPosition(), v.getSpeed())
+                );
+            }
+            for (io.github.some_example_name.VehicleType.Car car : map.getNpcCars()) {
+                io.github.some_example_name.VehicleType.Vehicle.allVehicleSnapshots.add(
+                    new OvertakeHelper.VehicleSnapshot(car.getPosition(), car.getSpeed())
+                );
+            }
+
+            for (Vehicle v : player.getMyVehicles()) {
+                v.update(delta * gameSpeed);
+            }
         }
-        hud.act(delta); // A HUD mindig frissüljön, még szünetben is
+
+        // Minden járműnek beállítjuk a map-et
+        for (Vehicle v : player.getMyVehicles()) {
+            v.setMap(map);
+        }
+
+        boolean escConsumed = false;
+
+        // 1. Screenek ESC kezelése (ezek a legmagasabb prioritásúak)
+        if (garageScreen != null && garageScreen.isVisible()) {
+            if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+                garageScreen.hide();
+                escConsumed = true;
+            }
+        }
+        if (mineScreen != null && mineScreen.isVisible()) {
+            if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+                mineScreen.hide();
+                escConsumed = true;
+            }
+        }
+        if (cityScreen != null && cityScreen.isVisible()) {
+            if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+                cityScreen.hide();
+                escConsumed = true;
+            }
+        }
+        if (factoryScreen != null && factoryScreen.isVisible()) {
+            if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+                factoryScreen.hide();
+                escConsumed = true;
+            }
+        }
+        if (stopScreen != null && stopScreen.isVisible()) {
+            if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+                stopScreen.hide();
+                escConsumed = true;
+            }
+        }
+
+        // 2. Placement mód ESC kezelése
+        if (!escConsumed && placementManager.getMode() != PlacementMode.NONE) {
+            if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+                placementManager.setMode(PlacementMode.NONE);
+                escConsumed = true;
+            }
+        }
+
+        // 3. PlacementManager input (ESC nélkül, azt már kezeltük)
+        if (gameState == GameState.RUNNING || hud.getActiveModel() == Hud.ActiveModel.PAUSE_CLICKED) {
+            placementManager.handleInput(0, 0, Map.TILE_SIZE);
+        }
+
+        // 4. HUD act – escConsumed-et átadjuk, hogy ne nyissa meg a pause menüt
+        hud.setEscConsumed(escConsumed);
+        hud.act(delta);
     }
 
     public void dispose() {
         map.dispose();
         placementManager.dispose();
         hud.dispose();
+        QueueManager.waitingVehicles.clear();
     }
 
-    public void resize(int width, int height) {
-        // Frissítjük a kamerát
-        camera.viewportWidth = width;
-        camera.viewportHeight = height;
-        camera.update();
-
-        // Frissítjük a HUD-ot (Stage-et)
-        hud.getStage().getViewport().update(width, height, true);
-
-        // Frissítjük a Garázst, ha létezik
-        if (garageScreen != null) {
-            garageScreen.resize(width, height);
-        }
-    }
+    
 
     private void requestMainMenu() { mainMenuRequested = true; }
     public boolean consumeMainMenuRequest() { if (mainMenuRequested) { mainMenuRequested = false; return true; } return false; }
@@ -236,6 +411,20 @@ public class Game2 {
         this.map.resumeMap();
     }
 
+    public void resize(int width, int height) {
+        mapViewportHeight = (int)(height - HUD_HEIGHT);
+        camera.viewportWidth = width;
+        camera.viewportHeight = mapViewportHeight;
+        camera.update();
+
+        hud.getStage().getViewport().update(width, height, true);
+
+        if (garageScreen != null) garageScreen.resize(width, height);
+        if (cityScreen != null) cityScreen.resize(width, height);
+        if (factoryScreen != null) factoryScreen.resize(width, height);
+        if (mineScreen != null) mineScreen.resize(width, height);
+        if (stopScreen != null) stopScreen.resize(width, height);
+    }
 
     public void saveGame() {
         System.out.println("Mentes folyamatban: " + currentSaveFileName);
@@ -252,7 +441,6 @@ public class Game2 {
         // 2. Mezők mentése
         for (Tile[] row : this.map.getAllTiles()) {
             for (Tile t : row) {
-                // Biztonságosabb String összehasonlítás
                 if (!"Grass".equals(t.getTypeName())) {
                     GameStateSave.TileSave ts = new GameStateSave.TileSave();
                     ts.x = t.getX();
@@ -260,14 +448,35 @@ public class Game2 {
                     ts.type = t.getTypeName();
                     ts.direction = t.getDirection().name(); // Az irány elmentése stringként (pl. "NORTH", "EAST")
                     
-                    // Speciális adat: Erdő esetén a fák száma
                     if (t instanceof Forest) {
                         ts.treeCount = ((Forest) t).getNumberOfTrees();
                     }
-                    
                     save.tiles.add(ts);
                 }
             }
+        }
+
+        for (io.github.some_example_name.VehicleType.Vehicle v : player.getMyVehicles()) {
+            GameStateSave.VehicleSave vs = new GameStateSave.VehicleSave();
+            vs.type = v.getCategory().name();
+            vs.x = v.getPosition().x;
+            vs.y = v.getPosition().y;
+            vs.fulfillment = (int)v.getFulfillment();
+            
+            // --- ÚTVONALAK KIMENTÉSE ---
+            if (v.getPath() != null) {
+                for (Vector2 p : v.getPath()) {
+                    vs.path.add(new GameStateSave.PointSave(p.x, p.y));
+                }
+            }
+            if (v.getDeliveryPath() != null) {
+                for (Vector2 p : v.getDeliveryPath()) {
+                    vs.deliveryPath.add(new GameStateSave.PointSave(p.x, p.y));
+                }
+            }
+            vs.currentTargetIndex = v.getCurrentTargetIndex();
+            
+            save.vehicles.add(vs);
         }
 
         // 3. Írás JSON fájlba
@@ -293,6 +502,9 @@ public class Game2 {
     }
 
     public void loadFromSave(GameStateSave save) {
+        QueueManager.waitingVehicles.clear();
+        io.github.some_example_name.VehicleType.Vehicle.allVehicleSnapshots.clear();
+        
         // 1. Pénz visszaállítása
         // A wallet.spendMoney és addIncome metódusokat használjuk az aktuális egyenleg módosításához
         this.player.getWallet().addIncome(save.money - this.player.getMoney());
@@ -310,6 +522,7 @@ public class Game2 {
         Texture factoryTex = new Texture("factory.png");
         Texture farmTex = new Texture("farm.png");
         Texture mineTex = new Texture("mine.png");
+        Texture cityTex = new Texture("city.png");
 
         for (int row = 0; row < Map.ROWS; row++) {
             for (int col = 0; col < Map.COLS; col++) {
@@ -334,7 +547,8 @@ public class Game2 {
 
             // A típusnevek (getTypeName()) alapján hozzuk létre az objektumokat
             if ("Road".equals(ts.type)) {
-                newTile = new Road(ts.x, ts.y, true, dir);
+                Texture roadTex = new Texture("road.png");
+                newTile = new Road(ts.x, ts.y, true, dir, roadTex);
             } 
             else if ("Stop".equals(ts.type)) {
                 newTile = new Stop(ts.x, ts.y, true, dir);
@@ -367,12 +581,71 @@ public class Game2 {
             else if ("Mine".equals(ts.type)) {
                 newTile = new Mine(ts.x, ts.y, true, dir, mineTex);
             }
+            else if ("City".equals(ts.type)) {
+                newTile = new City(ts.x, ts.y, true, dir, cityTex);
+            }
 
             // Ha sikerült beazonosítani a típust, lehelyezzük a térképre
             if (newTile != null) {
                 this.map.placeTile(ts.x, ts.y, newTile);
             }
         }
+
+        this.player.getMyVehicles().clear(); 
+        for (GameStateSave.VehicleSave vs : save.vehicles) {
+            ArrayList<Vector2> tempPath = new ArrayList<>();
+            tempPath.add(new Vector2(vs.x, vs.y));
+            
+            Vehicle v = null;
+            if ("BUS".equals(vs.type)) {
+                v = new Bus(tempPath, player);
+            } else if ("TRUCK".equals(vs.type)) {
+                v = new Truck(tempPath, player);
+            }
+
+            if (v != null) {
+                v.setMap(map);
+                v.setFulfillment(vs.fulfillment);
+                
+                // --- ÚTVONALAK VISSZAOLVASÁSA ---
+                ArrayList<Vector2> restoredPath = new ArrayList<>();
+                for (GameStateSave.PointSave p : vs.path) {
+                    restoredPath.add(new Vector2(p.x, p.y));
+                }
+                
+                ArrayList<Vector2> restoredDeliveryPath = new ArrayList<>();
+                for (GameStateSave.PointSave p : vs.deliveryPath) {
+                    restoredDeliveryPath.add(new Vector2(p.x, p.y));
+                }
+                
+                if (!restoredPath.isEmpty()) {
+                    v.restoreRouteState(
+                        restoredPath, 
+                        restoredDeliveryPath.isEmpty() ? null : restoredDeliveryPath, 
+                        vs.currentTargetIndex
+                    );
+
+                    if (v instanceof Bus) {
+                        io.github.some_example_name.Offer.RouteOffer dummyRoute = new io.github.some_example_name.Offer.RouteOffer(
+                            "Visszatöltött Járat",
+                            restoredDeliveryPath.isEmpty() ? restoredPath : restoredDeliveryPath,
+                            new ArrayList<>(),
+                            300,
+                            3
+                        );
+                        ((Bus) v).restoreAssignedRoute(dummyRoute);
+                    } else if (v instanceof Truck) {
+                        io.github.some_example_name.Offer.CargoType dummyCargo = new io.github.some_example_name.Offer.Produce(10, 1500);
+                        io.github.some_example_name.Offer.Offer dummyOffer = new io.github.some_example_name.Offer.Offer(dummyCargo, null, null, 1);
+                        v.restoreAssignedOffer(dummyOffer);
+                    }
+                }
+                
+                player.addVehicle(v);
+            }
+        }
+        this.map.refreshAllRoads();
+
         System.out.println("Jatek sikeresen betoltve!");
     }
 }

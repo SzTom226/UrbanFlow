@@ -7,8 +7,6 @@ import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
-import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
@@ -108,7 +106,7 @@ public class NewGameScreen extends ScreenAdapter {
 
                 // Egyedi mentési fájlnév generálása
                 int i = 1;
-                while (Gdx.files.local("save_" + i + ".json").exists()) {
+                while (Gdx.files.local("saves/save_" + i + ".json").exists()) {
                     i++;
                 }
                 String saveName = "save_" + i + ".json";

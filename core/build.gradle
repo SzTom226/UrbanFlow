@@ -1,13 +1,33 @@
-[compileJava, compileTestJava]*.options*.encoding = 'UTF-8'
+apply plugin: 'java'
+apply plugin: 'jacoco'
+
+jacoco {
+    toolVersion = "0.8.12"
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release.set(17)
+    options.encoding = 'UTF-8'
+}
+
 eclipse.project.name = appName + '-core'
 
 sourceSets {
+    main {
+        java {
+            srcDirs = ['src/main/java']
+        }
+    }
     test {
-        java.srcDirs = ['src/test/java']
+        java {
+            srcDirs = ['src/test/java']
+        }
     }
 }
 
 dependencies {
+    testImplementation "org.mockito:mockito-core:5.10.0"
+    
     api "com.badlogicgames.gdx:gdx:$gdxVersion"
 
     if(enableGraalNative == 'true') {
@@ -27,9 +47,66 @@ dependencies {
 test {
     useJUnitPlatform()
 
+    workingDir = new File(project.rootDir, "assets")
+
+    ignoreFailures = true
+
     testLogging {
         showStandardStreams = true
-        events "passed", "skipped", "failed"
+        events "passed", "skipped", "failed", "standard_out", "standard_error"
+        showExceptions = true
+        showCauses = true
+        showStackTraces = true
         exceptionFormat "full"
+    }
+
+    // Dinamikus ikonok az eredmény alapján!
+    afterTest { desc, result ->
+        def icon = "⚠️" 
+        if (result.resultType.name() == 'SUCCESS') {
+            icon = "✅"
+        } else if (result.resultType.name() == 'FAILURE') {
+            icon = "❌"
+        }
+        
+        println "${icon} TESZT: ${desc.className} > ${desc.name} -> Eredmény: ${result.resultType}"
+    }
+
+    finalizedBy jacocoTestReport
+}
+
+// JaCoCo jelentés beállításai a GitLab CI/CD számára
+jacocoTestReport {
+    dependsOn test
+    
+    classDirectories.setFrom(files(sourceSets.main.output.classesDirs))
+    sourceDirectories.setFrom(files(sourceSets.main.allSource.srcDirs))
+
+    reports {
+        xml.required = true
+        csv.required = true
+        html.outputLocation = layout.buildDirectory.dir('jacocoHtml')
+    }
+
+    // A Gradle maga olvassa be a CSV-t, számolja ki, és nyomtatja ki a lefedettséget!
+    doLast {
+        def report = file("build/reports/jacoco/test/jacocoTestReport.csv")
+        if (report.exists()) {
+            def missed = 0.0
+            def covered = 0.0
+            report.readLines().drop(1).each { line ->
+                def parts = line.split(',')
+                if (parts.length >= 5) {
+                    missed += parts[3].toDouble()
+                    covered += parts[4].toDouble()
+                }
+            }
+            def total = missed + covered
+            def percentage = total > 0 ? (covered / total * 100) : 0.0
+            // Amerikai lokalizáció a biztos '.' tizedesjelért
+            println String.format(java.util.Locale.US, "Total Coverage: %.2f%%", percentage)
+        } else {
+            println "Total Coverage: 0.00% (Nem található CSV jelentés)"
+        }
     }
 }

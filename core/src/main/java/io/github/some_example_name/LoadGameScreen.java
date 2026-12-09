@@ -10,8 +10,6 @@ import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
-import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
@@ -23,7 +21,6 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.utils.Json;
 import com.badlogic.gdx.utils.viewport.StretchViewport;
-import java.text.SimpleDateFormat;
 import java.util.Date;
 
 public class LoadGameScreen extends ScreenAdapter {
@@ -138,8 +135,17 @@ public class LoadGameScreen extends ScreenAdapter {
 
         for (final FileHandle file : files) {
             if (file.name().startsWith("save_")) {
+                GameStateSave tempSave = null;
+                try {
+                    // Megpróbáljuk beolvasni a fájlt
+                    tempSave = json.fromJson(GameStateSave.class, file.readString());
+                } catch (Exception e) {
+                    // Ha sérült a fájl, logoljuk a hibát, és ÁTUGRUNK a következő fájlra
+                    Gdx.app.error("LoadGame", "Sérült mentés fájl átugrása: " + file.name());
+                    continue; 
+                }
+                
                 hasSaves = true;
-                GameStateSave tempSave = json.fromJson(GameStateSave.class, file.readString());
                 String gameName = tempSave.playerName != null ? tempSave.playerName : "Ismeretlen";
                 int currentMoney = tempSave.money;
                 

@@ -21,6 +21,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Slider;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.ui.ImageButton;
+import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
@@ -28,6 +29,9 @@ import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.utils.viewport.StretchViewport;
 
+import io.github.some_example_name.VehicleType.Vehicle;
+import java.util.ArrayList;
+import java.util.List;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
@@ -37,6 +41,7 @@ public class Hud {
     public enum ActiveModel {
         NONE,
         DEVELOPMENT,
+        NOTES,
         PAUSE,
         PAUSE_CLICKED,
         SETTINGS,
@@ -88,6 +93,24 @@ public class Hud {
     private final Runnable onPencilClick;
     private boolean placementActive = false;
 
+    private final Table graphTable;
+    private final Table graphLeftLabels;
+    private final Table graphBottomLabels;
+    private final Image graphImage;
+    private final Label graphInfoLabel;
+    private final List<Integer> moneyHistory;
+    private final List<LocalDate> moneyDateHistory;
+    private LocalDate lastWeeklySnapshotDate;
+    private Texture graphTexture;
+
+    private static final int GRAPH_LEFT_MARGIN = 60;
+    private static final int GRAPH_RIGHT_MARGIN = 20;
+    private static final int GRAPH_BOTTOM_MARGIN = 50;
+    private static final int GRAPH_TOP_MARGIN = 20;
+    private static final int GRAPH_WIDTH = 560;
+    private static final int GRAPH_HEIGHT = 320;
+    private static final int GRAPH_POINT_RADIUS = 5;
+
     private static final float DAY_INTERVAL = 10.0f;
     private LocalDate gameDate;
     private float timeAccumulator = 0;
@@ -100,6 +123,11 @@ public class Hud {
     private CheckBox fullscreenCheckbox;
     private Slider fpsSlider;
     private Label fpsValueLabel;
+
+    private boolean escConsumed = false;
+
+    private final Table gameOverOverlay;
+    private final Label gameOverLabel;
 
     public Hud(
         float width,
@@ -160,6 +188,13 @@ public class Hud {
         modalTextStyle.fontColor = Color.BLACK;
         skin.add("modal-text", modalTextStyle);
 
+        Label.LabelStyle gameOverTitleStyle = new Label.LabelStyle();
+        BitmapFont gameOverFont = new BitmapFont();
+        gameOverFont.getData().setScale(2.0f);
+        gameOverTitleStyle.font = gameOverFont;
+        gameOverTitleStyle.fontColor = Color.RED;
+        skin.add("game-over-title", gameOverTitleStyle);
+
         TextButton.TextButtonStyle btnStyle = new TextButton.TextButtonStyle();
         btnStyle.up = skin.newDrawable("white", Color.valueOf("#EEEEEE"));
         btnStyle.down = skin.newDrawable("white", Color.valueOf("#CCCCCC"));
@@ -203,6 +238,12 @@ public class Hud {
         checkStyle.font = skin.getFont("modal-text-font");
         checkStyle.fontColor = Color.BLACK;
         skin.add("default", checkStyle);
+
+        // --- ScrollPane stílus ---
+        ScrollPane.ScrollPaneStyle scrollStyle = new ScrollPane.ScrollPaneStyle();
+        scrollStyle.background = skin.newDrawable("white", 0.2f, 0.2f, 0.2f, 1.0f);
+        scrollStyle.corner = skin.newDrawable("white", Color.DARK_GRAY);
+        skin.add("default", scrollStyle);
 
         // --- FPS Számláló ---
         Label.LabelStyle fpsStyle = new Label.LabelStyle();
@@ -287,7 +328,7 @@ public class Hud {
         modalOverlay.setVisible(false);
         modalOverlay.addListener(new ClickListener() {
             @Override public void clicked(InputEvent event, float x, float y) {
-                boolean shouldResume = activeModel == ActiveModel.PAUSE && !wasPausedBeforeModal;
+                boolean shouldResume = !wasPausedBeforeModal;
                 hideActiveModal(shouldResume);
             }
         });
@@ -359,6 +400,28 @@ public class Hud {
         settingsActionTable.add(btnSettingsSave).width(160).height(48).padRight(10);
         settingsActionTable.add(btnSettingsClose).width(160).height(48);
 
+        graphImage = new Image();
+        graphLeftLabels = new Table();
+        graphLeftLabels.defaults().left();
+        graphBottomLabels = new Table();
+        graphBottomLabels.defaults().left().padRight(0);
+
+        graphTable = new Table();
+        graphTable.setBackground(skin.newDrawable("dark_gray_pixel", Color.valueOf("#252525")));
+        graphTable.pad(10);
+        graphTable.add(graphLeftLabels).left().padRight(8).top();
+        graphTable.add(graphImage).width(GRAPH_WIDTH).height(GRAPH_HEIGHT).top().row();
+        graphTable.add().width(GRAPH_LEFT_MARGIN + 8).height(10);
+        graphTable.add(graphBottomLabels).width(GRAPH_WIDTH).fillX().row();
+
+        graphInfoLabel = new Label("Pénzstatisztika", skin, "modal-text");
+        moneyHistory = new ArrayList<>();
+        moneyDateHistory = new ArrayList<>();
+        moneyHistory.add(player.getMoney());
+        moneyDateHistory.add(gameDate);
+        lastWeeklySnapshotDate = gameDate;
+        updateGraphTexture();
+
         // --- MEGERŐSÍTŐ ABLAK (CONFIRM EXIT) TARTALMA ---
         confirmTable = new Table();
         confirmMessageLabel = new Label("", skin, "modal-text");
@@ -375,6 +438,35 @@ public class Hud {
         borderTable.add(dialogTable);
         modalRoot.add(borderTable).center();
 
+        // GAME OVER
+
+        gameOverOverlay = new Table();
+        gameOverOverlay.setFillParent(true);
+        gameOverOverlay.setBackground(skin.newDrawable("white", 0f, 0f, 0f, 0.85f));
+        gameOverOverlay.setVisible(false);
+
+        Table gameOverDialog = new Table();
+        gameOverDialog.setBackground(skin.newDrawable("white", Color.valueOf("#808080")));
+        gameOverDialog.pad(60);
+
+        gameOverLabel = new Label("GAME OVER", skin, "game-over-title");
+
+        Label subLabel = new Label("Csödbe vitted az országot!", skin, "modal-text");
+        subLabel.setColor(Color.LIGHT_GRAY);
+
+        TextButton btnGameOverSaveExit = new TextButton("MENTÉS ÉS KILÉPÉS", skin);
+        TextButton btnGameOverExit = new TextButton("KILÉPÉS MENTÉS NÉLKÜL", skin);
+
+        Table gameOverButtons = new Table();
+        gameOverButtons.add(btnGameOverSaveExit).width(260).height(55).padRight(15);
+        gameOverButtons.add(btnGameOverExit).width(260).height(55);
+
+        gameOverDialog.add(gameOverLabel).center().padBottom(20).row();
+        gameOverDialog.add(subLabel).center().padBottom(40).row();
+        gameOverDialog.add(gameOverButtons).center();
+
+        gameOverOverlay.add(gameOverDialog).center();
+
         dialogTable.addListener(new ClickListener() {
             @Override public void clicked(InputEvent event, float x, float y) { event.stop(); }
         });
@@ -383,6 +475,16 @@ public class Hud {
         btnUndo.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { if (onUndoRequested != null) onUndoRequested.run(); }});
         btnRedo.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { if (onRedoRequested != null) onRedoRequested.run(); }});
         btnPencil.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { if (onPencilClick != null) onPencilClick.run(); }});
+        btnNotepad.addListener(new ClickListener() {
+            @Override public void clicked(InputEvent event, float x, float y) {
+                showNotesModal();
+            }
+        });
+        btnGraph.addListener(new ClickListener() {
+            @Override public void clicked(InputEvent event, float x, float y) {
+                showDevelopmentModal("GRAFIKON");
+            }
+        });
         
         btnPause.addListener(new ClickListener() {
             @Override public void clicked(InputEvent event, float x, float y) {
@@ -533,10 +635,27 @@ public class Hud {
             @Override public void clicked(InputEvent event, float x, float y) { hideActiveModal(true); }
         });
 
+        // GAME OVER események
+
+        btnGameOverSaveExit.addListener(new ClickListener() {
+            @Override public void clicked(InputEvent event, float x, float y) {
+                if (onSaveRequested != null) onSaveRequested.run();
+                if (onMainMenuClick != null) onMainMenuClick.run();
+            }
+        });
+
+        btnGameOverExit.addListener(new ClickListener() {
+            @Override public void clicked(InputEvent event, float x, float y) {
+                if (onMainMenuClick != null) onMainMenuClick.run();
+            }
+        });
+
         stage.addActor(bottomHud);
         stage.addActor(modalOverlay);
         stage.addActor(modalRoot);
+        stage.addActor(gameOverOverlay);
     }
+
 
     // --- BEÁLLÍTÁS METÓDUSOK ---
     private void loadSettings() {
@@ -573,24 +692,35 @@ public class Hud {
         moneyLabel.setText("Töke: " + player.getMoney() + " HUF");
 
         if (!modalVisible && !paused) {
-            timeAccumulator += delta * gameSpeedMultiplier; 
-            if (timeAccumulator >= DAY_INTERVAL) {
-                gameDate = gameDate.plusDays(1); 
-                timeAccumulator -= DAY_INTERVAL; 
+            timeAccumulator += delta * gameSpeedMultiplier;
+            while (timeAccumulator >= DAY_INTERVAL) {
+                gameDate = gameDate.plusDays(1);
+                timeAccumulator -= DAY_INTERVAL;
+                while (!gameDate.isBefore(lastWeeklySnapshotDate.plusDays(7))) {
+                    moneyHistory.add(player.getMoney());
+                    moneyDateHistory.add(gameDate);
+                    lastWeeklySnapshotDate = lastWeeklySnapshotDate.plusDays(7);
+                    updateGraphTexture();
+                }
             }
         }
 
         dateLabel.setText("Dátum: " + gameDate.format(DATE_FORMATTER));
         updateSpeedLabel();
 
-        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+        // ESC csak akkor, ha más rendszer még nem fogyasztotta el
+        if (!escConsumed && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
             if (modalVisible) {
-                boolean shouldResume = activeModel == ActiveModel.PAUSE && !wasPausedBeforeModal;
+                boolean shouldResume = !wasPausedBeforeModal;
                 hideActiveModal(shouldResume);
             } else if (!placementActive) {
                 showPauseMenuModal();
             }
         }
+
+        // Frame végén reseteljük
+        escConsumed = false;
+
         stage.act(delta);
     }
 
@@ -598,6 +728,7 @@ public class Hud {
     public void dispose() { stage.dispose(); skin.dispose(); }
 
     private void showDevelopmentModal(String title) { showModal(title, ActiveModel.DEVELOPMENT); }
+    private void showNotesModal() { showModal("JÁRMUVEK", ActiveModel.NOTES); }
     private void showPauseMenuModal() { showModal("SZÜNET", ActiveModel.PAUSE); }
 
     // --- Metódus a megerősítő ablak hívásához bárhonnan ---
@@ -631,7 +762,51 @@ public class Hud {
             dialogTable.add(pauseInfoTable).center().padBottom(20).row();
             dialogTable.add(pauseActionTable).center();
         } else if (type == ActiveModel.DEVELOPMENT) {
-            dialogTable.add(modalContentLabel).center().padBottom(30).row();
+            updateGraphTexture();
+            dialogTable.add(graphInfoLabel).center().padBottom(20).row();
+            dialogTable.add(graphTable).center().padBottom(20).row();
+            dialogTable.add(devActionTable).center();
+        } else if (type == ActiveModel.NOTES) {
+            modalContentLabel.setText("Jármuvek");
+            dialogTable.add(modalContentLabel).center().padBottom(20).row();
+
+            Table notesContent = new Table();
+            notesContent.defaults().left().padBottom(10);
+
+            ArrayList<Vehicle> vehicles = player.getMyVehicles();
+            if (vehicles.isEmpty()) {
+                notesContent.add(new Label("Jelenleg nincs járműved.", skin)).center().row();
+            } else {
+                notesContent.add(new Label("Flottád összesen: " + vehicles.size() + " jármu", skin)).colspan(2).left().padBottom(15).row();
+                for (Vehicle v : vehicles) {
+                    String status = "Szabad";
+                    
+                    // Bus speciális kezelése (RouteOffer)
+                    if (v instanceof io.github.some_example_name.VehicleType.Bus) {
+                        io.github.some_example_name.VehicleType.Bus bus = (io.github.some_example_name.VehicleType.Bus) v;
+                        if (bus.hasRouteAssignment()) {
+                            io.github.some_example_name.Offer.RouteOffer route = bus.getAssignedRoute();
+                            status = "Foglalt: " + route.getName();
+                        }
+                    }
+                    // Teherautó és más járművek (Offer)
+                    else if (v.hasAssignment() && v.getAssignedOffer() != null) {
+                        String destination = v.getAssignedOffer().getTo() != null
+                            ? v.getAssignedOffer().getTo().getTypeName()
+                            : "Ismeretlen";
+                        status = "Foglalt: " + destination + "ba/be";
+                    }
+                    
+                    String line = v.getName() + " (" + v.getCategory().name() + ") - "
+                        + (int)v.getFulfillment() + "% - " + status;
+                    notesContent.add(new Label(line, skin)).left().expandX().colspan(2).row();
+                }
+            }
+
+            ScrollPane scrollPane = new ScrollPane(notesContent, skin);
+            scrollPane.setFadeScrollBars(false);
+            scrollPane.setScrollbarsOnTop(true);
+            dialogTable.add(scrollPane).width(560).height(280).center().padBottom(20).row();
             dialogTable.add(devActionTable).center();
         } else if (type == ActiveModel.SETTINGS) {
             loadSettings(); // Mindig a friss értéket húzzuk be
@@ -667,6 +842,118 @@ public class Hud {
         }
     }
 
+    private void updateGraphTexture() {
+        int width = 560;
+        int height = 320;
+        int leftMargin = 60;
+        int rightMargin = 20;
+        int bottomMargin = 50;
+        int topMargin = 20;
+        int graphWidth = width - leftMargin - rightMargin;
+        int graphHeight = height - bottomMargin - topMargin;
+
+        if (graphTexture != null) {
+            graphTexture.dispose();
+        }
+
+        Pixmap pixmap = new Pixmap(width, height, Pixmap.Format.RGBA8888);
+        pixmap.setColor(Color.valueOf("#202020"));
+        pixmap.fill();
+
+        int graphTop = topMargin;
+        int graphBottom = height - bottomMargin;
+
+        // axis lines
+        pixmap.setColor(Color.WHITE);
+        pixmap.fillRectangle(leftMargin, graphBottom, graphWidth, 2);
+        pixmap.fillRectangle(leftMargin, graphTop, 2, graphHeight);
+
+        // grid lines
+        pixmap.setColor(Color.valueOf("#404040"));
+        for (int i = 1; i <= 4; i++) {
+            int y = graphTop + (graphHeight * i / 5);
+            pixmap.drawLine(leftMargin, y, leftMargin + graphWidth, y);
+        }
+
+        int min = 0;
+        int max = 1;
+        if (!moneyHistory.isEmpty()) {
+            min = moneyHistory.stream().mapToInt(Integer::intValue).min().orElse(0);
+            max = moneyHistory.stream().mapToInt(Integer::intValue).max().orElse(min + 1);
+            if (min == max) {
+                max = min + 1;
+            }
+        }
+
+        if (!moneyHistory.isEmpty()) {
+            int points = moneyHistory.size();
+            float stepX = points > 1 ? (float) graphWidth / points : graphWidth;
+            
+            int labelInterval = 1;
+            while (moneyHistory.size() / (double) labelInterval > 10) {
+                labelInterval *= 2;
+            }
+
+            int pointRadius = Math.max(2, Math.min(GRAPH_POINT_RADIUS, Math.round(stepX * 0.35f)));
+            pixmap.setColor(Color.WHITE);
+            
+            for (int i = 0; i < points; i++) {
+                if (i % labelInterval == 0 || i == points - 1) {
+                    int x = leftMargin + Math.round(stepX * i + stepX / 2f);
+                    pixmap.drawLine(x, graphBottom, x, graphBottom - 8);
+                }
+            }
+
+            pixmap.setColor(Color.valueOf("#00ffb0"));
+            int prevX = -1, prevY = -1;
+            
+            for (int i = 0; i < points; i++) {
+                if (i % labelInterval == 0 || i == points - 1) {
+                    int x = leftMargin + Math.round(stepX * i + stepX / 2f);
+                    int y = graphBottom - Math.round((moneyHistory.get(i) - min) * (float) graphHeight / (max - min));
+                    
+                    if (prevX != -1) {
+                        pixmap.drawLine(prevX, prevY, x, y);
+                    }
+                    pixmap.fillCircle(x, y, pointRadius);
+                    prevX = x;
+                    prevY = y;
+                }
+            }
+        }
+
+        graphTexture = new Texture(pixmap);
+        pixmap.dispose();
+        graphImage.setDrawable(new TextureRegionDrawable(new TextureRegion(graphTexture)));
+
+        graphLeftLabels.clear();
+        int tickCount = 5;
+        float labelHeight = graphHeight / (float) (tickCount - 1);
+        for (int i = 0; i < tickCount; i++) {
+            int value = max - Math.round((max - min) * i / (float) (tickCount - 1));
+            graphLeftLabels.add(new Label(value + " HUF", skin)).left().width(GRAPH_LEFT_MARGIN - 8).height(labelHeight).row();
+        }
+
+        graphBottomLabels.clear();
+        if (!moneyDateHistory.isEmpty()) {
+            int points = moneyDateHistory.size();
+            float stepX = points > 1 ? (float) GRAPH_WIDTH / points : GRAPH_WIDTH;
+            int labelInterval = 1;
+            while (moneyDateHistory.size() / (double) labelInterval > 10) {
+                labelInterval *= 2;
+            }
+
+            for (int i = 0; i < moneyDateHistory.size(); i++) {
+                LocalDate date = moneyDateHistory.get(i);
+                if (i % labelInterval == 0 || i == moneyDateHistory.size() - 1) {
+                    graphBottomLabels.add(new Label(String.format("%02d.%02d", date.getMonthValue(), date.getDayOfMonth()), skin)).width(stepX).center();
+                } else {
+                    graphBottomLabels.add(new Label("", skin)).width(stepX).center();
+                }
+            }
+        }
+    }
+
     private String getCurrentDateString() { return LocalDate.now().format(DATE_FORMATTER); }
 
     private TextureRegionDrawable loadIcon(String filename) {
@@ -689,6 +976,13 @@ public class Hud {
         }
     }
 
+    public void showGameOver() {
+        gameOverOverlay.setVisible(true);
+        bottomHud.setTouchable(Touchable.disabled);
+        modalOverlay.setVisible(false);
+        modalRoot.setVisible(false);
+    }
+
     public void setGameSpeed(float multiplier) {
         if (multiplier > 0) {
             gameSpeedMultiplier = multiplier;
@@ -707,6 +1001,10 @@ public class Hud {
         } else {
             speedLabel.setText("Sebesség: " + (int) gameSpeedMultiplier + "x");
         }
+    }
+
+    public void setEscConsumed(boolean consumed) {
+        this.escConsumed = consumed;
     }
 
     public float getGameSpeed() { return gameSpeedMultiplier; }

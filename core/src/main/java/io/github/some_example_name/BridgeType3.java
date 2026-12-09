@@ -12,7 +12,7 @@ public class BridgeType3 extends Bridge {
 
     public BridgeType3(int x, int y, boolean editable, Direction dir) {
         super(x, y, editable, dir);
-        bridge = new Texture("bridge.png");
+        bridge = new Texture("bridge3-placeholder.png");
     }
 
     @Override
@@ -35,5 +35,15 @@ public class BridgeType3 extends Bridge {
     @Override
     public String getTypeName() {
         return "Bridge3";
+    }
+
+    @Override
+    public int getMaxDistance() {
+        return this.maxDistance;
+    }
+
+    @Override
+    public int getSpeedLimit() {
+        return this.speedLimit;
     }
 }
